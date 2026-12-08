@@ -176,10 +176,18 @@ class Case:
 # Input files
 # ---------------------------------------------------------------------------
 
+# Keys not in the template deck, added after their section header
+ADDED_KEYS = {("PICL", "MATERIAL")}
+
+
 def edit_inp(text, overrides):
-    """Replace KEY values inside '# SECTION' blocks of a Rocflu input deck."""
+    """Replace KEY values inside '# SECTION' blocks of a Rocflu input deck;
+    a value of None removes the key."""
     lines = text.split("\n")
     for (section, key), value in overrides.items():
+        if (section, key) in ADDED_KEYS:
+            lines.insert(lines.index("# " + section) + 1, "%-16s %s" % (key, value))
+            continue
         in_section = False
         found = False
         for i, line in enumerate(lines):
@@ -188,7 +196,10 @@ def edit_inp(text, overrides):
                 in_section = s[1:].strip().split() == [section]
                 continue
             if in_section and s.split()[:1] == [key]:
-                lines[i] = "%-16s %s" % (key, value)
+                if value is None:
+                    del lines[i]
+                else:
+                    lines[i] = "%-16s %s" % (key, value)
                 found = True
                 break
         if not found:

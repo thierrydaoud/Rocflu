@@ -515,7 +515,10 @@ MODULE ModGlobal
 
 
     REAL(RFREAL) :: piclTemp, piclNeighborWidth, piclKsp, &
-                    piclERest, ppiclf_p0, piclDensity, piclSpecificHeat
+                    piclERest, ppiclf_p0, piclDensity, piclSpecificHeat, &
+                    piclYoungs, piclPoisson, piclMuSlide, piclThetaRoll
+    ! Particle material of # PICL MATERIAL; blank: the built-in contact values
+    CHARACTER(32) :: piclMaterial
 
     ! Set by PICL_InitSolver for the Setup box of the run log
     INTEGER :: piclNParticles, piclNBins(3), piclNActiveBins

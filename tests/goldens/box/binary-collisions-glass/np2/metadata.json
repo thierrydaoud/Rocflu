@@ -1,0 +1,20 @@
+{
+ "created": "2026-12-07T20:54:47",
+ "host": "dane76",
+ "exe_dir": "/p/lustre3/daoud1/scratch_claude/rocflu-material/build/bin",
+ "git": {
+  "commit": "ed8f4ed0028d934e0b991dd46c20f5d46613202f",
+  "branch": "picl-material",
+  "modified_sources": [
+   "libflu/RFLU_InitGlobal.F90",
+   "libpicl/user_files/PPICLF_USER_COMMON.h",
+   "libpicl/user_files/ppiclf_user.f",
+   "libpicl/user_files/ppiclf_user_EvalNearestNeighbor.f",
+   "modfloflu/ModGlobal.F90",
+   "rocflu/RFLU_PrintSetup.F90",
+   "rocpicl/PICL_InitSolver.F90",
+   "rocpicl/PICL_ReadPiclSection.F90"
+  ]
+ },
+ "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
+}

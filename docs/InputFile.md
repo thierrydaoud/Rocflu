@@ -109,13 +109,14 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 | `VUSTEPS` | ≥ 1 | 50 | time steps of history kept for `VISCOUSUNSTEADY` |
 | `COLLISIONS` | 0-4 | 0 | 1 normal contact force; 2 + tangential force and collision torque (particles spin); 3 + rolling torque and hydrodynamic torques; 4 + Saffman and Magnus lift |
 | `KSP` | > 0 | (none) | collisions: a contact lasts `KSP` time steps (sets the spring stiffness); needed with `COLLISIONS ≥ 1` |
-| `EREST` | 0 < e ≤ 1 | (none) | collisions: coefficient of restitution; needed with `COLLISIONS ≥ 1` |
+| `EREST` | 0 < e ≤ 1 | (none) | collisions: coefficient of restitution; needed with `COLLISIONS ≥ 1` unless `MATERIAL` is given |
+| `MATERIAL` | `glass` | (none) | particle material: sets `DENSITY`, `EREST` and the contact properties from the [material table](#particle-materials); do not also give `DENSITY` or `EREST` |
 | `HEATTRANSFER` | 0-5 | 0 | quasi-steady heat transfer (Nusselt number): 1 Stokes, 2 Ranz-Marshall, 3 Gunn, 4 Fox, 5 Sun |
 | `DU HEATTRANSFER` | 0, 1 | 0 | diffusive-unsteady heat transfer (computed with the viscous-unsteady history) |
 | `FEEDBACK` | 0, 1 | 0 | two-way coupling: the particles' forces and heat act on the gas |
 | `PSEUDOTURB` | 0, 1 | 0 | pseudo-turbulence model: Reynolds stress, kinetic energy and heat flux the particles induce in the gas |
 | `TEMP` | > 0 | 0 | initial temperature of every particle [K]; **required** |
-| `DENSITY` | > 0 | 0 | density of every particle [kg/m³]; **required** |
+| `DENSITY` | > 0 | 0 | density of every particle [kg/m³]; **required** unless `MATERIAL` is given |
 | `SPECIFICHEAT` | > 0 | 0 | specific heat of every particle [J/(kg K)]; **required** |
 | `NEIGHBORWIDTH` | ≥ 0 | 0 | neighbour search distance; the code uses max(w × largest diameter, `NEIGHBORWIDTH`), w = 4 with `AMFORCE 2` or `QSFLUCT` ≥ 1, else 1.1 |
 | `SUBBIN` | 0, 1 | 0 | neighbour-search method: 0 Zwick, 1 Avery sub-bins |
@@ -123,6 +124,35 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 | `GAS_WRT` | 0, 1 | 0 | … and the gas density, velocity, sound speed and temperature at each particle |
 | `GRADGAS_WRT` | 0, 1 | 0 | … and the gas gradients at each particle |
 | `MODEL_WRT` | 0, 1 | 0 | … and the states and diagnostics of the models that are on |
+
+### Particle materials
+
+`MATERIAL` sets the particle density and the contact properties together, so that they
+describe one material. The values are in `rocpicl/PICL_ReadPiclSection.F90`.
+
+| `MATERIAL` | Density [kg/m³] | Young's modulus E [Pa] | Poisson's ratio ν | Restitution e | Sliding friction μ | Rolling friction θ_r | Source |
+|---|---|---|---|---|---|---|---|
+| `glass` | 2500 | 7.1e10 | 0.22 | 0.97 | 0.092 | 0 | soda-lime glass, binary collisions: Foerster et al. 1994, *Phys. Fluids* 6, 1108; θ_r as for glass beads in Finn et al. 2016, *J. Fluid Mech.* 796, 340 |
+| (no `MATERIAL`) | `DENSITY` | 1e9 | 0.35 | `EREST` | 0.4 | 0.06 | built-in values |
+
+How each property is used (`libpicl/user_files/ppiclf_user_EvalNearestNeighbor.f`):
+
+- The normal stiffness is the smaller of k₁ = m*(π² + ln²e)/(`KSP`·dt)², with which a
+  linear contact lasts `KSP` time steps and ends with restitution e, and the Hertzian
+  k₂ = (4/3)E*√(R*δ), with 1/E* = 2(1 − ν²)/E. For glass k₂ > k₁ beyond an overlap of
+  about 0.01% of the diameter at dt ≈ 2.5e-8 s, so the contact is linear and `KSP`, not E,
+  sets its duration. The damping follows from e and the stiffness.
+- μ caps the tangential force at μ|F_n| (`COLLISIONS` ≥ 2).
+- θ_r sets the rolling torque θ_r|F_n|r (`COLLISIONS` ≥ 3).
+
+Particle walls (`PARTWALL 1`) use the same properties as particle–particle contacts. On a
+restart the particles keep the density stored in the dump, while e, μ, θ_r, E and ν are
+taken from the input; `rflump` stops if the dump's density is not the one `DENSITY` or
+`MATERIAL` gives.
+
+`KSP` is a numerical choice and stays in `# PICL`. In isolated binary collisions the
+realized restitution is within 1% of e for `KSP` ≥ 8 and within 0.4% for `KSP` = 10;
+with fewer steps it is lower and depends on where in a time step the contact starts.
 
 Particle periodicity is not an input: it follows the `BC_PERIODIC` patches of
 `<case>.bc` (see [Boundary Conditions](BoundaryConditions.md#periodic-patches)).
@@ -232,7 +262,8 @@ before building, and the regression suite runs it on every case. It checks:
   keys after a space, keys given twice, keys Rocflu would read as another key;
 - flags that are not whole numbers or outside the values in the table above;
   `TEMP`, `DENSITY`, `SPECIFICHEAT` > 0; `NEIGHBORWIDTH` ≥ 0; with collisions `KSP` > 0
-  and 0 < `EREST` ≤ 1; with viscous-unsteady `VUSTEPS` ≥ 1;
+  and 0 < `EREST` ≤ 1; with viscous-unsteady `VUSTEPS` ≥ 1; `MATERIAL` is a known
+  material and is not given together with `DENSITY` or `EREST`;
 - the [combinations](#models-that-need-other-models) above, and the gas-side settings
   particles need;
 - `# SPECIES USED 1`, `GASMODEL` 3-7 and `# MATERIAL` sections: species transport is

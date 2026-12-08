@@ -77,7 +77,7 @@ SUBROUTINE PICL_ReadPiclSection( global )
   USE ModError
   USE ModParameters
   
-  USE ModInterfaces, ONLY: ReadSection  
+  USE ModInterfaces, ONLY: ReadBothSection
   
   IMPLICIT NONE
 
@@ -85,11 +85,12 @@ SUBROUTINE PICL_ReadPiclSection( global )
   INTEGER :: nVals
 
   INTEGER :: iReg
-  INTEGER, PARAMETER :: NVALS_MAX = 25
+  INTEGER, PARAMETER :: NVALS_MAX = 25, NSTRVALS_MAX = 1
 
-  CHARACTER(20) :: keys(NVALS_MAX)
+  CHARACTER(20) :: keys(NVALS_MAX), strKeys(NSTRVALS_MAX)
+  CHARACTER(256) :: strVals(NSTRVALS_MAX)
 
-  LOGICAL :: defined(NVALS_MAX)
+  LOGICAL :: defined(NVALS_MAX), strDefined(NSTRVALS_MAX)
 
   REAL(RFREAL) :: vals(NVALS_MAX)
 
@@ -131,9 +132,11 @@ SUBROUTINE PICL_ReadPiclSection( global )
 ! Particle material, the same for every particle
   keys(24)  = 'DENSITY'
   keys(25)  = 'SPECIFICHEAT'
- 
-  CALL ReadSection( global,IF_INPUT,nVals,keys(1:nVals),vals(1:nVals), & 
-                    defined(1:nVals) ) 
+! Particle material: sets DENSITY, EREST and the contact properties
+  strKeys(1) = 'MATERIAL'
+
+  CALL ReadBothSection( global,IF_INPUT,nVals,NSTRVALS_MAX,keys,strKeys, &
+                        vals,strVals,defined,strDefined )
   
   IF ( defined(1) .EQV. .TRUE. ) THEN
     global%piclQsFlag = NINT(vals(1))
@@ -220,6 +223,28 @@ SUBROUTINE PICL_ReadPiclSection( global )
   IF (defined(23) .EQV. .TRUE. ) global%piclOutModel    = NINT(vals(23))
   IF (defined(24) .EQV. .TRUE. ) global%piclDensity      = vals(24)
   IF (defined(25) .EQV. .TRUE. ) global%piclSpecificHeat = vals(25)
+
+  IF ( strDefined(1) .EQV. .TRUE. ) THEN
+    IF ( defined(14) .OR. defined(24) ) THEN
+      CALL ErrorStop(global,ERR_ILLEGAL_VALUE,__LINE__, &
+                     'MATERIAL sets DENSITY and EREST: remove them from # PICL')
+    END IF ! defined
+    global%piclMaterial = TRIM(strVals(1))
+    SELECT CASE ( TRIM(global%piclMaterial) )
+! Soda-lime glass, binary collisions (Foerster et al. 1994, Phys. Fluids 6,
+! 1108); no rolling friction (Finn et al. 2016, J. Fluid Mech. 796, 340)
+      CASE ('glass')
+        global%piclDensity   = 2500.0_RFREAL
+        global%piclYoungs    = 7.1E+10_RFREAL
+        global%piclPoisson   = 0.22_RFREAL
+        global%piclERest     = 0.97_RFREAL
+        global%piclMuSlide   = 0.092_RFREAL
+        global%piclThetaRoll = 0.0_RFREAL
+      CASE DEFAULT
+        CALL ErrorStop(global,ERR_UNKNOWN_OPTION,__LINE__, &
+                       'MATERIAL '//TRIM(global%piclMaterial)//': known materials: glass')
+    END SELECT ! global%piclMaterial
+  END IF ! strDefined
 
 ! Values and combinations are checked before the run by
 ! utilities/scripts/case_validator.py (./rocflu.sh validate)

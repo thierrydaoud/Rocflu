@@ -588,6 +588,8 @@ def check_collision_pairs(init, final, case):
 COLL_MOM_RTOL = 1e-5
 COLL_ANGMOM_RTOL = 5e-3
 COLL_E_RTOL = 1e-2
+# Restitution set by # PICL MATERIAL (PICL_ReadPiclSection)
+MATERIAL_EREST = {"glass": 0.97}
 
 
 def _min_image(d, length):
@@ -599,7 +601,8 @@ def check_binary_collisions(init, final, case):
     head-on pair rebounds with the input coefficient of restitution."""
     g = case.grid
     length = (g.lx, g.ly, g.lz)
-    erest = float(case.inp.get(("PICL", "EREST"), 0.7))
+    erest = MATERIAL_EREST.get(case.inp.get(("PICL", "MATERIAL")),
+                               float(case.inp.get(("PICL", "EREST")) or 0.7))
     p0 = {int(k): v for k, v in init["particles"].items()}
     p1 = {int(k): v for k, v in final["particles"].items()}
     errors = []

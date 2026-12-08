@@ -410,10 +410,10 @@
       ! minimum number of steps per contact.
       ksp1 = rmult*(pi2 + log(erest)**2)/((ksp*ppiclf_dt)**2)
       ! k2 = k_{hertzian}
-      E1  = 1.0d9  ! Assumed value for Young's modulus
-      E2  = 1.0d9  ! Assumed value for Young's modulus
-      nu1 = 0.35d0 ! Assumed value for Poisson's ratio
-      nu2 = 0.35d0 ! Assumed value for Poisson's ratio
+      E1  = youngs
+      E2  = youngs
+      nu1 = poisson
+      nu2 = poisson
       Estar = (1.0d0-nu1*nu1)/E1 + (1.0d0-nu2*nu2)/E2
       Estar = 1.0d0/Estar
       ksp2 = (4.0d0/3.0d0)*Estar*sqrt(Rstar)
@@ -459,7 +459,7 @@
       Ftmin = 0.0d0
       if (collisional_flag>=2) then ! Tangential component
          if (ut_mag > 0) then
-            mu_c  = 0.4d0  ! Dimensionless; Coulomb
+            mu_c  = mu_slide  ! Coulomb
             eta_t = eta_n  ! Set to normal; damping
             Ftmin  = -min(mu_c*Fn_mag,eta_t*ut_mag)  
          endif
@@ -481,7 +481,7 @@
 
          if (collisional_flag>=3) then
             ! Add Rolling torque contribution
-            thetar = 0.06  ! Needs to be calibrated
+            thetar = theta_roll
             omgr_mag = sqrt(omgrx*omgrx+omgry*omgry+omgrz*omgrz)
             omgr_mag = max(omgr_mag,1.d-8)
             trx = -thetar*Fn_mag*r12*omgrx/omgr_mag

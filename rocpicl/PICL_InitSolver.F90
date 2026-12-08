@@ -161,8 +161,13 @@ INTEGER :: errorFlag,icg
         sbNearest_flag, flow_model, &
         HTUnsteady_flag, out_particle_flag, out_gas_flag, &
         out_gradgas_flag, out_model_flag
-   REAL(RFREAL) :: rmu_ref, tref, suth, ksp, erest
+   INTEGER :: nRhoBad
+   REAL(RFREAL) :: rhoBad
+   CHARACTER(160) :: rhoMsg
+   REAL(RFREAL) :: rmu_ref, tref, suth, ksp, erest, youngs, poisson, &
+        mu_slide, theta_roll
    COMMON /RFLU_ppiclF/ rmu_ref, tref, suth, ksp, erest, &
+        youngs, poisson, mu_slide, theta_roll, &
         velocity_model, qs_flag, am_flag, pg_flag, &
         collisional_flag, heattransfer_flag, feedback_flag, &
         qs_fluct_flag, rmu_flag, &
@@ -250,6 +255,10 @@ flow_model = int(pRegion%mixtInput%flowModel)
 
 ksp = global%piclKsp
 erest = global%piclERest
+youngs = global%piclYoungs
+poisson = global%piclPoisson
+mu_slide = global%piclMuSlide
+theta_roll = global%piclThetaRoll
 
 qs_fluct_filter_flag = global%piclQsFluctFilterFlag
 qs_fluct_filter_adapt_flag = global%piclQsFluctFilterAdaptFlag
@@ -476,6 +485,19 @@ ELSE
    zp_min = pbox(5)
    zp_max = pbox(6)
    npart = INT(npartRead)
+
+!  The particles keep the density of the dump: stop if it is not the input's
+   CALL ppiclf_user_RestartDensity(global%piclDensity,nRhoBad,rhoBad)
+   CALL MPI_Allreduce(MPI_IN_PLACE,nRhoBad,1,MPI_INTEGER,MPI_SUM, &
+                      global%mpiComm,errorFlag)
+   CALL MPI_Allreduce(MPI_IN_PLACE,rhoBad,1,MPI_RFREAL,MPI_MAX, &
+                      global%mpiComm,errorFlag)
+   IF ( nRhoBad > 0 ) THEN
+     WRITE(rhoMsg,'(A,I0,A,ES12.5,A,ES12.5,A)') 'restart: ',nRhoBad, &
+       ' particles in the dump have density up to ',rhoBad, &
+       ' kg/m3, not the input DENSITY/MATERIAL ',global%piclDensity,' kg/m3'
+     CALL ErrorStop(global,ERR_ILLEGAL_VALUE,__LINE__,TRIM(rhoMsg))
+   END IF ! nRhoBad
 END IF ! global%restartFromScratch
 
 !CALL MPI_Barrier(global%mpiComm,errorFlag)

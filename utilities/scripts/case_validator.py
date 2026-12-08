@@ -30,8 +30,11 @@ PICL_KEYS = [
     "NEIGHBORWIDTH", "KSP", "EREST", "QSFLUCTFILT", "QSFLUCTFILTADAPT",
     "VISCOUSUNSTEADY", "SUBBIN",
     "VUSTEPS", "PARTICLE_WRT", "GAS_WRT", "GRADGAS_WRT", "MODEL_WRT",
-    "DENSITY", "SPECIFICHEAT",
+    "DENSITY", "SPECIFICHEAT", "MATERIAL",
 ]
+
+# MATERIAL values (PICL_ReadPiclSection) and the # PICL keys each one sets
+MATERIALS = {"glass": {"DENSITY": 2500.0, "EREST": 0.97}}
 
 # Values used when a key is not in the file (RFLU_InitGlobal). KSP and EREST
 # have none: they must be given when collisions are on.
@@ -309,6 +312,10 @@ class Validator:
                 self.prohibit(True, "%s is given twice; Rocflu uses the first one "
                               "(line %d)" % (meant, given[meant][0]), number)
                 continue
+            if meant == "MATERIAL":
+                words = text[len(meant):].split("!")[0].split()
+                given[meant] = (number, " ".join(words))
+                continue
             value = read_number(text[len(meant):])
             self.prohibit(value is None, "%s has no number after it" % meant, number)
             given[meant] = (number, value)
@@ -323,6 +330,15 @@ class Validator:
         value = {k: (given[k][1] if k in given and given[k][1] is not None else d)
                  for k, d in PICL_DEFAULTS.items()}
         line = {k: given[k][0] for k in given}
+        if "MATERIAL" in given:
+            name = given["MATERIAL"][1]
+            self.prohibit(name not in MATERIALS, "MATERIAL %s: known materials: %s"
+                          % (name, ", ".join(MATERIALS)), line["MATERIAL"])
+            for key, set_value in MATERIALS.get(name, {}).items():
+                self.prohibit(key in given, "%s: MATERIAL sets it; remove it" % key,
+                              line.get(key))
+                given.setdefault(key, (line["MATERIAL"], set_value))
+                value[key] = set_value
 
         def flag_ok(key, lo, hi):
             v = value[key]

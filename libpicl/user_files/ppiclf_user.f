@@ -733,3 +733,32 @@
 
       return
       end
+
+!-----------------------------------------------------------------------
+!
+! Number of local particles whose density (read from the restart dump)
+! differs from the input density rhop_in, and the largest such density.
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_RestartDensity(rhop_in,nbad,rhop_bad)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      real*8 rhop_in, rhop_bad
+      integer*4 nbad, i
+!
+      nbad = 0
+      rhop_bad = -1.0d0
+      do i=1,ppiclf_npart
+         if (abs(ppiclf_rprop(PPICLF_R_JRHOP,i)-rhop_in) .gt.
+     >       1.0d-9*rhop_in) then
+            nbad = nbad + 1
+            rhop_bad = max(rhop_bad,ppiclf_rprop(PPICLF_R_JRHOP,i))
+         endif
+      enddo
+!
+      return
+      end

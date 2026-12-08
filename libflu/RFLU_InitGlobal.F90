@@ -549,6 +549,11 @@ SUBROUTINE RFLU_InitGlobal(casename,verbLevel,communicator,global)
   global%piclTemp             = 0.0_RFREAL
   global%piclDensity          = 0.0_RFREAL
   global%piclSpecificHeat     = 0.0_RFREAL
+  global%piclMaterial         = ''
+  global%piclYoungs           = 1.0E+09_RFREAL
+  global%piclPoisson          = 0.35_RFREAL
+  global%piclMuSlide          = 0.4_RFREAL
+  global%piclThetaRoll        = 0.06_RFREAL
   global%piclNeighborWidth    = 0.0_RFREAL
   global%piclViscousUnsteady  = 0
   global%piclVUSteps          = 50

@@ -380,6 +380,15 @@ for n in (1, 2, 4):
         checks=["particles_moved", "binary_collisions"],
         same_as=None if n == 1 else "box/binary-collisions/np1",
         restart_test=(n == 2))
+add(name="box/binary-collisions-glass/np2",
+    description="The binary-collision pairs with MATERIAL glass: density, restitution and "
+                "contact properties from the material table; restarts with the same density",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ONLY, ("PICL", "COLLISIONS"): 2,
+         ("PICL", "MATERIAL"): "glass", ("PICL", "EREST"): None, ("PICL", "DENSITY"): None},
+    particles=BINARY_COLLISIONS,
+    checks=["particles_moved", "binary_collisions"],
+    restart_test=True)
 
 # -- Closed box: particle-wall collisions --------------------------------------
 # The six slip walls are particle walls (PARTWALL 1 in the .bc file). Each

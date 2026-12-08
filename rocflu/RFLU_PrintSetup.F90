@@ -121,6 +121,15 @@ SUBROUTINE RFLU_PrintSetup(regions)
     CALL AddItem('Collisions',FlagName(global%piclCollisionFlag, &
                  (/ 'normal                ','+ tangential, spin    ', &
                     '+ rolling, hydro torq.','+ Saffman, Magnus lift' /)))
+    IF ( global%piclCollisionFlag > 0 ) THEN
+      CALL AddItem('Contact','KSP '//TRIM(RealText(global%piclKsp))// &
+                   ', e '//TRIM(RealText(global%piclERest))// &
+                   ', mu '//TRIM(RealText(global%piclMuSlide))// &
+                   ', theta_r '//TRIM(RealText(global%piclThetaRoll)))
+      CALL AddItem('Material',TRIM(global%piclMaterial)//' E '// &
+                   TRIM(RealText(global%piclYoungs))//' Pa, nu '// &
+                   TRIM(RealText(global%piclPoisson)))
+    END IF ! global%piclCollisionFlag
     CALL AddItem('Heat transfer',FlagName(global%piclHeatTransferFlag, &
                  (/ 'Stokes       ','Ranz-Marshall','Gunn         ', &
                     'Fox          ','Sun          ' /)))

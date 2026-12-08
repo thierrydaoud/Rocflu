@@ -14,8 +14,10 @@
      >   sbNearest_flag, flow_model,
      >   HTUnsteady_flag, out_particle_flag, out_gas_flag,
      >   out_gradgas_flag, out_model_flag
-      real*8 :: rmu_ref, tref, suth, ksp, erest
+      real*8 :: rmu_ref, tref, suth, ksp, erest, youngs, poisson,
+     >   mu_slide, theta_roll
       common /RFLU_ppiclF/ rmu_ref, tref, suth, ksp, erest,
+     >   youngs, poisson, mu_slide, theta_roll,
      >   velocity_model, qs_flag, am_flag, pg_flag,
      >   collisional_flag, heattransfer_flag, feedback_flag,
      >   qs_fluct_flag, rmu_flag,
