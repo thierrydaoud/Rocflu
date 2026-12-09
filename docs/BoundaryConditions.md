@@ -9,6 +9,8 @@ checks the file against the rules on this page.
 - [The File](#the-file)
 - [Sections and Their Keys](#sections-and-their-keys)
 - [Periodic Patches](#periodic-patches)
+- [Total-Pressure Inflow (`BC_INFLOW_TOTANG`)](#total-pressure-inflow-bc_inflow_totang)
+- [Values That Change in Time (`TBC_PIECEWISE`)](#values-that-change-in-time-tbc_piecewise)
 - [Removed Sections and Keys](#removed-sections-and-keys)
 
 ## The File
@@ -66,10 +68,6 @@ Every section takes `PATCH` and `NAME` (both required) and `DISTRIB` (0: the val
 | `BC_SYMMETRY` | `PATCH`, `NAME` | `PATCH`, `NAME` |
 | `BC_VIRTUAL` | `PATCH`, `NAME`. The two z patches of a `DIMENS 2` mesh: see [Running in 2D](Running.md#running-in-2d) | `PATCH`, `NAME` |
 
-`BC_INFLOW_TOTANG` is a reservoir at `PTOT` and `TTOT`: gas enters along `BETAH`/`BETAV`, or along
-the inward face normal with `NORMAL 1`, and where the gas next to the patch flows out, the patch
-is a subsonic outlet at `PTOT`.
-
 `KIND 1` is NSCBC (non-reflecting characteristic BC; 0 is the simple one). `ORDER` is the
 order of the boundary reconstruction; without it the patch uses `ORDERBF` from
 `# NUMERICS` (default 1). `PARTWALL 1` makes the patch a wall for the particles.
@@ -124,6 +122,81 @@ Any mesh works if the faces of the two planes match after the rotation. The regr
 cases make their sectors with `utilities/mesh/sector_mesh.py`, which also writes a `.bc`
 to start from; its meshes are a first version and have not been tuned for production
 runs.
+
+## Total-Pressure Inflow (`BC_INFLOW_TOTANG`)
+
+The patch is a reservoir at total pressure `PTOT` (Pa) and total temperature `TTOT` (K)
+behind the boundary: the flow rate follows from the state next to the patch, and it is
+choked (sonic) when the reservoir is strong enough.
+
+| Key | Values | Meaning |
+|---|---|---|
+| `TYPE` | 0, 1, 2 | 0 supersonic: the state from `PTOT`, `TTOT` and `MACH`. 1 subsonic: the speed from the outgoing Riemann invariant of the cell next to the patch. 2 mixed: subsonic while the gas next to the patch enters slower than sound, else supersonic at `MACH` |
+| `PTOT`, `TTOT` | Pa, K | Reservoir total pressure and temperature |
+| `NORMAL` | 0 (default), 1 | Inflow direction: 0 from `BETAH`/`BETAV`, 1 along the inward normal of each face (radial inflow through a cylinder) |
+| `BETAH`, `BETAV` | degrees | Inflow direction (cos `BETAH` cos `BETAV`, sin `BETAH`, cos `BETAH` sin `BETAV`); not needed with `NORMAL 1` |
+| `FIXED` | 0 (default), 1 | Flow angle in the subsonic solve: 0 from the velocity of the cell next to the patch, 1 along the inflow direction. Use 1 with `NORMAL 1` |
+| `MACH` | | Inflow Mach number for `TYPE` 0 and 2 (1.0 for a choked opening) |
+
+Where the gas next to the patch flows out (backflow), the patch is a subsonic outlet at
+static pressure `PTOT` (`TYPE` 1 and 2): the reservoir takes gas back when its pressure
+is below the pressure in the domain. The flux through the patch is the flux of the
+boundary state.
+
+Use `TYPE 2` with `MACH 1.0` when the inflow can choke: with `TYPE 1` the boundary state
+is not defined once the gas next to the patch enters at the speed of sound. Not tested
+with these options: `KIND 1` (NSCBC), `DISTRIB 1`, and the GL gas model.
+
+A reservoir feeding a cylinder of radius 5 mm, choked, at 2.93 bar and 364 K:
+
+```
+# BC_INFLOW_TOTANG
+PATCH   1 1
+NAME    Reservoir
+TYPE    2
+FIXED   1
+NORMAL  1
+PTOT    2.931250E+05
+TTOT    364.0
+MACH    1.0
+#
+```
+
+## Values That Change in Time (`TBC_PIECEWISE`)
+
+A `# TBC_PIECEWISE` section multiplies one value of a boundary section by a piecewise
+function of time f(t): the value used is (the value in the boundary section) × f(t).
+For a reservoir pressure p0(t), set `PTOT` to a reference pressure (e.g. the peak) and
+f(t) = p0(t)/`PTOT`.
+
+```
+# TBC_PIECEWISE
+INFLOW_TOTANG PTOT       ! the boundary section and its value
+PATCH     1 1
+ORDER     1              ! 0 piecewise constant (default), 1 piecewise linear
+NJUMPS    3              ! number of (FRAC, TIME) pairs
+#
+FRAC 0.346
+TIME 0.0
+FRAC 1.0
+TIME 3.0E-04
+FRAC 0.40
+TIME 2.0E-03
+#
+```
+
+- The first line names the section and the value: `INFLOW_TOTANG` (`PTOT`, `TTOT`,
+  `BETAH`, `BETAV`, `MACH`), `INFLOW_VELTEMP` (`VELX`, `VELY`, `VELZ`, `TEMP`, `PRESS`),
+  `OUTFLOW` (`PRESS`), `FARF` (`MACH`, `ATTACK`, `SLIP`, `PRESS`, `TEMP`), `INJECT`
+  (`MFRATE`, `TEMP`) or `NOSLIP` (`TWALL`).
+- `ORDER 1`: f is `FRAC` 1 before `TIME` 1, linear between pairs, and the last `FRAC`
+  after the last `TIME`. `ORDER 0`: give `NJUMPS` pairs and one more `FRAC`; f is
+  `FRAC` 1 before `TIME` 1, `FRAC` i+1 from `TIME` i to `TIME` i+1, and the last `FRAC`
+  after the last `TIME`.
+- Times must increase. The first word of each line is a label and is not checked: the
+  values are read in order.
+- `ONTIME` and `OFFTIME` (s, optional) bound the time the function acts: before `ONTIME`
+  and after `OFFTIME` the boundary section's own value applies (f = 1).
 
 ## Removed Sections and Keys
 
