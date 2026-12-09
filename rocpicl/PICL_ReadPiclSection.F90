@@ -241,7 +241,7 @@ SUBROUTINE PICL_ReadPiclSection( global )
         global%piclMuSlide   = 0.092_RFREAL
         global%piclThetaRoll = 0.0_RFREAL
 ! Polystyrene: rho of Rodriguez et al. 2013 (Phys. Rev. E 88, 063011), e and mu of
-! PS-PS impacts (Cornell impact parameter chart, Louge 1999), E and nu handbook values
+! PS-PS impacts (Lorenz and Louge, Cornell report), E and nu handbook values
       CASE ('polystyrene')
         global%piclDensity   = 1050.0_RFREAL
         global%piclYoungs    = 3.2E+09_RFREAL

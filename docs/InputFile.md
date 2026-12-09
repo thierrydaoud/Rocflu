@@ -130,11 +130,11 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 `MATERIAL` sets the particle density and the contact properties together, so that they
 describe one material. The values are in `rocpicl/PICL_ReadPiclSection.F90`.
 
-| `MATERIAL` | Density [kg/m³] | Young's modulus E [Pa] | Poisson's ratio ν | Restitution e | Sliding friction μ | Rolling friction θ_r | Source |
+| `MATERIAL` | Density [kg/m³] | Young's modulus E [GPa] | Poisson's ratio ν | Restitution e | Sliding friction μ | Rolling friction θ_r | Source |
 |---|---|---|---|---|---|---|---|
-| `glass` | 2500 | 7.1e10 | 0.22 | 0.97 | 0.092 | 0 | soda-lime glass, binary collisions: Foerster et al. 1994, *Phys. Fluids* 6, 1108; θ_r as for glass beads in Finn et al. 2016, *J. Fluid Mech.* 796, 340 |
-| `polystyrene` | 1050 | 3.2e9 | 0.40 | 0.95 | 0.18 | 0 | density of the polystyrene particles of Rodriguez et al. 2013, *Phys. Rev. E* 88, 063011 (Table I); e and μ of polystyrene–polystyrene binary impacts, 4 mm spheres ([Cornell impact parameter chart](https://grainflowresearch.mae.cornell.edu/impact/data/Impact%20Results.html), Louge, 1999); E and ν: handbook values for general-purpose polystyrene (E 3.1–3.3 GPa, NETZSCH; ν 0.40, *CRC Materials Science and Engineering Handbook*, 4th ed.) |
-| (no `MATERIAL`) | `DENSITY` | 1e9 | 0.35 | `EREST` | 0.4 | 0.06 | built-in values |
+| `glass` | 2500 | 71 | 0.22 | 0.97 | 0.092 | 0 | e and μ of soda-lime glass binary impacts, 3.18 mm spheres: Foerster et al. 1994, *Phys. Fluids* 6, 1108; values as listed in the [Cornell impact parameter chart](https://grainflowresearch.mae.cornell.edu/impact/data/Impact%20Results.html); θ_r as for glass beads in Finn et al. 2016, *J. Fluid Mech.* 796, 340 |
+| `polystyrene` | 1050 | 3.2 | 0.40 | 0.95 | 0.18 | 0 | density of the polystyrene particles of Rodriguez et al. 2013, *Phys. Rev. E* 88, 063011 (Table I); e and μ of polystyrene–polystyrene binary impacts, 3.95 mm spheres: Lorenz and Louge, *Measurements of the collision properties of small spheres*, Cornell University report ([PDF](https://grainflowresearch.mae.cornell.edu/impact/papers/PTF_1994.pdf)), method of Foerster et al. 1994; values as listed in the [Cornell impact parameter chart](https://grainflowresearch.mae.cornell.edu/impact/data/Impact%20Results.html); E and ν: handbook values for general-purpose polystyrene (E 3.1–3.3 GPa, NETZSCH; ν 0.40, *CRC Materials Science and Engineering Handbook*, 4th ed.) |
+| (no `MATERIAL`) | `DENSITY` | 1 | 0.35 | `EREST` | 0.4 | 0.06 | built-in values |
 
 How each property is used (`libpicl/user_files/ppiclf_user_EvalNearestNeighbor.f`):
 
