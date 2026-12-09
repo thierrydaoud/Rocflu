@@ -35,7 +35,8 @@ PICL_KEYS = [
 
 # MATERIAL values (PICL_ReadPiclSection) and the # PICL keys each one sets
 MATERIALS = {"glass": {"DENSITY": 2500.0, "EREST": 0.97},
-             "polystyrene": {"DENSITY": 1050.0, "EREST": 0.95}}
+             "polystyrene": {"DENSITY": 1050.0, "EREST": 0.95},
+             "flour": {"DENSITY": 1530.0, "EREST": 0.70}}
 
 # Values used when a key is not in the file (RFLU_InitGlobal). KSP and EREST
 # have none: they must be given when collisions are on.

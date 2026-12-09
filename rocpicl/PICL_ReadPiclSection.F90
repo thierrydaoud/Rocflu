@@ -249,9 +249,18 @@ SUBROUTINE PICL_ReadPiclSection( global )
         global%piclERest     = 0.95_RFREAL
         global%piclMuSlide   = 0.18_RFREAL
         global%piclThetaRoll = 0.0_RFREAL
+! Flour: rho of Rodriguez et al. 2013, E of dry native starch granules (AFM), nu assumed,
+! e as Koneru et al. 2020, mu mid-range of wheat-flour DEM calibrations; no cohesion
+      CASE ('flour')
+        global%piclDensity   = 1530.0_RFREAL
+        global%piclYoungs    = 2.0E+09_RFREAL
+        global%piclPoisson   = 0.30_RFREAL
+        global%piclERest     = 0.70_RFREAL
+        global%piclMuSlide   = 0.50_RFREAL
+        global%piclThetaRoll = 0.0_RFREAL
       CASE DEFAULT
         CALL ErrorStop(global,ERR_UNKNOWN_OPTION,__LINE__, &
-                       'MATERIAL '//TRIM(global%piclMaterial)//': known materials: glass, polystyrene')
+                       'MATERIAL '//TRIM(global%piclMaterial)//': known materials: glass, polystyrene, flour')
     END SELECT ! global%piclMaterial
   END IF ! strDefined
 
