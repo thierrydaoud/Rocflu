@@ -856,6 +856,36 @@ for theta0 in (0.0, FRAME_ANGLE):
         ("sector/limiter-frame/theta0-0/np2", FRAME_ANGLE))
 
 
+# -- Total-pressure inflow along the face normal -----------------------------
+# The inner arc of a quarter annulus fed at rest from PTOT 1.2 bar along the
+# inward normal (TTOT 300 K into gas at 294 K); at theta0 = 3.7 degrees the
+# flow must be the same, rotated.
+INFLOW_INP = {**uniform_gas(0.0), **TWO_D, ("PICL", "USED"): 0, ("NUMERICS", "RECONST"): 10,
+              ("NUMERICS", "CRECONSTC"): 0, ("NUMERICS", "CRECONSTF"): 0,
+              ("TIMESTEP", "MAXTIME"): "4.0E-06",
+              ("TIMESTEP", "WRITIME"): "2.0E-06", ("TIMESTEP", "PRNTIME"): "2.0E-06"}
+for theta0 in (0.0, FRAME_ANGLE):
+    add(name="2d/inflow-normal/theta0-%g/np2" % theta0,
+        description=("Quarter annulus, r = 2-12 mm, fed through the inner arc by a subsonic "
+                     "total-pressure inflow along the face normal, theta0 = %g deg" % theta0)
+        + ("; reference of the rotated case" if theta0 == 0.0 else
+           "; the gas must match the theta0 = 0 run rotated"),
+        nranks=2, bc="sector-inflow", casename="cylds", inp=INFLOW_INP,
+        grid=SectorGrid(angle=90.0, theta0=theta0, r_in=0.002, r_out=0.012, ntheta=16),
+        checks=["inflow_fills", "inflow_total_enthalpy"],
+        same_gas_rotated_as=None if theta0 == 0.0 else
+        ("2d/inflow-normal/theta0-0/np2", FRAME_ANGLE))
+
+
+# The same reservoir below the gas pressure: the gas leaves through the arc
+add(name="2d/inflow-normal-backflow/np2",
+    description="Quarter annulus, r = 2-12 mm, gas at 1 atm drained through the inner arc by a "
+                "total-pressure inflow at 0.8 bar (backflow: subsonic outlet at PTOT)",
+    nranks=2, bc="sector-backflow", casename="cylds", inp=INFLOW_INP,
+    grid=SectorGrid(angle=90.0, r_in=0.002, r_out=0.012, ntheta=16),
+    checks=["backflow_drains"])
+
+
 # -- Particles outside the fluid domain: the run must stop -------------------
 def _outside_stop(particle, patch, t=None):
     lines = [r"^PPICLF: particle %d \(line of points\.dat\) is outside the fluid domain$"

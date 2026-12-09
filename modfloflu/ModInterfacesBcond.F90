@@ -84,11 +84,11 @@ MODULE ModInterfacesBcond
     REAL(RFREAL) :: rhob, rhoub, rhovb, rhowb, rhoeb, pb
   END SUBROUTINE BcondFarfieldPerf
 
-  SUBROUTINE BcondInflowPerf( bcOptType,bcOptFixed,ptot,ttot,betah,betav, & 
+  SUBROUTINE BcondInflowPerf( bcOptType,bcOptFixed,bcOptNormal,ptot,ttot,betah,betav, & 
                               mach,sxn,syn,szn,cpgas,mm,rl,rul,rvl,rwl,rr, &
                               rur,rvr,rwr,rer,pr )
     USE ModDataTypes
-    INTEGER, INTENT(IN) :: bcOptFixed,bcOptType
+    INTEGER, INTENT(IN) :: bcOptFixed,bcOptNormal,bcOptType
     REAL(RFREAL), INTENT(IN)  :: betah, betav, cpgas, mach, mm, sxn, syn, szn, &
                                  ptot, rl, rul, rvl, rwl, ttot
     REAL(RFREAL), INTENT(OUT) :: rer, rr, rur, rvr, rwr, pr

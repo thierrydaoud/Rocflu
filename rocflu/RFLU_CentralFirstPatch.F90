@@ -140,7 +140,7 @@ SUBROUTINE RFLU_CentralFirstPatch(pRegion,pPatch)
   LOGICAL :: corrFlag,decidePrintFlag
   CHARACTER(CHRLEN) :: RCSIdentString
   INTEGER, PARAMETER :: MAX_INOUTFLOW_LOCS = 10
-  INTEGER :: c1,bcOptFixed,bcOptType,distrib,gasModel,ifl,indCp,indGs,indMf, &
+  INTEGER :: c1,bcOptFixed,bcOptNormal,bcOptType,distrib,gasModel,ifl,indCp,indGs,indMf, &
              indSd,indMol,nLocs
   INTEGER :: loc(MAX_INOUTFLOW_LOCS,MIN_VAL:MAX_VAL)
   REAL(RFREAL) :: aoa,aos,betah,betav,corr,cp,er,fs,fsu,g,h,Hl,iCmassRef, &
@@ -229,6 +229,7 @@ SUBROUTINE RFLU_CentralFirstPatch(pRegion,pPatch)
       vals       => pPatch%mixt%vals
       bcOptType  =  pPatch%mixt%switches(BCSWI_INFLOW_TYPE)
       bcOptFixed =  pPatch%mixt%switches(BCSWI_INFLOW_FIXED)
+      bcOptNormal =  pPatch%mixt%switches(BCSWI_INFLOW_NORMAL)
 
       DO ifl = 1,pPatch%nBFaces
         c1 = pPatch%bf2c(ifl)
@@ -262,7 +263,7 @@ SUBROUTINE RFLU_CentralFirstPatch(pRegion,pPatch)
           cp = gv(GV_MIXT_CP ,indCp *c1)
           mm = gv(GV_MIXT_MOL,indMol*c1)
 
-          CALL BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav, &
+          CALL BcondInflowPerf(bcOptType,bcOptFixed,bcOptNormal,ptot,ttot,betah,betav, &
                                mach,nx,ny,nz,cp,mm,rl,rul,rvl,rwl,rr,rur, &
                                rvr,rwr,rer,pr)
         ELSE 
@@ -281,11 +282,11 @@ SUBROUTINE RFLU_CentralFirstPatch(pRegion,pPatch)
 
         vFracGl = 1.0_RFREAL
 
-        flx(1) = 0.5_RFREAL*(ql* rl                + qr* rr               )*nm
-        flx(2) = 0.5_RFREAL*(ql* rul       + pl*nx + qr* rur       + pr*nx)*nm
-        flx(3) = 0.5_RFREAL*(ql* rvl       + pl*ny + qr* rvr       + pr*ny)*nm
-        flx(4) = 0.5_RFREAL*(ql* rwl       + pl*nz + qr* rwr       + pr*nz)*nm       
-        flx(5) = 0.5_RFREAL*(ql*(rel + pl) + pl*fs + qr*(rer + pr) + pr*fs)*nm
+        flx(1) = (qr* rr               )*nm ! inflow: flux of the boundary state
+        flx(2) = (qr* rur       + pr*nx)*nm
+        flx(3) = (qr* rvr       + pr*ny)*nm
+        flx(4) = (qr* rwr       + pr*nz)*nm
+        flx(5) = (qr*(rer + pr) + pr*fs)*nm
         
         mfMixt(indMf*ifl) = flx(1)
 

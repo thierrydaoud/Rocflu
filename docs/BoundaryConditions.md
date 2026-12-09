@@ -56,7 +56,7 @@ Every section takes `PATCH` and `NAME` (both required) and `DISTRIB` (0: the val
 |---|---|---|
 | `BC_OUTFLOW` | `TYPE` (0 supersonic, 1 subsonic, 2 mixed), `PRESS`, `KIND` (0, 1), `REFLECT` (0, 1), `NSCBCK`, `ORDER` (1, 2), `THRUSTFLAG` (0, 1) | `TYPE`; `PRESS` unless `TYPE 0` |
 | `BC_FARF` | `CORR` (0, 1), `MACH`, `ATTACK`, `SLIP`, `PRESS`, `TEMP`, `KIND`, `ORDER`, `THRUSTFLAG` | `CORR`, `MACH`, `ATTACK`, `SLIP`, `PRESS`, `TEMP` |
-| `BC_INFLOW_TOTANG` | `TYPE` (0, 1, 2), `FIXED` (0, 1), `PTOT`, `TTOT`, `BETAH`, `BETAV`, `MACH`, `KIND`, `REFLECT`, `ORDER`, `THRUSTFLAG` | `TYPE`, `PTOT`, `TTOT`, `BETAH`, `BETAV`; `MACH` unless `TYPE 1` |
+| `BC_INFLOW_TOTANG` | `TYPE` (0, 1, 2), `FIXED` (0, 1), `PTOT`, `TTOT`, `BETAH`, `BETAV`, `NORMAL` (0 angles, 1 along the inward face normal), `MACH`, `KIND`, `REFLECT`, `ORDER`, `THRUSTFLAG` | `TYPE`, `PTOT`, `TTOT`; `BETAH`, `BETAV` unless `NORMAL 1`; `MACH` unless `TYPE 1` |
 | `BC_INFLOW_VELTEMP` | `TYPE` (0, 1, 2), `VELX`, `VELY`, `VELZ`, `TEMP`, `PRESS`, `KIND`, `REFLECT`, `ORDER`, `THRUSTFLAG` | `TYPE`, `VELX`, `VELY`, `VELZ`, `TEMP`; `PRESS` unless `TYPE 1` |
 | `BC_INJECT` | `MFRATE`, `TEMP`, `CRECONST` (0, 1), `KIND`, `ORDER`, `THRUSTFLAG` | `MFRATE`, `TEMP` |
 | `BC_NOSLIP_HFLUX` | `HFLUX`, `CRECONST`, `KIND`, `ORDER`, `THRUSTFLAG`, `PARTWALL` (0, 1) | `HFLUX` |
@@ -65,6 +65,10 @@ Every section takes `PATCH` and `NAME` (both required) and `DISTRIB` (0: the val
 | `BC_PERIODIC` | `RELPATCH`, `AXIS` (1, 2, 3), `ANGLE` | all three |
 | `BC_SYMMETRY` | `PATCH`, `NAME` | `PATCH`, `NAME` |
 | `BC_VIRTUAL` | `PATCH`, `NAME`. The two z patches of a `DIMENS 2` mesh: see [Running in 2D](Running.md#running-in-2d) | `PATCH`, `NAME` |
+
+`BC_INFLOW_TOTANG` is a reservoir at `PTOT` and `TTOT`: gas enters along `BETAH`/`BETAV`, or along
+the inward face normal with `NORMAL 1`, and where the gas next to the patch flows out, the patch
+is a subsonic outlet at `PTOT`.
 
 `KIND 1` is NSCBC (non-reflecting characteristic BC; 0 is the simple one). `ORDER` is the
 order of the boundary reconstruction; without it the patch uses `ORDERBF` from

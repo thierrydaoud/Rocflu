@@ -110,7 +110,7 @@ BC_SECTIONS = {
                     PRESS=None, TEMP=None),
     "BC_INFLOW_TOTANG": dict(_BC_FLOW, TYPE=(0, 1, 2), FIXED=(0, 1), PTOT=None,
                              TTOT=None, BETAH=None, BETAV=None, MACH=None,
-                             REFLECT=(0, 1)),
+                             REFLECT=(0, 1), NORMAL=(0, 1)),
     "BC_INFLOW_VELTEMP": dict(_BC_FLOW, TYPE=(0, 1, 2), VELX=None, VELY=None,
                               VELZ=None, TEMP=None, PRESS=None, REFLECT=(0, 1)),
     "BC_INJECT": dict(_BC_WALL, MFRATE=None, TEMP=None),
@@ -152,6 +152,9 @@ def bc_required(section, values):
     # Supersonic and mixed inflow need one value more; subsonic outflow a pressure
     if section == "BC_INFLOW_TOTANG" and flow_type not in (None, 1):
         data = data + ["MACH"]
+    # Inflow along the face normal takes no angles
+    if section == "BC_INFLOW_TOTANG" and values.get("NORMAL") == 1:
+        data = [k for k in data if k not in ("BETAH", "BETAV")]
     if section == "BC_INFLOW_VELTEMP" and flow_type not in (None, 1):
         data = data + ["PRESS"]
     if section == "BC_OUTFLOW" and flow_type not in (None, 0):

@@ -108,6 +108,10 @@ class Case:
     # "closed":    slip walls on all six faces
     # "partwall":  slip walls on all six faces, particle walls too (PARTWALL 1)
     # "symmetry":  symmetry patches on all six faces
+    # "sector":    the .bc of the sector mesh tool (SectorGrid)
+    # "sector-inflow": the same, the inner arc a total-pressure inflow along
+    #              the face normal (BC_INFLOW_TOTANG NORMAL 1), PTOT 1.2 bar
+    # "sector-backflow": the same at PTOT 0.8 bar, below the gas: it flows out
     # "shocktube-2d", "periodic-2d", "closed-2d", "partwall-2d": the same in x and
     #              y, with BC_VIRTUAL z patches (DIMENS 2)
     bc: str = "shocktube"
@@ -280,6 +284,25 @@ def _run(cmd, cwd, log, stdin=None, timeout=None):
     return p.returncode
 
 
+# Total pressure of the inner arc: above the 1 atm gas (inflow), below it (backflow)
+INNER_PTOT = {"sector-inflow": "1.2E5", "sector-backflow": "0.8E5"}
+
+
+def _inner_inflow(path, ptot):
+    """Sector .bc with the inner arc a subsonic total-pressure inflow along the
+    inward face normal (BC_INFLOW_TOTANG NORMAL 1, PTOT ptot) in place of its
+    slip wall."""
+    with open(path) as f:
+        text = f.read()
+    new, n = re.subn(r"# BC_SLIPW\n(PATCH +\d+ \d+\n)NAME       Inner\nPARTWALL   1\n#\n",
+                     r"# BC_INFLOW_TOTANG\n\1NAME       Inner\nTYPE       1\nFIXED      1\n"
+                     r"NORMAL     1\nPTOT       %s\nTTOT       300.0\n#\n" % ptot, text)
+    if n != 1:
+        raise RunError("no inner slip wall in %s (a sector-inflow grid needs r_in)" % path)
+    with open(path, "w") as f:
+        f.write(new)
+
+
 def setup(case, rundir, exe_dir):
     """Create rundir with grid, inputs, and pre-processed region files."""
     if os.path.exists(rundir):
@@ -290,8 +313,11 @@ def setup(case, rundir, exe_dir):
     name = case.casename
     if isinstance(g, SectorGrid):
         g.write(rundir, name)
-        if case.bc != "sector":
-            raise RunError("a sector grid takes bc=\"sector\" (the .bc of the mesh tool)")
+        if case.bc in INNER_PTOT:
+            _inner_inflow(os.path.join(rundir, name + ".bc"), INNER_PTOT[case.bc])
+        elif case.bc != "sector":
+            raise RunError("a sector grid takes bc=\"sector\", \"sector-inflow\" or \"sector-backflow\" "
+                           "(the .bc of the mesh tool)")
     else:
         answers = "\n".join(str(v) for v in (
             g.lx, g.ly, g.lz, g.x0, g.y0, g.z0, g.nx + 1, g.ny + 1, g.nz + 1, 2)) + "\n"

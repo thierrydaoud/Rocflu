@@ -174,6 +174,9 @@ by particle.
 | `momentum`, `energy` | The gas loses what the particles gain (periodic box); energy includes particle kinetic and thermal energy |
 | `particles_heat_exchange` | Particles at rest in gas at another temperature exchange heat |
 | `quiescent` | Gas at rest stays at rest (fixed particles) |
+| `inflow_fills` | Gas enters through an inflow: the largest gas density rises by 1% or more |
+| `backflow_drains` | Gas leaves through an inflow whose total pressure is below the gas pressure: the smallest density falls by 5% or more and stays positive |
+| `inflow_total_enthalpy` | An inflow hotter than the gas never lowers its total enthalpy: the lowest cell value stays at the initial one (0.1%) |
 | `linear_interp` | Particles read a linear gas density exactly (`INITFLOW IVAL1 = 1`, density `RVAL2*(1 + RVAL7*x + RVAL8*y + RVAL9*z)` at rest) |
 | `projection_shape` | One particle's volume fraction is centred on it (within 0.06 cell) and spread 0.35-0.50 cell lengths in each direction |
 | `in_plane` | `DIMENS 2`: particles stay on the mid-plane with `vz` = 0 and spin only about z; the gas has no z velocity |
@@ -364,6 +367,8 @@ has no z velocity.
 | `2d/gas-jump/lz1mm` | 1, 2 | Gas only, slip walls | `mass`, `gas_energy` | Flow solver conservation in 2D |
 | `2d/gas-jump/lz100um` | 1 | Same, 0.1 mm thick | `mass`, `gas_energy`, gas fields equal to `lz1mm` | The gas does not depend on the thickness: virtual patches set no time-step limit |
 | `2d/sector-wedge-crossing` | 2 | 5° wedge (annulus, r = 20–30 mm); three particles without forces crossing the planes several times at up to 500 m/s | `particles_moved`, `ballistic_periodic`, `in_plane` | Crossing a rotational plane, and the rotation of the velocity |
+| `2d/inflow-normal/theta0-0`, `2d/inflow-normal/theta0-3.7` | 2 | Quarter annulus, r = 2-12 mm, the second generated 3.7° rotated; gas at rest fed through the inner arc by `BC_INFLOW_TOTANG NORMAL 1` (PTOT 1.2 bar), Barth-Jespersen | `inflow_fills`, `inflow_total_enthalpy`; the rotated case `same_gas_rotated_as` the other | Inflow along the face normal: a fixed `BETAH` gives a different flow once rotated (3e-2), the normal gives the same to 1e-7 |
+| `2d/inflow-normal-backflow` | 2 | The same quarter annulus with PTOT 0.8 bar, below the 1 atm gas | `backflow_drains` | Backflow through a total-pressure inflow: a subsonic outlet at PTOT (the inflow-only boundary piled the gas up at the face) |
 
 ### Sector Cases
 

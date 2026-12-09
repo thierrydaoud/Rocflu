@@ -462,7 +462,8 @@ MODULE ModParameters
                         BCDAT_INFLOW_NELM  = 5, & 
                         BCSWI_INFLOW_TYPE  = 1, & 
                         BCSWI_INFLOW_FIXED = 2, &
-                        BCSWI_INFLOW_MODEL = 3
+                        BCSWI_INFLOW_MODEL = 3, &
+                        BCSWI_INFLOW_NORMAL = 3
 
   INTEGER, PARAMETER :: BCDAT_OUTFLOW_PRESS  = 1, &
                         BCDAT_OUTFLOW_NRCOEF = 2, &
@@ -503,6 +504,8 @@ MODULE ModParameters
                         BCOPT_MIXED       = 2, & 
                         BCOPT_FIXED_NO    = 0, & 
                         BCOPT_FIXED_YES   = 1, & 
+                        BCOPT_NORMAL_NO   = 0, &
+                        BCOPT_NORMAL_YES  = 1, &
                         BCOPT_CORR_NO     = 0, & 
                         BCOPT_CORR_YES    = 1, &
                         BCOPT_DEFAULT     = 0, &

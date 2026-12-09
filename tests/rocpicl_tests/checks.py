@@ -336,6 +336,42 @@ def compare_particles_only(new, ref, label, fields=None):
 # Physics checks: fn(initial_state, final_state, case) -> list of failures
 # ---------------------------------------------------------------------------
 
+def check_inflow_fills(init, final, case):
+    """Gas enters through the inflow: the largest density rises by 1% or more."""
+    before = max(max(g["q1"]) for g in init["gas"].values())
+    after = max(max(g["q1"]) for g in final["gas"].values())
+    return [] if after > 1.01 * before else [
+        "largest gas density %.6g -> %.6g: no inflow" % (before, after)]
+
+
+def check_backflow_drains(init, final, case):
+    """Gas leaves through an inflow whose total pressure is below the gas
+    pressure: the smallest density falls by 5% or more (the inflow-only
+    boundary: 0.7%, the outlet: 17%), and stays positive."""
+    before = min(min(g["q1"]) for g in init["gas"].values())
+    after = min(min(g["q1"]) for g in final["gas"].values())
+    return [] if 0.0 < after < 0.95 * before else [
+        "smallest gas density %.6g -> %.6g: no backflow" % (before, after)]
+
+
+def _lowest_total_enthalpy(snap, gamma=1.4):
+    lowest = float("inf")
+    for g in snap["gas"].values():
+        for r, ru, rv, rw, re in zip(g["q1"], g["q2"], g["q3"], g["q4"], g["q5"]):
+            p = (gamma - 1.0) * (re - 0.5 * (ru * ru + rv * rv + rw * rw) / r)
+            lowest = min(lowest, (re + p) / r)
+    return lowest
+
+
+def check_inflow_total_enthalpy(init, final, case):
+    """An inflow hotter than the gas never lowers its total enthalpy: the lowest
+    cell value stays at the initial one (0.1%). An inflow flux that mixes in the
+    cell's own state let it fall 9%."""
+    before, after = _lowest_total_enthalpy(init), _lowest_total_enthalpy(final)
+    return [] if after > 0.999 * before else [
+        "lowest gas total enthalpy %.6g -> %.6g J/kg" % (before, after)]
+
+
 def check_quiescent(init, final, case):
     """Gas at rest must stay at rest (max |u| below 1e-6 m/s)."""
     from .state import velocity
@@ -901,6 +937,9 @@ PHYSICS = {
     "ballistic_periodic": check_ballistic_periodic,
     "in_plane": check_in_plane,
     "quiescent": check_quiescent,
+    "inflow_fills": check_inflow_fills,
+    "inflow_total_enthalpy": check_inflow_total_enthalpy,
+    "backflow_drains": check_backflow_drains,
     "mass": check_mass,
     "momentum": check_momentum,
     "energy": check_energy,

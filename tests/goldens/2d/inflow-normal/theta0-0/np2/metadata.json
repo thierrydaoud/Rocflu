@@ -1,0 +1,19 @@
+{
+ "created": "2026-12-08T14:12:44",
+ "host": "dane6",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-normal/build/bin",
+ "git": {
+  "commit": "c809a7d54cfe5f07df0324488fa9e79c90714728",
+  "branch": "totang-normal",
+  "modified_sources": [
+   "libfloflu/BcondInflowPerf.F90",
+   "modfloflu/ModInterfacesBcond.F90",
+   "modfloflu/ModParameters.F90",
+   "modflu/RFLU_ModNSCBC.F90",
+   "modflu/RFLU_ModReadBcInputFile.F90",
+   "rocflu/RFLU_CentralFirstPatch.F90",
+   "rocflu/RFLU_CentralSecondPatch.F90"
+  ]
+ },
+ "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
+}

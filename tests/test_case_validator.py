@@ -447,6 +447,14 @@ class CaseValidatorTest(unittest.TestCase):
         # ... unless the values come from a file
         self.assertEqual(self.bc_errors("TEMP            348", "DISTRIB 1\n!TEMP 348"), [])
 
+    def test_bc_inflow_normal(self):
+        veltemp = TEMPLATE_BC[:TEMPLATE_BC.index("ORDER       2")]
+        totang = "# BC_INFLOW_TOTANG\nPATCH 1 1\nNAME Inflow\nTYPE 1\nFIXED 1\nPTOT 2.0E5\nTTOT 364.0\n"
+        self.assertError(self.bc_errors(veltemp, totang), "BC_INFLOW_TOTANG needs BETAH")
+        # Inflow along the face normal needs no angles
+        self.assertEqual(self.bc_errors(veltemp, totang + "NORMAL 1\n"), [])
+        self.assertError(self.bc_errors(veltemp, totang + "NORMAL 2\n"), "NORMAL 2")
+
     def test_bc_sections(self):
         self.assertError(self.bc_errors("# BC_OUTFLOW", "# BC_OUTFLO"),
                          "unknown section # BC_OUTFLO", "BC_OUTFLOW")

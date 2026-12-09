@@ -3461,7 +3461,7 @@ SUBROUTINE RFLU_NSCBC_InitIFTotAng(pRegion,pPatch)
 ! ==============================================================================
 
   INTEGER :: errorFlag,ifl,c1
-  INTEGER :: bcOptFixed,bcOptType,distrib,gasModel,indCp,indGs,indMol
+  INTEGER :: bcOptFixed,bcOptNormal,bcOptType,distrib,gasModel,indCp,indGs,indMol
   REAL(RFREAL) :: cp,betah,betav,g,gc,mach,mw,nx,ny,nz,nm,pr,ptot,rer,rl,rr, &
                   rul,rvl,rwl,rur,rvr,rwr,ttot
   REAL(RFREAL), DIMENSION(:,:), POINTER :: cv,dv,gv,vals
@@ -3485,6 +3485,7 @@ SUBROUTINE RFLU_NSCBC_InitIFTotAng(pRegion,pPatch)
   distrib    = pPatch%mixt%distrib
   bcOptType  = pPatch%mixt%switches(BCSWI_INFLOW_TYPE)
   bcOptFixed = pPatch%mixt%switches(BCSWI_INFLOW_FIXED)
+  bcOptNormal = pPatch%mixt%switches(BCSWI_INFLOW_NORMAL)
 
   vals => pPatch%mixt%vals
 
@@ -3525,7 +3526,7 @@ SUBROUTINE RFLU_NSCBC_InitIFTotAng(pRegion,pPatch)
       mach = 0.0_RFREAL
     END IF ! bcOptType
 
-    CALL BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav, &
+    CALL BcondInflowPerf(bcOptType,bcOptFixed,bcOptNormal,ptot,ttot,betah,betav, &
                          mach,nx,ny,nz,cp,mw,rl,rul,rvl,rwl,rr,rur, &
                          rvr,rwr,rer,pr)
 
