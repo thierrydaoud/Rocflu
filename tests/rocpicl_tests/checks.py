@@ -625,7 +625,7 @@ COLL_MOM_RTOL = 1e-5
 COLL_ANGMOM_RTOL = 5e-3
 COLL_E_RTOL = 1e-2
 # Restitution set by # PICL MATERIAL (PICL_ReadPiclSection)
-MATERIAL_EREST = {"glass": 0.97}
+MATERIAL_EREST = {"glass": 0.97, "polystyrene": 0.95}
 
 
 def _min_image(d, length):

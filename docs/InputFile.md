@@ -110,7 +110,7 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 | `COLLISIONS` | 0-4 | 0 | 1 normal contact force; 2 + tangential force and collision torque (particles spin); 3 + rolling torque and hydrodynamic torques; 4 + Saffman and Magnus lift |
 | `KSP` | > 0 | (none) | collisions: a contact lasts `KSP` time steps (sets the spring stiffness); needed with `COLLISIONS ≥ 1` |
 | `EREST` | 0 < e ≤ 1 | (none) | collisions: coefficient of restitution; needed with `COLLISIONS ≥ 1` unless `MATERIAL` is given |
-| `MATERIAL` | `glass` | (none) | particle material: sets `DENSITY`, `EREST` and the contact properties from the [material table](#particle-materials); do not also give `DENSITY` or `EREST` |
+| `MATERIAL` | `glass`, `polystyrene` | (none) | particle material: sets `DENSITY`, `EREST` and the contact properties from the [material table](#particle-materials); do not also give `DENSITY` or `EREST` |
 | `HEATTRANSFER` | 0-5 | 0 | quasi-steady heat transfer (Nusselt number): 1 Stokes, 2 Ranz-Marshall, 3 Gunn, 4 Fox, 5 Sun |
 | `DU HEATTRANSFER` | 0, 1 | 0 | diffusive-unsteady heat transfer (computed with the viscous-unsteady history) |
 | `FEEDBACK` | 0, 1 | 0 | two-way coupling: the particles' forces and heat act on the gas |
@@ -133,6 +133,7 @@ describe one material. The values are in `rocpicl/PICL_ReadPiclSection.F90`.
 | `MATERIAL` | Density [kg/m³] | Young's modulus E [Pa] | Poisson's ratio ν | Restitution e | Sliding friction μ | Rolling friction θ_r | Source |
 |---|---|---|---|---|---|---|---|
 | `glass` | 2500 | 7.1e10 | 0.22 | 0.97 | 0.092 | 0 | soda-lime glass, binary collisions: Foerster et al. 1994, *Phys. Fluids* 6, 1108; θ_r as for glass beads in Finn et al. 2016, *J. Fluid Mech.* 796, 340 |
+| `polystyrene` | 1050 | 3.2e9 | 0.40 | 0.95 | 0.18 | 0 | density of the polystyrene particles of Rodriguez et al. 2013, *Phys. Rev. E* 88, 063011 (Table I); e and μ of polystyrene–polystyrene binary impacts, 4 mm spheres ([Cornell impact parameter chart](https://grainflowresearch.mae.cornell.edu/impact/data/Impact%20Results.html), Louge, 1999); E and ν: handbook values for general-purpose polystyrene (E 3.1–3.3 GPa, NETZSCH; ν 0.40, *CRC Materials Science and Engineering Handbook*, 4th ed.) |
 | (no `MATERIAL`) | `DENSITY` | 1e9 | 0.35 | `EREST` | 0.4 | 0.06 | built-in values |
 
 How each property is used (`libpicl/user_files/ppiclf_user_EvalNearestNeighbor.f`):

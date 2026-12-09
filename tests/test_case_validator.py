@@ -465,6 +465,11 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertError(self.bc_errors("# BC_OUTFLOW", "PATCH 2 2\n# BC_OUTFLOW"),
                          "outside any section")
 
+    def test_bc_tbc_piecewise(self):
+        tbc = ("# TBC_PIECEWISE\nINFLOW_TOTANG PTOT\nPATCH 1 1\nORDER 1\nNJUMPS 2\n#\n"
+               "FRAC 0.5\nTIME 0.0\nFRAC 1.0\nTIME 1.0E-03\n#\n# END")
+        self.assertEqual(self.bc_errors("# END", tbc), [])
+
     def test_section_not_closed(self):
         # The header of the next section closes the one above, which is skipped
         errors = self.bc_errors("REFLECT     0\n#\n", "REFLECT     0\n")

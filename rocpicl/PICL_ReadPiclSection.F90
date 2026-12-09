@@ -240,9 +240,18 @@ SUBROUTINE PICL_ReadPiclSection( global )
         global%piclERest     = 0.97_RFREAL
         global%piclMuSlide   = 0.092_RFREAL
         global%piclThetaRoll = 0.0_RFREAL
+! Polystyrene: rho of Rodriguez et al. 2013 (Phys. Rev. E 88, 063011), e and mu of
+! PS-PS impacts (Cornell impact parameter chart, Louge 1999), E and nu handbook values
+      CASE ('polystyrene')
+        global%piclDensity   = 1050.0_RFREAL
+        global%piclYoungs    = 3.2E+09_RFREAL
+        global%piclPoisson   = 0.40_RFREAL
+        global%piclERest     = 0.95_RFREAL
+        global%piclMuSlide   = 0.18_RFREAL
+        global%piclThetaRoll = 0.0_RFREAL
       CASE DEFAULT
         CALL ErrorStop(global,ERR_UNKNOWN_OPTION,__LINE__, &
-                       'MATERIAL '//TRIM(global%piclMaterial)//': known materials: glass')
+                       'MATERIAL '//TRIM(global%piclMaterial)//': known materials: glass, polystyrene')
     END SELECT ! global%piclMaterial
   END IF ! strDefined
 

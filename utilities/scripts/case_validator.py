@@ -34,7 +34,8 @@ PICL_KEYS = [
 ]
 
 # MATERIAL values (PICL_ReadPiclSection) and the # PICL keys each one sets
-MATERIALS = {"glass": {"DENSITY": 2500.0, "EREST": 0.97}}
+MATERIALS = {"glass": {"DENSITY": 2500.0, "EREST": 0.97},
+             "polystyrene": {"DENSITY": 1050.0, "EREST": 0.95}}
 
 # Values used when a key is not in the file (RFLU_InitGlobal). KSP and EREST
 # have none: they must be given when collisions are on.
@@ -124,6 +125,9 @@ BC_SECTIONS = {
 
 # Sections Rocflu still reads under an old name
 BC_LEGACY_SECTIONS = {"BC_INFLOW": "BC_INFLOW_TOTANG", "BC_NOSLIP": "BC_NOSLIP_HFLUX"}
+# Time-dependent values, read from the .bc by RFLU_ReadTbcInputFile: keys, "#", the
+# (FRAC, TIME) list, "#"
+TBC_SECTIONS = {"TBC_PIECEWISE"}
 
 # Keys Rocflu reads but that do nothing in this code (or turn on code that is gone)
 BC_DEAD_KEYS = {
@@ -889,6 +893,12 @@ class Validator:
                 self.prohibit(bool(stripped) and not stripped.startswith(("!", "#")),
                               "'%s' is outside any section; Rocflu ignores it" % stripped,
                               number, name)
+                continue
+            if section in TBC_SECTIONS:
+                for _ in range(2):
+                    while i < len(lines) and not lines[i].startswith("#"):
+                        i += 1
+                    i += 1
                 continue
             if section in BC_LEGACY_SECTIONS:
                 self.prohibit(True, "# %s is an old name: use # %s" % (
