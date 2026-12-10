@@ -10,6 +10,17 @@ what .github/workflows/docs.yml publishes on GitHub Pages); links to other files
 of the repository point at them on GitHub. The Markdown files stay the source:
 re-run the script after editing them. Needs the Python package 'markdown'
 (pip install --user markdown).
+
+Text is coloured by what it is, the same in prose, tables and code: headings
+(--head), input-file section names such as `# PICL` or `BC_OUTFLOW` (--sec),
+input keys such as `QSFORCE` (--key), comments (--muted) and links (--link,
+nothing else is blue). Code blocks are coloured by their language: ```inp
+for input-file examples, ```bash for shell ('#' starts a comment), ```text
+and ```python stay plain. A key is any name used as a key in an ```inp
+example or listed in a table column headed 'Key...' or 'Required'; a name
+used nowhere else stays plain. A name that is both (MATERIAL, TIMESTEP) is a
+section when written `# NAME`, a key otherwise. docs/lint_docs.py checks the
+style rules the pages follow.
 """
 
 import html
@@ -21,6 +32,7 @@ from datetime import datetime
 from pathlib import Path
 
 import markdown
+import markdown.extensions.toc
 
 DOCS = Path(__file__).resolve().parent
 SITE = DOCS / "site"
@@ -30,16 +42,18 @@ GITHUB = "https://github.com/thierrydaoud/Rocflu/blob"
 # Pages in sidebar order: (Markdown file relative to docs/, generated page,
 # short title for the sidebar).
 PAGES = [
-    ("GettingStarted.md", "GettingStarted.html", "Getting Started"),
-    ("Running.md", "Running.html", "Running a Simulation"),
-    ("InputFile.md", "InputFile.html", "Input File"),
-    ("BoundaryConditions.md", "BoundaryConditions.html", "Boundary Conditions"),
-    ("Improvements.md", "Improvements.html", "Recent Improvements and Fixes"),
-    ("../tests/README.md", "tests.html", "Regression Tests"),
+    ("GettingStarted.md", "GettingStarted.html", "Getting started"),
+    ("Running.md", "Running.html", "Running a simulation"),
+    ("InputFile.md", "InputFile.html", "Input file"),
+    ("BoundaryConditions.md", "BoundaryConditions.html", "Boundary conditions"),
+    ("Improvements.md", "Improvements.html", "Recent improvements and fixes"),
+    ("../tests/README.md", "tests.html", "Regression tests"),
 ]
 
 TOP_ITEM = re.compile(r"^([-*+]|\d+\.) ")
 FENCE = re.compile(r"^\s*(```|~~~)")
+NAME = r"[A-Z][A-Z0-9_]*"
+HEADER = re.compile(rf"#( {NAME})?")
 
 
 def indent_of(line):
@@ -88,6 +102,19 @@ def slugify(value, separator):
     value = html.unescape(value).strip().lower()
     value = re.sub(r"[^\w\- ]", "", value)
     return value.replace(" ", separator)
+
+
+def unique(id, ids):
+    """GitHub's anchors for repeated headings: name, name-1, name-2, ..."""
+    base, count = id, 0
+    while id in ids:
+        count += 1
+        id = f"{base}-{count}"
+    ids.add(id)
+    return id
+
+
+markdown.extensions.toc.unique = unique
 
 
 def branch():
@@ -155,6 +182,74 @@ def render(text, source):
     return drop_contents(rewrite_links(body, source)), md.toc_tokens
 
 
+def input_names(bodies):
+    """Section names and keys of the input files, as the pages use them."""
+    sections, keys = set(), set()
+    for body in bodies:
+        sections.update(re.findall(rf"<code># ({NAME})</code>", body))
+        for block in re.findall(r'<pre><code class="language-inp">(.*?)</code></pre>', body, re.S):
+            for line in block.split("\n"):
+                if line.startswith("# "):
+                    sections.update(re.findall(rf"# ({NAME})", line))
+                else:
+                    keys.update(re.findall(rf"^({NAME})\s", line))
+        for table in re.findall(r"<table>.*?</table>", body, re.S):
+            heads = re.findall(r"<th[^>]*>(.*?)</th>", table)
+            columns = [i for i, h in enumerate(heads) if h.startswith("Key") or h == "Required"]
+            for row in re.findall(r"<tr>(.*?)</tr>", table, re.S):
+                cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+                for i in columns:
+                    if i < len(cells):
+                        keys.update(re.findall(rf"<code>({NAME})", cells[i]))
+    sections.discard("NAME")
+    return sections, keys
+
+
+def span(role, text):
+    return f'<span class="{role}">{text}</span>' if text else ""
+
+
+def deck_line(line):
+    """Colour one line of an input-file example."""
+    code, comment = re.fullmatch(r"(.*?)((?<!\S)!.*)?", line).groups()
+    if code.startswith("#"):
+        if all(HEADER.fullmatch(part) for part in re.split(r"\s{2,}", code.strip())):
+            code = HEADER.sub(lambda m: span("sec", m.group(0)), code)
+        return code + span("cmt", comment)
+    code, note = re.fullmatch(r"(.*?)((?<=\s\s)#.*)?", code).groups()
+    code = re.sub(rf"^{NAME}(?=\s)", lambda m: span("key", m.group(0)), code)
+    return code + span("cmt", note) + span("cmt", comment)
+
+
+def colour(body, sections, keys):
+    """Mark section names, keys and comments in code blocks and inline code."""
+    def block(match):
+        if "language-bash" in match.group(1):
+            lines = [re.sub(r"(^|\s)(#.*)$", lambda m: m.group(1) + span("cmt", m.group(2)), line)
+                     for line in match.group(2).split("\n")]
+        elif "language-inp" in match.group(1):
+            lines = [deck_line(line) for line in match.group(2).split("\n")]
+        else:
+            return match.group(0)
+        return match.group(1) + "\n".join(lines) + "</code></pre>"
+
+    def inline(match):
+        text = match.group(1)
+        name = text.removeprefix("# ")
+        if text.startswith("# ") and name in sections:
+            return f'<code class="sec">{text}</code>'
+        if re.fullmatch(rf"{NAME}( +-?[\d.]+)?", text) and text.split()[0] in keys:
+            return f'<code class="key">{text}</code>'
+        if name in sections or re.fullmatch(r"T?BC_[A-Z_]+", name):
+            return f'<code class="sec">{text}</code>'
+        return match.group(0)
+
+    parts = re.split(r"(<pre><code[^>]*>.*?</code></pre>)", body, flags=re.S)
+    return "".join(re.sub(r"(<pre><code[^>]*>)(.*?)</code></pre>", block, p, flags=re.S)
+                   if p.startswith("<pre>") else re.sub(r"<code>([^<]*)</code>", inline, p)
+                   for p in parts)
+
+
 def sidebar(current, toc):
     items = []
     for _, page, short in PAGES:
@@ -193,9 +288,11 @@ def write_page(name, title, nav, body):
 def main():
     SITE.mkdir(exist_ok=True)
     cards = []
-    for md_name, page, short in PAGES:
-        text = (DOCS / md_name).read_text()
-        body, toc = render(text, md_name)
+    texts = [(DOCS / md_name).read_text() for md_name, _, _ in PAGES]
+    rendered = [render(text, md_name) for text, (md_name, _, _) in zip(texts, PAGES)]
+    sections, keys = input_names(body for body, _ in rendered)
+    for (md_name, page, short), text, (body, toc) in zip(PAGES, texts, rendered):
+        body = colour(body, sections, keys)
         title = re.search(r"^# (.+)$", text, re.M).group(1).replace("`", "")
         write_page(page, title, sidebar(page, toc), body)
         intro = re.search(r"<p>(.*?)</p>", body, re.S).group(1)
@@ -223,11 +320,13 @@ TEMPLATE = """<!doctype html>
 :root {{
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0;
   --side: #f6f8fa; --code: #eff1f3; --link: #0969da;
+  --head: #1f2328; --key: #1b6e78; --sec: #8a5a00;
 }}
 @media (prefers-color-scheme: dark) {{
   :root {{
-    --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d;
-    --side: #151b23; --code: #1f2630; --link: #4493f8;
+    --bg: #08090b; --fg: #c9ced4; --muted: #858c95; --line: #2c3138;
+    --side: #0e1013; --code: #16191d; --link: #4493f8;
+    --head: #e3e6ea; --key: #7fb9be; --sec: #d4a35c;
   }}
 }}
 * {{ box-sizing: border-box; }}
@@ -243,12 +342,12 @@ nav {{
 }}
 nav ul {{ list-style: none; margin: 0; padding: 0; }}
 nav .pages > li {{ margin: 0.25rem 0; }}
-nav .pages > li > a {{ font-weight: 600; }}
+nav .pages > li > a {{ color: var(--fg); font-weight: 500; }}
 nav .toc {{ margin: 0.25rem 0 0.75rem 0.75rem; border-left: 1px solid var(--line); }}
 nav .toc li {{ padding-left: 0.6rem; }}
 nav .toc ul li {{ padding-left: 1rem; }}
 nav .toc a {{ color: var(--muted); }}
-nav a[aria-current] {{ color: var(--fg); }}
+nav .pages a[aria-current] {{ color: var(--link); }}
 nav .home {{ display: block; font-size: 1.1rem; font-weight: 700;
   color: var(--fg); margin-bottom: 1rem; }}
 main {{ max-width: 56rem; padding: 2rem 2.5rem 4rem; }}
@@ -256,7 +355,7 @@ footer {{ margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line)
   color: var(--muted); font-size: 0.85rem; }}
 a {{ color: var(--link); text-decoration: none; }}
 a:hover {{ text-decoration: underline; }}
-h1, h2, h3 {{ line-height: 1.25; scroll-margin-top: 1rem; }}
+h1, h2, h3, h4 {{ color: var(--head); line-height: 1.25; scroll-margin-top: 1rem; }}
 h1 {{ font-size: 2rem; border-bottom: 1px solid var(--line); padding-bottom: 0.3em; }}
 h2 {{ font-size: 1.5rem; border-bottom: 1px solid var(--line); padding-bottom: 0.3em;
   margin-top: 2.5rem; }}
@@ -265,6 +364,9 @@ code {{ font: 0.875em/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 pre {{ background: var(--code); padding: 0.9rem 1rem; border-radius: 6px;
   overflow-x: auto; }}
 pre code {{ padding: 0; background: none; }}
+.key {{ color: var(--key); }}
+.sec {{ color: var(--sec); }}
+.cmt {{ color: var(--muted); }}
 table {{ border-collapse: collapse; display: block; overflow-x: auto;
   margin: 1rem 0; font-size: 0.92rem; }}
 th, td {{ border: 1px solid var(--line); padding: 0.35rem 0.7rem; vertical-align: top; }}
