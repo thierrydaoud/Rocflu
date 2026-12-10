@@ -326,10 +326,11 @@ def main():
              '<figure class="hero">'
              f'<video src="{video}" poster="{poster}" muted loop playsinline preload="metadata" '
              'aria-label="Particle bed dispersing in a two-dimensional Rocflu run"></video>'
-             '<figcaption>A 20 bar high-pressure charge (Mach 1.82), released at t = 0, drives a '
-             'particle bed outwards: a two-dimensional Rocflu and ppiclF run, 0 to 27.2 ms, on a '
-             'quarter of a 400 mm domain. Grey is the numerical schlieren of the gas; over it, the '
-             'particle volume fraction runs from purple (dilute) to yellow (0.6).</figcaption></figure>'
+             '<figcaption>20 bar (Mach 1.82) high-pressure charge.<br>'
+             '4.8M soda-lime glass particles, with four-way coupling.<br>'
+             '1120 ranks (CPUs) on Dane, LLNL.<br>'
+             'Shown is numerical schlieren of the gas (grey), particles colored by '
+             'volume fraction.</figcaption></figure>'
              '<h2>News</h2>'
              f'<ul class="news">{"".join(news[:HOME_NEWS])}</ul>'
              '<p><a href="News.html">All news</a></p>'
@@ -423,11 +424,11 @@ th {{ background: var(--side); text-align: left; }}
 img {{ max-width: 100%; height: auto; background: #fff; border-radius: 4px; }}
 blockquote {{ margin: 1rem 0; padding: 0 1rem; color: var(--muted);
   border-left: 0.25rem solid var(--line); }}
-.hero {{ display: grid; gap: 1.5rem; margin: 1.5rem 0 2rem; align-items: center; }}
-.hero video {{ width: 100%; max-width: 32rem; aspect-ratio: 1; border-radius: 8px;
+.hero {{ margin: 1.5rem 0 2rem; }}
+.hero video {{ width: 100%; max-width: 44rem; aspect-ratio: 1080 / 980; border-radius: 8px;
   background: var(--code); }}
-.hero figcaption {{ color: var(--muted); max-width: 28rem; }}
-@media (min-width: 900px) {{ .hero {{ grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); }} }}
+.hero video {{ display: block; }}
+.hero figcaption {{ color: var(--muted); margin-top: 0.75rem; }}
 .news {{ list-style: none; padding: 0; margin: 1rem 0; }}
 .news li {{ display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem;
   padding: 0.5rem 0; border-top: 1px solid var(--line); }}
