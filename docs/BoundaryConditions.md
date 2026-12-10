@@ -1,4 +1,4 @@
-# Boundary Conditions (`<case>.bc`)
+# Boundary conditions
 
 Each grid patch gets its boundary condition from one section of `<case>.bc`, in the case
 directory next to `<case>.inp`. [`./rocflu.sh validate`](InputFile.md#the-case-validator)
@@ -6,16 +6,16 @@ checks the file against the rules on this page.
 
 ## Contents
 
-- [The File](#the-file)
-- [Sections and Their Keys](#sections-and-their-keys)
-- [Periodic Patches](#periodic-patches)
-- [Total-Pressure Inflow (`BC_INFLOW_TOTANG`)](#total-pressure-inflow-bc_inflow_totang)
-- [Values That Change in Time (`TBC_PIECEWISE`)](#values-that-change-in-time-tbc_piecewise)
-- [Removed Sections and Keys](#removed-sections-and-keys)
+- [The file](#the-file)
+- [Sections and their keys](#sections-and-their-keys)
+- [Periodic patches](#periodic-patches)
+- [Total-pressure inflow](#total-pressure-inflow)
+- [Time-varying boundary values](#time-varying-boundary-values)
+- [Removed sections and keys](#removed-sections-and-keys)
 
-## The File
+## The file
 
-```
+```inp
 # BC_OUTFLOW
 PATCH      1 3          ! first and last patch: always two numbers (PATCH 3 3 for one patch)
 NAME       Outflow
@@ -49,7 +49,7 @@ How Rocflu reads the file (`modflu/RFLU_ModReadBcInputFile.F90`, `ReadPatchSecti
 - Values out of range are replaced by defaults without a word (`KIND 5` becomes 0,
   `ORDER 3` becomes 1).
 
-## Sections and Their Keys
+## Sections and their keys
 
 Every section takes `PATCH` and `NAME` (both required) and `DISTRIB` (0: the values below;
 1: a value per face from the file that `rfluinit` writes, so the data values are not needed).
@@ -86,7 +86,7 @@ Rules across sections:
   those patches must have order 1 (`ORDER 1`, or `ORDERBF 1` when `ORDER` is not given).
   Otherwise `rflump` stops in `RFLU_CreateWtsBF2C` with "reached default statement".
 
-## Periodic Patches
+## Periodic patches
 
 A `BC_PERIODIC` pair is a translation when `ANGLE` is 0, else a rotation by `ANGLE`
 degrees about the coordinate axis `AXIS` (1 x, 2 y, 3 z), through the origin. Angles
@@ -94,7 +94,7 @@ follow the right-hand rule, and `ANGLE` is the rotation that takes the related p
 (`RELPATCH`) onto the patch of the section. For a quarter cylinder about z with patch 3
 at y = 0 and patch 4 at x = 0:
 
-```
+```inp
 # BC_PERIODIC            # BC_PERIODIC
 PATCH     3 3            PATCH     4 4
 RELPATCH  4 4            RELPATCH  3 3
@@ -123,7 +123,7 @@ cases make their sectors with `utilities/mesh/sector_mesh.py`, which also writes
 to start from; its meshes are a first version and have not been tuned for production
 runs.
 
-## Total-Pressure Inflow (`BC_INFLOW_TOTANG`)
+## Total-pressure inflow
 
 The patch is a reservoir at total pressure `PTOT` (Pa) and total temperature `TTOT` (K)
 behind the boundary: the flow rate follows from the state next to the patch, and it is
@@ -149,7 +149,7 @@ with these options: `KIND 1` (NSCBC), `DISTRIB 1`, and the GL gas model.
 
 A reservoir feeding a cylinder of radius 5 mm, choked, at 2.93 bar and 364 K:
 
-```
+```inp
 # BC_INFLOW_TOTANG
 PATCH   1 1
 NAME    Reservoir
@@ -162,14 +162,14 @@ MACH    1.0
 #
 ```
 
-## Values That Change in Time (`TBC_PIECEWISE`)
+## Time-varying boundary values
 
 A `# TBC_PIECEWISE` section multiplies one value of a boundary section by a piecewise
 function of time f(t): the value used is (the value in the boundary section) × f(t).
 For a reservoir pressure p0(t), set `PTOT` to a reference pressure (e.g. the peak) and
 f(t) = p0(t)/`PTOT`.
 
-```
+```inp
 # TBC_PIECEWISE
 INFLOW_TOTANG PTOT       ! the boundary section and its value
 PATCH     1 1
@@ -198,7 +198,7 @@ TIME 2.0E-03
 - `ONTIME` and `OFFTIME` (s, optional) bound the time the function acts: before `ONTIME`
   and after `OFFTIME` the boundary section's own value applies (f = 1).
 
-## Removed Sections and Keys
+## Removed sections and keys
 
 | In `<case>.bc` | Instead |
 |---|---|

@@ -1,4 +1,4 @@
-# Getting Started
+# Getting started
 
 Rocflu is a finite volume solver that resolves shock fronts on both structured and
 unstructured grids. Lagrangian point-particles can be placed in the Eulerian fluid field
@@ -6,19 +6,19 @@ and tracked via capabilities brought over from ppiclF and locally developed.
 
 ## Contents
 
-- [Get the Code](#get-the-code)
+- [Get the code](#get-the-code)
 - [Build](#build)
-  - [What Gets Built](#what-gets-built)
+  - [What gets built](#what-gets-built)
   - [Options](#options)
-  - [Build Directories](#build-directories)
-  - [Build Output and Times](#build-output-and-times)
-  - [Test, Clean and Load](#test-clean-and-load)
+  - [Build directories](#build-directories)
+  - [Build output and times](#build-output-and-times)
+  - [Test, clean and load](#test-clean-and-load)
   - [Machines](#machines)
-  - [Using CMake Directly](#using-cmake-directly)
-- [Particle Slots](#particle-slots)
+  - [Using CMake directly](#using-cmake-directly)
+- [Particle slots](#particle-slots)
 - [Troubleshooting](#troubleshooting)
 
-## Get the Code
+## Get the code
 
 ```bash
 git clone https://github.com/thierrydaoud/Rocflu.git
@@ -51,7 +51,7 @@ Dane), and METIS is built from the copy in `3rd_party/`. To choose the machine y
 add `--machine` to the command, e.g. `./rocflu.sh build --machine dane` (see
 [Machines](#machines)).
 
-### What Gets Built
+### What gets built
 
 | Executable | Target name | Purpose |
 |---|---|---|
@@ -83,7 +83,7 @@ pre-processing tools are built from `utilities/map`, `utilities/part` and
 | `--metis-root DIR` | use an installed METIS 5 instead of the bundled copy |
 | `--fresh` | delete this configuration's build directory and start again |
 | `-v, --verbose` | print every compile command |
-| `--machine M` | use the machine profile `machines/M.sh` (`hpg`, `dane` or `local`): modules, `srun --mpi` plugin, Slurm account, partitions and QOS. Every command takes it. Default: the machine recognised from the host name. See [Machines](#machines) |
+| `--machine M` | use the machine profile `machines/<M>.sh` (`hpg`, `dane` or `local`): modules, `srun --mpi` plugin, Slurm account, partitions and QOS. Every command takes it. Default: the machine recognised from the host name. See [Machines](#machines) |
 
 Examples:
 
@@ -101,13 +101,13 @@ are still in the code; to re-enable one, remove it from the check near the top o
 `CMakeLists.txt`. Inputs that need species (`# SPECIES USED 1`, `GASMODEL` 3-7) stop in
 pre-processing and are reported by the case validator.
 
-### Build Directories
+### Build directories
 
 **One directory per configuration.** Each combination of build type and physics
 options has a name: `release`, `debug`, `release-nopicl`, `debug-nopicl`, and so on.
 Everything lives under `build/`:
 
-```
+```text
 build/
   bin -> install/release/bin     the last configuration built (used by rocflu.sh test)
   install/
@@ -124,12 +124,12 @@ specific configuration, use its `install/` directory, for example
 only those are in that configuration's `bin/`; build the others too before running
 `rocflu.sh test` with it.
 
-### Build Output and Times
+### Build output and times
 
 **What a build shows.** On a terminal, a progress bar with the file being compiled, and a
 line for each part as it finishes, then the summary:
 
-```
+```text
 rocflu: building release (16 jobs), log: build/staging/release/build.log
   ✓ configure                          3 s
   ✓ gslib                              4 s
@@ -166,7 +166,7 @@ of cores you have.
 changed files and the files that depend on them are recompiled. A change to one
 Rocflu routine takes about 10 seconds; a change to a ppiclF header about 25 seconds.
 
-### Test, Clean and Load
+### Test, clean and load
 
 ```bash
 ./rocflu.sh test                    # run the suite with build/bin
@@ -244,7 +244,7 @@ its host names to `detect_machine` near the top of `rocflu.sh` (or always pass
 | `MACHINE_TEST_PARTITION` | default partition of `test` |
 | `MACHINE_QOS_PRIMARY`, `MACHINE_QOS_BURST` | QOS of `-q primary` and `-q burst`; `%a` stands for the account; empty: no `--qos` line (primary) or no burst QOS |
 
-### Using CMake Directly
+### Using CMake directly
 
 `rocflu.sh` only runs CMake, so the same build can be done by hand:
 
@@ -263,7 +263,7 @@ cmake --build build/staging/mine -j 16 --target rflump   # executables in build/
 | `METIS_ROOT` | `--metis-root` | empty (bundled) |
 | `ROCFLU_CASE` | set by `rocflu.sh run` | empty (every particle slot) |
 
-## Particle Slots
+## Particle slots
 
 ppiclF stores each particle's state in `ppiclf_y` (position, velocity, temperature,
 spin) and its properties and the gas values at the particle in `ppiclf_rprop`; the
@@ -273,7 +273,7 @@ fields it projects to the gas are in `ppiclf_feedbk`. Every entry ("slot") has a
 The slots are listed in `libpicl/user_files/ppiclf_slots.txt`, in groups by the
 physics that needs them, with a rule for each optional group:
 
-```
+```text
 rule   spin     COLLISIONS >= 2
 rule   qsfluct  QSFLUCT >= 1
 rule   am2      AMFORCE == 2

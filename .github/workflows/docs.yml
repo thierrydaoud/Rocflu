@@ -26,6 +26,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install markdown
+      - run: python3 docs/lint_docs.py
       - run: python3 docs/build_site.py
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -1,4 +1,4 @@
-# Running a Simulation
+# Running a simulation
 
 `./rocflu.sh run` checks a case, builds the code for it, pre-processes it and submits the
 job; `./rocflu.sh post` converts the results for ParaView. How the code is built is in
@@ -6,13 +6,13 @@ job; `./rocflu.sh post` converts the results for ParaView. How the code is built
 
 ## Contents
 
-- [Run a Case](#run-a-case)
-- [Validate a Case](#validate-a-case)
+- [Run a case](#run-a-case)
+- [Validate a case](#validate-a-case)
 - [Running in 2D](#running-in-2d)
-- [Running the Steps by Hand](#running-the-steps-by-hand)
-- [Post-Process](#post-process)
+- [Running the steps by hand](#running-the-steps-by-hand)
+- [Post-process](#post-process)
 
-## Run a Case
+## Run a case
 
 ```bash
 ./rocflu.sh run /path/to/case/<case>.inp -N 1 -n 4 -p hpg-default -w 02:00:00 -@ you@ufl.edu
@@ -85,7 +85,7 @@ with particles, `points.dat`. `run` then:
 Pre-processing runs on the login node, which is fine for test-size grids; very large
 grids (a million cells and more) can take long there (to be improved).
 
-## Validate a Case
+## Validate a case
 
 ```bash
 ./rocflu.sh validate /path/to/case/<case>.inp
@@ -127,7 +127,7 @@ run` and the regression suite run the same checks. The validator's own tests:
 
 In `<case>.bc`, with the patch numbers of your grid:
 
-```
+```inp
 # BC_VIRTUAL
 PATCH 5 6
 NAME  ZVirtual
@@ -136,10 +136,10 @@ NAME  ZVirtual
 
 `./rocflu.sh run` and `./rocflu.sh validate` report an error if any of these is wrong. How
 to choose Δz, and how 2D compares with 3D, is in
-[2D Runs](Improvements.md#2d-runs). At a given volume fraction, a thinner slab needs fewer
+[2D runs](Improvements.md#2d-runs). At a given volume fraction, a thinner slab needs fewer
 particles, so check the particles per cell and the area fraction given there.
 
-## Running the Steps by Hand
+## Running the steps by hand
 
 With the modules loaded (`source ./rocflu.sh load`) and N MPI ranks, using a full build
 (`build/bin`) or a case build (`build/install/<name>/bin`):
@@ -165,7 +165,7 @@ The post program runs in the case directory, on any number of ranks:
 The regions, then the particle steps, are dealt round-robin to the ranks: more ranks than
 regions speed up only the particle steps.
 
-## Post-Process
+## Post-process
 
 ```bash
 ./rocflu.sh post /path/to/case/<case>.inp               # the steps not yet in post/

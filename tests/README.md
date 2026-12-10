@@ -1,4 +1,4 @@
-# Rocflu Regression Tests
+# Rocflu regression tests
 
 Small cases (a few hundred cells, 1–40 particles) that run in seconds each. Every
 case is compared against a stored golden, and most cases also have physics checks
@@ -30,11 +30,11 @@ one- and two-way coupling), [box](#box-cases) (conservation, interpolation, proj
 collisions, walls), [gas only](#gas-only-cases) (the flow solver without particles),
 [2D](#2d-cases) (`DIMENS 2`), [sector](#sector-cases) (rotational periodicity) and
 [stop](#stop-cases) (runs that must stop: particles outside the domain).
-One [unit test](#unit-test) runs with them.
+One [Unit test](#unit-test) runs with them.
 
 ## Running
 
-### 1. Build
+### 1. build
 
 Build the code in the tree you want to test: `./rocflu.sh build` (see
 [Getting Started](../docs/GettingStarted.md)). The suite runs the executables `rflumap`,
@@ -42,7 +42,7 @@ Build the code in the tree you want to test: `./rocflu.sh build` (see
 from the directory given with `--exe`. `./rocflu.sh test [options]` runs
 `./run_tests.py run` with the modules loaded and passes the options on.
 
-### 2. Run
+### 2. run
 
 From this directory:
 
@@ -86,7 +86,7 @@ A case whose solver run fails is set up again and retried once; `srun` on a shar
 partition can fail when the Slurm controller is unresponsive. The retry and any Slurm
 messages are shown next to the case.
 
-### 3. Read the Result
+### 3. read the result
 
 The script prints one line per case, a total (e.g. `43 PASS`) and a closing line
 (`✔ All 43 cases passed in 29 s`, or `✗ 2 of 43 cases failed`). On a terminal the statuses
@@ -99,7 +99,7 @@ input files and one log per step: `mesh.log`, `rflumap.log`, `rflupart.log`,
 `rfluinit.log`, `rflump.log`. A golden mismatch names the worst particle or cell and
 its value against the golden.
 
-### 4. After Changing the Code
+### 4. after changing the code
 
 - **Results should not change** (a clean-up, a speed-up): run the suite. It must pass
   as it is.
@@ -131,7 +131,7 @@ Tolerances:
 - Gas fields are double precision: relative 1e-10 of each field's largest value over all regions (a vector's components share one scale).
 - Particle files (`par*.vtu`) are single precision: relative 2e-6.
 
-## What a Case Is
+## What a case is
 
 Cases are defined in `rocpicl_tests/cases.py`. Each one specifies:
 - a box grid made with `mesh_generator`, or a sector of a cylinder made with
@@ -165,7 +165,7 @@ Particles are matched by their line number in `points.dat`, which is recovered f
 ppiclF tags. That's what lets `same_as` compare a 2-rank run with a 1-rank run particle
 by particle.
 
-## Physics Checks (`rocpicl_tests/checks.py`)
+## Physics checks
 
 | Check | What it requires |
 |---|---|
@@ -217,14 +217,14 @@ to be **byte-identical** to the uninterrupted run's. It runs on `box/momentum-ex
 outflow), `box/qs-fluctuations/np2` (random streams) and `box/binary-collisions/np2`
 (collisions).
 
-## The Test Cases
+## The test cases
 
 Every case writes two solution dumps and is compared at the last one. "np*N*" in a name
 is the number of MPI ranks. Where a case exists on several rank counts, the 2- and
 4-rank versions also run `same_as` against the 1-rank one (except where noted), so
 they test that the result does not depend on the decomposition.
 
-### Shock Tube Cases
+### Shock tube cases
 
 A 40 × 4 × 4 mm tube of 1 mm cells, periodic in y and z, with a Mach 1.27 shock starting at
 x = −10 mm and running into particles at rest (100 µm, quasi-steady drag, Osnes).
@@ -250,7 +250,7 @@ They run to 20 µs.
 The force-model cases have no physics check beyond `particles_moved`. Their golden is
 what guards them: any change in the model's result shows up as a golden mismatch.
 
-### Box Cases
+### Box cases
 
 An 8 mm cube of 1 mm cells (8 × 8 × 8), either periodic on all faces or closed by slip
 walls. The gas is uniform (1.2 kg/m³, 101 325 Pa) unless stated otherwise.
@@ -272,7 +272,7 @@ walls. The gas is uniform (1.2 kg/m³, 101 325 Pa) unless stated otherwise.
 All box cases with particles also check `particles_moved` where the particles are
 meant to move.
 
-### Gas-Only Cases
+### Gas-only cases
 
 No particles (`USED 0`): a pressure and density jump at x = 4.3 mm in the box, to test
 the flow solver's own conservation.
@@ -285,7 +285,7 @@ the flow solver's own conservation.
 | `box/gas-jump/periodic` | 1, 2 | Periodic on all faces | `mass`, `gas_energy` | Conservative fluxes across periodic faces (11dc640) |
 | `box/gas-jump/symmetry` | 1, 2 | Symmetry on all faces | `mass`, `gas_energy` | Conservative fluxes across symmetry faces (11dc640) |
 
-### Unit Test
+### Unit test
 
 `unit/bin-counts` compiles `bin_counts/bin_counts_test.f` with ppiclF's bin-count routine
 (`libpicl/source/ppiclf_bincounts.f`) and runs it, without MPI. It checks a table of bin
@@ -294,7 +294,7 @@ long bed, one rank) and that every layout over about 330 000 boxes and rank coun
 valid: no more bins than ranks, bins at least the minimum length. The cases run on at most
 4 ranks with small boxes, so they never reach these layouts.
 
-## Known Issues Tracked by the Suite
+## Known issues in the suite
 
 None at the moment. Fixed and now guarded:
 - non-conservative periodic and symmetry patches (`box/gas-jump/periodic`,
@@ -333,7 +333,7 @@ Guards with no known bug behind them:
   fast) and `same_as` on 2 and 4 ranks. ppiclF splits bins in z on 2 ranks and in y and z
   on 4 ranks; the x direction only uses periodic ghosts.
 
-## Flow-File Conventions
+## Flow-file conventions
 
 What the five arrays of `SOL_*/<case>.mixt.cva_*` hold depends on whether particles are
 on (`RFLU_TimeStepping` converts real cells just before each dump):
@@ -349,7 +349,7 @@ Goldens store the arrays in the old-style form above (made from the dumps). Cons
 totals convert to bulk quantities with `phi` from the fluid dump (at step 0, the particle
 volume projected at the start of the run over the cell volume).
 
-### 2D Cases
+### 2D cases
 
 `DIMENS 2`: one cell thick in z, `BC_VIRTUAL` z patches, particles on the mid-plane. All
 particle cases also run `in_plane`: z, `vz` and the x and y spin stay fixed, and the gas
@@ -370,7 +370,7 @@ has no z velocity.
 | `2d/inflow-normal/theta0-0`, `2d/inflow-normal/theta0-3.7` | 2 | Quarter annulus, r = 2-12 mm, the second generated 3.7° rotated; gas at rest fed through the inner arc by `BC_INFLOW_TOTANG NORMAL 1` (PTOT 1.2 bar), Barth-Jespersen | `inflow_fills`, `inflow_total_enthalpy`; the rotated case `same_gas_rotated_as` the other | Inflow along the face normal: a fixed `BETAH` gives a different flow once rotated (3e-2), the normal gives the same to 1e-7 |
 | `2d/inflow-normal-backflow` | 2 | The same quarter annulus with PTOT 0.8 bar, below the 1 atm gas | `backflow_drains` | Backflow through a total-pressure inflow: a subsonic outlet at PTOT (the inflow-only boundary piled the gas up at the face) |
 
-### Sector Cases
+### Sector cases
 
 Sectors of a cylinder about z made with `utilities/mesh/sector_mesh.py` (`bc="sector"`),
 the two planes a rotational periodic pair. Gas at rest and one-way coupling, except the
@@ -385,7 +385,7 @@ blast.
 | `sector/quarter-vs-full/quarter` | 2 | Quarter cylinder, the same blast over 24 frozen particles | `in_plane`, `quarter_of` | Interpolation and projection across the planes and around the axis (rotated cell images) |
 | `sector/stencil-bound` | 4 | 3D quarter cylinder, 1 mm deep in 4 layers, with a refinement ring (`max_cell` 0.4 mm); the blast over 3 frozen particles near 45° and the ring, whose stencils hold 144–152 cells | golden only | Interpolation stencils sized from the subbins: the fixed 125-cell limit stopped this case |
 
-### Stop Cases
+### Stop cases
 
 Runs that must stop (`expect_stop`) because a particle's centre is outside the fluid
 domain. Each requires the particle's line in `points.dat`, the patch it crossed and the
@@ -397,7 +397,7 @@ final error line in `rflump.log`. Gas at rest, no forces.
 | `stop/outflow-near-plane` | 4 | 2D quarter cylinder; particle 2 leaving radially at 400 m/s, 0.3° from the plane y = 0 | particle 2, patch 3 | The check during the run, on rotated cell images |
 | `stop/wall-without-partwall` | 1 | Closed box (`closed`, no `PARTWALL`); particle 2 at 400 m/s towards z = 0 | particle 2, patch 5 | A wall that is not a particle wall |
 
-## Adding a Case
+## Adding a case
 
 1. Add it to `rocpicl_tests/cases.py`.
 2. Run `./run_tests.py run --generate -o <name>`. The golden is written only if the

@@ -1,4 +1,4 @@
-# The Case Input File (`<case>.inp`) and `points.dat`
+# Case input files
 
 A Rocflu case is described by `<case>.inp` (this page), `<case>.bc`
 ([Boundary Conditions](BoundaryConditions.md)), the grid (`<case>.hyb.asc`) and, with
@@ -11,18 +11,18 @@ is a complete, working example.
 
 ## Contents
 
-- [How Rocflu Reads the File](#how-rocflu-reads-the-file)
-- [Gas-Side Sections](#gas-side-sections)
-- [`# PICL`: The Particles](#picl-the-particles)
-  - [Models That Need Other Models](#models-that-need-other-models)
-- [`points.dat`: The Particles' Initial State](#pointsdat-the-particles-initial-state)
-- [Output and Restarts](#output-and-restarts)
-- [The Case Validator](#the-case-validator)
-  - [Removed Keys](#removed-keys)
+- [How Rocflu reads the file](#how-rocflu-reads-the-file)
+- [Gas-side sections](#gas-side-sections)
+- [Particle section](#particle-section)
+  - [Models that need other models](#models-that-need-other-models)
+- [Initial particle state](#initial-particle-state)
+- [Output and restarts](#output-and-restarts)
+- [The case validator](#the-case-validator)
+  - [Removed keys](#removed-keys)
 
-## How Rocflu Reads the File
+## How Rocflu reads the file
 
-```
+```inp
 # PICL
 USED             1 ! comment
 QSFORCE          3
@@ -45,7 +45,7 @@ QSFORCE          3
 The validator reports all of these (with the line number), so they need not be
 remembered.
 
-## Gas-Side Sections
+## Gas-side sections
 
 Only the keys in the test template are listed; the readers (`libfloflu/Read*Section.F90`)
 accept more.
@@ -57,7 +57,7 @@ accept more.
 | `# FLOWMODEL` | `MODEL` | 0 Euler, 1 Navier-Stokes | |
 | | `MOVEGRID` | 0 static, 1 moving | |
 | `# NUMERICS` | `CFL` | > 0 | CFL number |
-| | `DISCR` | 1 Roe, 3 HLLC, 4 AUSM+, 5 AUSM+up | flux scheme; for very strong shocks see [Strong-Shock Numerics](Improvements.md#strong-shock-numerics-open-findings) |
+| | `DISCR` | 1 Roe, 3 HLLC, 4 AUSM+, 5 AUSM+up | flux scheme; for very strong shocks see [Strong-Shock Numerics](Improvements.md#strong-shock-open-findings) |
 | | `ORDER` | 1, 2 | order of accuracy in space |
 | | `ENTROPY` | | entropy correction (Roe) |
 | | `DIMENS` | 1, 2, 3 | dimension of the computation; particles need 2 or 3. `DIMENS 2`: see [Running in 2D](Running.md#running-in-2d) |
@@ -85,12 +85,12 @@ accept more.
 | | `VISCOSITY` | Pa s | reference viscosity; **required with particles** |
 | | `REFTEMP`, `SUTHCOEF` | K | Sutherland's law |
 | `# POST` | `DENSITY_WRT`, `VELOCITY_WRT`, `PRESSURE_WRT`, `PHI_WRT` | 0, 1 (default 1) | fluid fields the post program writes: gas density, velocity, pressure, particle volume fraction (with particles) |
-| | `TEMPERATURE_WRT`, `SOUNDSPEED_WRT`, `ENERGY_WRT`, `GRADRHO_WRT`, `PT_WRT` | 0, 1 (default 0) | also temperature, speed of sound, total energy per mass, gas-density gradient (set `GRADRHO_WRT` before the run: only then do the dumps hold it), pseudo-turbulence fields `DivPhiRsg` and `FCell` (with `PSEUDOTURB`) |
+| | `TEMPERATURE_WRT`, `SOUNDSPEED_WRT`, `ENERGY_WRT`, `GRADRHO_WRT` | 0, 1 (default 0) | also temperature, speed of sound, total energy per mass, gas-density gradient (set `GRADRHO_WRT` before the run: only then do the dumps hold it) |
 | | `OLD_OUTPUT_WRT` | 0 (default), 1 | also the old-style output (`SOL_*`, `PARAVIEW_*`, `par*.vtu`, `bin*.vtu`, patch coefficients); needed with `MOVEGRID 1` or `SOLVERTYPE 3`, which write into `SOL_*` |
 | | other keys | | settings of the old-style ParaView output, as in the template |
 | `# MISC` | | | miscellaneous settings, as in the template |
 
-## `# PICL`: The Particles
+## Particle section
 
 Defaults are those of `libflu/RFLU_InitGlobal.F90`. A key that belongs to a model that is
 off (e.g. `KSP` without collisions) is not read and may stay in the file with any value.
@@ -104,7 +104,7 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 | `QSFLUCTFILT` | 0, 1 | 0 | filter for the fluctuation: 0 box, 1 Gaussian (**not validated, rejected**) |
 | `QSFLUCTFILTADAPT` | 0, 1 | 0 | adaptive filter width |
 | `AMFORCE` | 0-2 | 0 | added mass: 0 none, 1 Parmar, 2 Briney (binary; **not validated, rejected**) |
-| `PGFORCE` | 0, 1 | 0 | pressure-gradient (undisturbed-flow) force. This force and the added mass read gas gradients from their own least-squares fit, not the smoothed gradients of the flux reconstruction ([Gradients for Particle Forces](Improvements.md#gradients-for-particle-forces)) |
+| `PGFORCE` | 0, 1 | 0 | pressure-gradient (undisturbed-flow) force. This force and the added mass read gas gradients from their own least-squares fit, not the smoothed gradients of the flux reconstruction ([Gradients for particle forces](Improvements.md#gradients-for-particle-forces)) |
 | `VISCOUSUNSTEADY` | 0-4 | 0 | viscous-unsteady (history) force: 1 trapezoidal for uniform dt, 2 trapezoidal for variable dt, 3 modified trapezoidal, 4 Hinsberg |
 | `VUSTEPS` | ≥ 1 | 50 | time steps of history kept for `VISCOUSUNSTEADY` |
 | `COLLISIONS` | 0-4 | 0 | 1 normal contact force; 2 + tangential force and collision torque (particles spin); 3 + rolling torque and hydrodynamic torques; 4 + Saffman and Magnus lift |
@@ -114,7 +114,6 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 | `HEATTRANSFER` | 0-5 | 0 | quasi-steady heat transfer (Nusselt number): 1 Stokes, 2 Ranz-Marshall, 3 Gunn, 4 Fox, 5 Sun |
 | `DU HEATTRANSFER` | 0, 1 | 0 | diffusive-unsteady heat transfer (computed with the viscous-unsteady history) |
 | `FEEDBACK` | 0, 1 | 0 | two-way coupling: the particles' forces and heat act on the gas |
-| `PSEUDOTURB` | 0, 1 | 0 | pseudo-turbulence model: Reynolds stress, kinetic energy and heat flux the particles induce in the gas |
 | `TEMP` | > 0 | 0 | initial temperature of every particle [K]; **required** |
 | `DENSITY` | > 0 | 0 | density of every particle [kg/m³]; **required** unless `MATERIAL` is given |
 | `SPECIFICHEAT` | > 0 | 0 | specific heat of every particle [J/(kg K)]; **required** |
@@ -162,18 +161,15 @@ Particle periodicity is not an input: it follows the `BC_PERIODIC` patches of
 The filter width of the particle projection is not an input: it is twice the largest cell
 length around the particles. `./rocflu.sh run` builds only the particle data the models
 that are on need (`libpicl/user_files/ppiclf_slots.txt`, see
-[Getting Started](GettingStarted.md#particle-slots)).
+[Getting started](GettingStarted.md#particle-slots)).
 
-### Models That Need Other Models
+### Models that need other models
 
 With `USED 1`, these combinations are rejected:
 
 | Setting | Needs | Why |
 |---|---|---|
 | `QSFLUCT ≥ 1` | `QSFORCE ≥ 1` | the fluctuation is added to the quasi-steady force |
-| `PSEUDOTURB 1` | `QSFORCE ≥ 1` | the model uses the drag |
-| `PSEUDOTURB 1` | `QSFLUCT 2` | |
-| `PSEUDOTURB 1` | `HEATTRANSFER ≥ 1` | for now: its heat flux divides by the Nusselt number. To be lifted when the pseudo-turbulence model gets its own switch for the heat flux |
 | `DU HEATTRANSFER 1` | `VISCOUSUNSTEADY ≥ 1` | they share the history |
 | `COLLISIONS ≥ 1` | `VELOCITYMODEL 1` | particles that keep their position cannot collide |
 | `AMFORCE 2` | | not validated yet |
@@ -182,11 +178,11 @@ With `USED 1`, these combinations are rejected:
 Other sections, with `USED 1`: `RKSCHEME 2` in `# TIMESTEP`, `VISCOSITY` in
 `# VISCMODEL`, no `AXIFLAG 1` in `# NUMERICS`.
 
-## `points.dat`: The Particles' Initial State
+## Initial particle state
 
 `points.dat` (this name, in the case directory) lists the particles:
 
-```
+```text
 ! optional comment lines, at the top only
 3
 1.0e-3  2.0e-3  3.0e-3    0.0  0.0  0.0    1.0e-4
@@ -204,7 +200,7 @@ Older forms are no longer read: a material name in the first column (removed wit
 `# MATERIAL` for particles), and `x y z dp [u v w]` (diameter before the velocity).
 The validator and `rflump` both stop on them.
 
-## Output and Restarts
+## Output and restarts
 
 `rflump` writes its results as raw dumps in `restart_data/`, at step 0 (the particles),
 every `WRITIME` and the end of the run:
@@ -225,7 +221,7 @@ gas-density gradient is recomputed at every stage, so a restart does not need it
 
 Layouts: `modflu/RFLU_ModRestartData.F90`. A file is written as `.tmp` and renamed when it
 is complete. The same files are what a restart reads and what the post program converts
-(`./rocflu.sh post`, see [Running a Simulation](Running.md#post-process)), so results
+(`./rocflu.sh post`, see [Running a simulation](Running.md#post-process)), so results
 can be looked at during a run or after it stopped.
 
 **Starting a run** (`START_STEP` in `# TIMESTEP`): `0` (default) is a new run from
@@ -248,7 +244,7 @@ to check that it agrees with the dumps and the post program. Without particles i
 `Velocity` and `Energy` fields hold the momentum and the energy per volume; the post
 program writes velocity and energy per mass.
 
-## The Case Validator
+## The case validator
 
 ```bash
 ./rocflu.sh validate /path/to/case/<case>.inp
@@ -260,7 +256,7 @@ the input file the way Rocflu does and prints every problem at once, with the fi
 line, then exits with status 1 (0 when the case is fine). `./rocflu.sh run` runs it
 before building, and the regression suite runs it on every case. It checks:
 
-- `# PICL`: unknown keys (with the closest known key as a hint), [removed keys](#removed-keys),
+- `# PICL`: unknown keys (with the closest known key as a hint), [Removed keys](#removed-keys),
   keys after a space, keys given twice, keys Rocflu would read as another key;
 - flags that are not whole numbers or outside the values in the table above;
   `TEMP`, `DENSITY`, `SPECIFICHEAT` > 0; `NEIGHBORWIDTH` ≥ 0; with collisions `KSP` > 0
@@ -270,7 +266,7 @@ before building, and the regression suite runs it on every case. It checks:
   particles need;
 - `# SPECIES USED 1`, `GASMODEL` 3-7 and `# MATERIAL` sections: species transport is
   disabled for now;
-- the case directory: `points.dat` is present and in the [format](#pointsdat-the-particles-initial-state)
+- the case directory: `points.dat` is present and in the [format](#initial-particle-state)
   above (the count matches the lines, `dp` > 0); no `filein.vtk` (particle walls come from
   `PARTWALL 1` in the `.bc` file); no `par00002.vtu` from an earlier run (it would start a
   particle restart, which is not available yet);
@@ -291,7 +287,7 @@ The validator mirrors `rocpicl/PICL_ReadPiclSection.F90` (keys and their order),
 `.bc` sections and keys): change it with them. Its tests need no cluster:
 `python3 tests/test_case_validator.py`.
 
-### Removed Keys
+### Removed keys
 
 | Key | Instead |
 |---|---|
@@ -306,5 +302,5 @@ The validator mirrors `rocpicl/PICL_ReadPiclSection.F90` (keys and their order),
 | `STARTTIME` (`# TIMESTEP`) | nothing: the start time is read from the dump `START_STEP` selects |
 | `RUNTIME` (`# TIMESTEP`) | nothing: a run goes to `MAXTIME` and stops with a dump before the Slurm job ends |
 | `FOMWRITIME` (`# TIMESTEP`) | nothing while `# FORCES` and `# MVFRAME` are disabled (`FLAG 1` is rejected; not tested for a while) |
-| `WALLTIME`, `SAFEWRTIME` (`# TIMESTEP`) | nothing: the run stops with a dump before the Slurm job ends (see [Output and Restarts](#output-and-restarts)) |
+| `WALLTIME`, `SAFEWRTIME` (`# TIMESTEP`) | nothing: the run stops with a dump before the Slurm job ends (see [Output and restarts](#output-and-restarts)) |
 | `# MATERIAL` for particles | `DENSITY` and `SPECIFICHEAT` in `# PICL` (`# MATERIAL` is rejected while species transport is disabled) |
