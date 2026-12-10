@@ -280,9 +280,12 @@ def toc_list(tokens):
     return "".join(out)
 
 
-def write_page(name, title, nav, body):
+def write_page(name, title, nav, body, toc=None):
+    aside = (f'<aside><p class="label">On this page</p>{toc_list(toc)}</aside>'
+             if toc else "")
     (SITE / name).write_text(TEMPLATE.format(
-        title=html.escape(title), nav=nav, body=body, footer=updated()))
+        title=html.escape(title), layout="with-toc" if toc else "", nav=nav,
+        body=body, aside=aside, footer=updated()))
 
 
 def main():
@@ -294,7 +297,7 @@ def main():
     for (md_name, page, short), text, (body, toc) in zip(PAGES, texts, rendered):
         body = colour(body, sections, keys)
         title = re.search(r"^# (.+)$", text, re.M).group(1).replace("`", "")
-        write_page(page, title, sidebar(page, toc), body)
+        write_page(page, title, sidebar(page, toc), body, toc)
         intro = re.search(r"<p>(.*?)</p>", body, re.S).group(1)
         intro = intro.replace('href="#', f'href="{page}#')
         cards.append(f'<li><a href="{page}"><strong>{html.escape(short)}</strong></a>'
@@ -350,7 +353,24 @@ nav .toc a {{ color: var(--muted); }}
 nav .pages a[aria-current] {{ color: var(--link); }}
 nav .home {{ display: block; font-size: 1.1rem; font-weight: 700;
   color: var(--fg); margin-bottom: 1rem; }}
-main {{ max-width: 56rem; padding: 2rem 2.5rem 4rem; }}
+main {{ width: 100%; max-width: 68rem; margin: 0 auto; padding: 2rem 2.5rem 4rem; }}
+aside {{ display: none; }}
+aside .label {{ margin: 0 0 0.5rem; color: var(--head); font-weight: 500; }}
+aside ul {{ list-style: none; margin: 0; padding: 0; }}
+aside > ul {{ border-left: 1px solid var(--line); }}
+aside a {{ display: block; margin-left: -1px; padding: 0.125rem 0 0.125rem 0.75rem;
+  border-left: 2px solid transparent; color: var(--muted); line-height: 1.4;
+  transition: color 120ms ease, border-color 120ms ease; }}
+aside ul ul a {{ padding-left: 1.5rem; }}
+aside a:hover {{ color: var(--fg); text-decoration: none; }}
+aside a.active {{ color: var(--link); border-left-color: var(--link); }}
+@media (min-width: 1200px) {{
+  body.with-toc {{ grid-template-columns: 16rem minmax(0, 1fr) 18rem; }}
+  body.with-toc nav .toc {{ display: none; }}
+  body.with-toc aside {{ display: block; position: sticky; top: 0; height: 100vh;
+    overflow-y: auto; padding: 2rem 1rem; border-left: 1px solid var(--line);
+    font-size: 0.85rem; }}
+}}
 footer {{ margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
   color: var(--muted); font-size: 0.85rem; }}
 a {{ color: var(--link); text-decoration: none; }}
@@ -386,12 +406,41 @@ blockquote {{ margin: 1rem 0; padding: 0 1rem; color: var(--muted);
 }}
 </style>
 </head>
-<body>
+<body class="{layout}">
 <nav>{nav}</nav>
 <main>
 {body}
 <footer>{footer}</footer>
 </main>
+{aside}
+<script>
+// Highlight the section being read in "On this page" and keep it in view.
+(() => {{
+  const aside = document.querySelector("aside");
+  if (!aside) return;
+  const links = [...aside.querySelectorAll("a")];
+  const heads = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+  let active = null, queued = false;
+  function update() {{
+    queued = false;
+    let current = 0;
+    heads.forEach((h, i) => {{ if (h && h.getBoundingClientRect().top < 32) current = i; }});
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = links.length - 1;
+    const link = links[current];
+    if (link === active) return;
+    if (active) active.classList.remove("active");
+    link.classList.add("active");
+    active = link;
+    const box = aside.getBoundingClientRect(), row = link.getBoundingClientRect();
+    if (row.top < box.top + 48 || row.bottom > box.bottom - 48)
+      aside.scrollTop += row.top - box.top - aside.clientHeight / 3;
+  }}
+  addEventListener("scroll", () => {{
+    if (!queued) {{ queued = true; requestAnimationFrame(update); }}
+  }}, {{ passive: true }});
+  update();
+}})();
+</script>
 </body>
 </html>
 """
