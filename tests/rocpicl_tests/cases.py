@@ -397,6 +397,18 @@ add(name="box/binary-collisions-polystyrene/np2",
          ("PICL", "MATERIAL"): "polystyrene", ("PICL", "EREST"): None, ("PICL", "DENSITY"): None},
     particles=BINARY_COLLISIONS,
     checks=["particles_moved", "binary_collisions"])
+# The same pairs as parcels of 8 particles: half the diameter, so the contact
+# diameter dp*SPL**(1/3) is that of the plain pairs. The 1 m/s pairs would
+# only touch at the real diameter after the run ends.
+PARCEL_SPL = 8.0
+add(name="box/binary-collisions-parcels/np2",
+    description="The binary-collision pairs as parcels (SPL 8): they collide at the contact "
+                "diameter dp*SPL**(1/3) with the parcel's mass and inertia",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ONLY, ("PICL", "COLLISIONS"): 2,
+         ("PICL", "SPL"): PARCEL_SPL},
+    particles=[p[:3] + (p[3] / PARCEL_SPL ** (1.0 / 3.0),) + p[4:] for p in BINARY_COLLISIONS],
+    checks=["particles_moved", "binary_collisions"])
 add(name="box/binary-collisions-flour/np2",
     description="The binary-collision pairs with MATERIAL flour: density, restitution and "
                 "contact properties from the material table",

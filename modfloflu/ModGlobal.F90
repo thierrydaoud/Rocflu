@@ -516,7 +516,8 @@ MODULE ModGlobal
 
     REAL(RFREAL) :: piclTemp, piclNeighborWidth, piclKsp, &
                     piclERest, ppiclf_p0, piclDensity, piclSpecificHeat, &
-                    piclYoungs, piclPoisson, piclMuSlide, piclThetaRoll
+                    piclYoungs, piclPoisson, piclMuSlide, piclThetaRoll, &
+                    piclParcelLoading
     ! Particle material of # PICL MATERIAL; blank: the built-in contact values
     CHARACTER(32) :: piclMaterial
 

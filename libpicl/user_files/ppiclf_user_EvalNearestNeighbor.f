@@ -77,6 +77,10 @@
       real*8 r1, r2, Rstar 
       real*8 ksp1, ksp2, ksp_min
 
+      ! Contact diameters: a parcel of SPL particles collides as one
+      ! sphere of diameter dp*SPL**(1/3) (Koneru et al. 2020, eq. 30)
+      real*8 dc1, dc2, rcontact
+
 !
 ! Code:
 !
@@ -161,21 +165,27 @@
 !
          ! For particle-particle collision
 
-         ! Cycle if rdiff > rthresh
+         ! Cycle if rdiff > rcontact
+         dc1 = rpropi(PPICLF_R_JDP)*rpropi(PPICLF_R_JSPL)**(1.0d0/3.0d0)
+         dc2 = rpropj(PPICLF_R_JDP)*rpropj(PPICLF_R_JSPL)**(1.0d0/3.0d0)
+         rcontact = 0.5d0*(dc1 + dc2)
          eps = 0.0d0
-         if (rdiff .lt. rthresh+eps) then
+         if (rdiff .lt. rcontact+eps) then
 
-            ! Effective mass of the pair, the same seen from i and j
+            ! Effective mass of the pair (whole parcels), the same seen
+            ! from i and j
             rm1 = rpropi(PPICLF_R_JRHOP)*rpropi(PPICLF_R_JVOLP)
+     >           *rpropi(PPICLF_R_JSPL)
             rm2 = rpropj(PPICLF_R_JRHOP)*rpropj(PPICLF_R_JVOLP)
+     >           *rpropj(PPICLF_R_JSPL)
             rmult = (rm1*rm2)/(rm1+rm2)
 
             ! Effective (Hertz) radius and rolling radius of the pair
-            r1 = 0.5d0*rpropi(PPICLF_R_JDP)
-            r2 = 0.5d0*rpropj(PPICLF_R_JDP)
+            r1 = 0.5d0*dc1
+            r2 = 0.5d0*dc2
             Rstar = r1*r2/(r1+r2)
-            dp1 = rpropi(PPICLF_R_JDP)
-            dp2 = rpropj(PPICLF_R_JDP)
+            dp1 = dc1
+            dp2 = dc2
             r12 = 0.5d0*(dp1*dp2)/(dp1+dp2)
 
             ! Compute unit normal vector along line of contact 
@@ -192,8 +202,8 @@
 
             if (collisional_flag>=2) then
                ! Add contribution from angular velocity
-               rad1 = 0.5d0*rpropi(PPICLF_R_JDP)
-               rad2 = 0.5d0*rpropj(PPICLF_R_JDP)
+               rad1 = r1
+               rad2 = r2
                A12x = rad1*yi(PPICLF_JOX) + rad2*yj(PPICLF_JOX)
                A12y = rad1*yi(PPICLF_JOY) + rad2*yj(PPICLF_JOY)
                A12z = rad1*yi(PPICLF_JOZ) + rad2*yj(PPICLF_JOZ)
@@ -214,12 +224,12 @@
             omgrz = 0.0d0
 #endif
 
-            rdelta12 = rthresh - rdiff
+            rdelta12 = rcontact - rdiff
             call ppiclf_user_ContactForce(i,rn_12x,rn_12y,rn_12z,
      >           rdelta12,u12x,u12y,u12z,rmult,Rstar,r1,r12,
      >           omgrx,omgry,omgrz)
 
-         end if ! rdiff lt rthresh
+         end if ! rdiff lt rcontact
 
 
 !-----------------------------------------------------------------------
@@ -329,7 +339,9 @@
 ! Code:
 !
       rm1  = rpropi(PPICLF_R_JRHOP)*rpropi(PPICLF_R_JVOLP)
+     >      *rpropi(PPICLF_R_JSPL)
       rad1 = 0.5d0*rpropi(PPICLF_R_JDP)
+     >      *rpropi(PPICLF_R_JSPL)**(1.0d0/3.0d0)
 
       ! Velocity of the contact point relative to the wall
       u12x = yi(PPICLF_JVX)
@@ -396,11 +408,18 @@
      >       unx, uny, unz, utx, uty, utz, ut_mag,
      >       rt_12x, rt_12y, rt_12z, Ftmin, mu_c, eta_t,
      >       tcx, tcy, tcz, trx, try, trz, thetar, omgr_mag,
-     >       Ftx, Fty, Ftz
+     >       Ftx, Fty, Ftz, rspl, fscale, tscale
 !
 ! Code:
 !
       pi2  = rpi*rpi
+
+      ! The contact acts on the whole parcel (mass SPL*m, diameter
+      ! dp*SPL**(1/3)); i's equations are those of one particle, so the
+      ! force is divided by SPL and the torque by SPL**(5/3)
+      rspl   = ppiclf_rprop(PPICLF_R_JSPL,i)
+      fscale = 1.0d0/rspl
+      tscale = rspl**(-5.0d0/3.0d0)
 
       ! Compute spring stiffness constant dynamically.
       ! k1 = k_{n,limit}: a linear spring-dashpot contact with this
@@ -495,23 +514,20 @@
 
       ! Particle velocities
       ppiclf_ydotc(PPICLF_JVX,i) = ppiclf_ydotc(PPICLF_JVX,i)
-     >                           + rnmag*rn_12x
-     >                           + Ftmin*rt_12x
+     >                           + (rnmag*rn_12x + Ftmin*rt_12x)*fscale
       ppiclf_ydotc(PPICLF_JVY,i) = ppiclf_ydotc(PPICLF_JVY,i)
-     >                           + rnmag*rn_12y
-     >                           + Ftmin*rt_12y
+     >                           + (rnmag*rn_12y + Ftmin*rt_12y)*fscale
       ppiclf_ydotc(PPICLF_JVZ,i) = ppiclf_ydotc(PPICLF_JVZ,i)
-     >                           + rnmag*rn_12z
-     >                           + Ftmin*rt_12z
+     >                           + (rnmag*rn_12z + Ftmin*rt_12z)*fscale
 
       ! Particle angular velocities
 #if PPICLF_JOX > 0
       ppiclf_ydotc(PPICLF_JOX,i) = ppiclf_ydotc(PPICLF_JOX,i)
-     >                           + tcx + trx
+     >                           + (tcx + trx)*tscale
       ppiclf_ydotc(PPICLF_JOY,i) = ppiclf_ydotc(PPICLF_JOY,i)
-     >                           + tcy + try
+     >                           + (tcy + try)*tscale
       ppiclf_ydotc(PPICLF_JOZ,i) = ppiclf_ydotc(PPICLF_JOZ,i)
-     >                           + tcz + trz
+     >                           + (tcz + trz)*tscale
 #endif
 
       return

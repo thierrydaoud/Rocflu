@@ -554,6 +554,7 @@ SUBROUTINE RFLU_InitGlobal(casename,verbLevel,communicator,global)
   global%piclPoisson          = 0.35_RFREAL
   global%piclMuSlide          = 0.4_RFREAL
   global%piclThetaRoll        = 0.06_RFREAL
+  global%piclParcelLoading    = 1.0_RFREAL
   global%piclNeighborWidth    = 0.0_RFREAL
   global%piclViscousUnsteady  = 0
   global%piclVUSteps          = 50

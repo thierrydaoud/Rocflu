@@ -1,0 +1,21 @@
+{
+ "created": "2026-12-10T10:16:08",
+ "host": "dane5",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-spl/build/bin",
+ "git": {
+  "commit": "3178f23fa33c93d9254dbce7a2f9e18ee8916464",
+  "branch": "super-particle",
+  "modified_sources": [
+   "libflu/RFLU_InitGlobal.F90",
+   "libpicl/source/ppiclf_wall.f",
+   "libpicl/user_files/ppiclf_user.f",
+   "libpicl/user_files/ppiclf_user_EvalNearestNeighbor.f",
+   "libpicl/user_files/ppiclf_user_Layout.f",
+   "modfloflu/ModGlobal.F90",
+   "rocflu/RFLU_PrintSetup.F90",
+   "rocpicl/PICL_InitSolver.F90",
+   "rocpicl/PICL_ReadPiclSection.F90"
+  ]
+ },
+ "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
+}

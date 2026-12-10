@@ -85,7 +85,7 @@ SUBROUTINE PICL_ReadPiclSection( global )
   INTEGER :: nVals
 
   INTEGER :: iReg
-  INTEGER, PARAMETER :: NVALS_MAX = 25, NSTRVALS_MAX = 1
+  INTEGER, PARAMETER :: NVALS_MAX = 26, NSTRVALS_MAX = 1
 
   CHARACTER(20) :: keys(NVALS_MAX), strKeys(NSTRVALS_MAX)
   CHARACTER(256) :: strVals(NSTRVALS_MAX)
@@ -132,6 +132,8 @@ SUBROUTINE PICL_ReadPiclSection( global )
 ! Particle material, the same for every particle
   keys(24)  = 'DENSITY'
   keys(25)  = 'SPECIFICHEAT'
+! Real particles per computational particle (parcel)
+  keys(26)  = 'SPL'
 ! Particle material: sets DENSITY, EREST and the contact properties
   strKeys(1) = 'MATERIAL'
 
@@ -223,6 +225,7 @@ SUBROUTINE PICL_ReadPiclSection( global )
   IF (defined(23) .EQV. .TRUE. ) global%piclOutModel    = NINT(vals(23))
   IF (defined(24) .EQV. .TRUE. ) global%piclDensity      = vals(24)
   IF (defined(25) .EQV. .TRUE. ) global%piclSpecificHeat = vals(25)
+  IF (defined(26) .EQV. .TRUE. ) global%piclParcelLoading = vals(26)
 
   IF ( strDefined(1) .EQV. .TRUE. ) THEN
     IF ( defined(14) .OR. defined(24) ) THEN

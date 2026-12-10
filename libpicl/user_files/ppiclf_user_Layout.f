@@ -96,6 +96,7 @@
       call ppiclf_solve_AddGhostSlot(PPICLF_R_JDP)
       call ppiclf_solve_AddGhostSlot(PPICLF_R_JRHOP)
       call ppiclf_solve_AddGhostSlot(PPICLF_R_JVOLP)
+      call ppiclf_solve_AddGhostSlot(PPICLF_R_JSPL)
       call ppiclf_solve_AddGhostSlot(PPICLF_R_WDOTX)
       call ppiclf_solve_AddGhostSlot(PPICLF_R_WDOTY)
       call ppiclf_solve_AddGhostSlot(PPICLF_R_WDOTZ)

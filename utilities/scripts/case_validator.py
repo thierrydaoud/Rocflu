@@ -30,7 +30,7 @@ PICL_KEYS = [
     "NEIGHBORWIDTH", "KSP", "EREST", "QSFLUCTFILT", "QSFLUCTFILTADAPT",
     "VISCOUSUNSTEADY", "SUBBIN",
     "VUSTEPS", "PARTICLE_WRT", "GAS_WRT", "GRADGAS_WRT", "MODEL_WRT",
-    "DENSITY", "SPECIFICHEAT", "MATERIAL",
+    "DENSITY", "SPECIFICHEAT", "MATERIAL", "SPL",
 ]
 
 # MATERIAL values (PICL_ReadPiclSection) and the # PICL keys each one sets
@@ -48,6 +48,7 @@ PICL_DEFAULTS = {
     "SUBBIN": 0,
     "VUSTEPS": 50, "PARTICLE_WRT": 0, "GAS_WRT": 0,
     "GRADGAS_WRT": 0, "MODEL_WRT": 0, "DENSITY": 0.0, "SPECIFICHEAT": 0.0,
+    "SPL": 1.0,
 }
 
 # Whole-number flags and their allowed range
@@ -393,6 +394,8 @@ class Validator:
                       % v["SPECIFICHEAT"], line.get("SPECIFICHEAT"))
         self.prohibit(v["NEIGHBORWIDTH"] < 0, "NEIGHBORWIDTH %g: must be >= 0"
                       % v["NEIGHBORWIDTH"], line.get("NEIGHBORWIDTH"))
+        self.prohibit(v["SPL"] < 1, "SPL %g: a parcel holds at least one particle"
+                      % v["SPL"], line.get("SPL"))
 
         # Models that need another model
         self.prohibit(v["QSFLUCT"] >= 1 and v["QSFORCE"] == 0,

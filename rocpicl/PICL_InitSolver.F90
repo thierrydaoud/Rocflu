@@ -120,7 +120,7 @@ INTEGER :: errorFlag,icg
    INTEGER :: i,npart,nCells,vi,vii,ii,jj,kk,loopCounter,ipart,icl
    INTEGER :: PPC,numPclCells,npart_local,i_global,i_global_min,i_global_max,&
               iFile, k, j, l, m
-   REAL(RFREAL) :: dp_min,dp_max,rhop,tester,ratio,total_vol,xMinCurt,&
+   REAL(RFREAL) :: dp_min,dp_max,dc_max,rhop,tester,ratio,total_vol,xMinCurt,&
                    xMaxCurt,yMinCurt,yMaxCurt,xMinCell,xMaxCell,yMinCell,&
                    yMaxCell,zMinCell,zMaxCell,x,vFrac,volpclsum,xLoc,yLoc,zLoc,yL, &
                    zpf_factor,xpf_factor,dp,neighborWidth,xp_min,xp_max, &
@@ -403,8 +403,8 @@ IF(global%restartFromScratch) THEN
          rprop(PPICLF_R_JDP,i)   = dp ! particle diameter
          rprop(PPICLF_R_JVOLP,i) = (4.0_RFREAL/3.0_RFREAL)*global%pi*&
                                    (0.5_RFREAL*dp)**3 ! particle volume
-         ! Super Particle Loading (Real Number of particles = SPL * number of compuational particles)
-         rprop(PPICLF_R_JSPL,i) = 1.0_RFREAL
+         ! Real particles per computational particle (parcel)
+         rprop(PPICLF_R_JSPL,i) = global%piclParcelLoading
 #if PPICLF_R_SEED > 0
          ! Seed of the particle's own random stream: its line number,
          ! so the stream does not depend on the number of ranks
@@ -676,11 +676,13 @@ DO l = 1,3
 END DO
 
 ! 4 diameters of the largest particle for Briney added mass and QS
-! fluctuations, else 1.1 (contacts); NEIGHBORWIDTH can widen it
+! fluctuations, else 1.1 contact diameters; NEIGHBORWIDTH can widen it
+dc_max = dp_max*global%piclParcelLoading**(1.0_RFREAL/3.0_RFREAL)
 IF ( global%piclAmFlag == 2 .OR. global%piclQsFluctFlag >= 1 ) THEN
-  neighborWidth = MAX(4.0_RFREAL*dp_max, global%piclNeighborWidth)
+  neighborWidth = MAX(4.0_RFREAL*dp_max, 1.1_RFREAL*dc_max, &
+                      global%piclNeighborWidth)
 ELSE
-  neighborWidth = MAX(1.1_RFREAL*dp_max, global%piclNeighborWidth)
+  neighborWidth = MAX(1.1_RFREAL*dc_max, global%piclNeighborWidth)
 END IF
 
 !CALL MPI_Barrier(global%mpiComm,errorFlag)
@@ -802,8 +804,8 @@ DO k = 1,nTriTot
   CALL ppiclf_solve_AddWall(triAll(1:3,k),triAll(4:6,k),triAll(7:9,k), &
                             triAll(10:12,k))
 END DO
-! Walls push back particles sunk up to 4 diameters (or NEIGHBORWIDTH)
-CALL ppiclf_solve_SetWallReach(MAX(4.0_RFREAL*dp_max,global%piclNeighborWidth))
+! Walls push back particles sunk up to 4 contact diameters (or NEIGHBORWIDTH)
+CALL ppiclf_solve_SetWallReach(MAX(4.0_RFREAL*dc_max,global%piclNeighborWidth))
 
 ! Report which global patches are particle walls
 ALLOCATE(partWallPatch(global%nPatches))

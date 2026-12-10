@@ -639,13 +639,15 @@ def check_binary_collisions(init, final, case):
     length = (g.lx, g.ly, g.lz)
     erest = MATERIAL_EREST.get(case.inp.get(("PICL", "MATERIAL")),
                                float(case.inp.get(("PICL", "EREST")) or 0.7))
+    # parcels collide as spheres of diameter dp*SPL**(1/3)
+    dc_scale = float(case.inp.get(("PICL", "SPL")) or 1.0) ** (1.0 / 3.0)
     p0 = {int(k): v for k, v in init["particles"].items()}
     p1 = {int(k): v for k, v in final["particles"].items()}
     errors = []
     for k in range(1, len(p0) // 2 + 1):
         a, b = 2 * k - 1, 2 * k
         m = {i: p0[i]["rhop"] * p0[i]["volp"] for i in (a, b)}
-        inertia = {i: m[i] * p0[i]["dp"] ** 2 / 10.0 for i in (a, b)}
+        inertia = {i: m[i] * (dc_scale * p0[i]["dp"]) ** 2 / 10.0 for i in (a, b)}
 
         def vel(p, i):
             return [p[i][c] for c in VEL]
@@ -682,7 +684,7 @@ def check_binary_collisions(init, final, case):
             errors.append("pair %d: angular momentum changed by %.2e of mu*d*|dv|" % (k, dl / lscale))
 
         dist1 = math.sqrt(sum(x * x for x in d1))
-        dp_mean = 0.5 * (p0[a]["dp"] + p0[b]["dp"])
+        dp_mean = 0.5 * dc_scale * (p0[a]["dp"] + p0[b]["dp"])
         vn1 = sum(x * y for x, y in zip(dv1, d1)) / dist1
         if dist1 <= dp_mean or vn1 <= 0.0:
             errors.append("pair %d: never collided or still in contact (distance %.3g dp, "

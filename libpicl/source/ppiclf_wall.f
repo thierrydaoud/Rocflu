@@ -333,6 +333,7 @@
       END DO
       sb  = isb(1) + wsb_n(1)*isb(2) + wsb_n(1)*wsb_n(2)*isb(3)
       rad = 0.5d0*ppiclf_cp_map(ppiclf_lrs+PPICLF_R_JDP,i)
+     >     *ppiclf_cp_map(ppiclf_lrs+PPICLF_R_JSPL,i)**(1.0d0/3.0d0)
       tol = 1.0d-8*rad
 
       ncon = 0

@@ -90,6 +90,9 @@ SUBROUTINE RFLU_PrintSetup(regions)
                    TRIM(RealText(global%piclDpMax))//' m')
     END IF ! global%piclDpMin
     CALL AddItem('Density',TRIM(RealText(global%piclDensity))//' kg/m3')
+    IF ( global%piclParcelLoading /= 1.0_RFREAL ) &
+      CALL AddItem('Parcels',TRIM(RealText(global%piclParcelLoading))// &
+                   ' particles each (SPL)')
     CALL AddItem('Cp',TRIM(RealText(global%piclSpecificHeat))//' J/(kg K)')
     CALL AddItem('Temperature',TRIM(RealText(global%piclTemp))//' K')
     CALL AddItem('Periodic',PeriodicText())

@@ -181,7 +181,7 @@ class Case:
 # ---------------------------------------------------------------------------
 
 # Keys not in the template deck, added after their section header
-ADDED_KEYS = {("PICL", "MATERIAL")}
+ADDED_KEYS = {("PICL", "MATERIAL"), ("PICL", "SPL")}
 
 
 def edit_inp(text, overrides):
