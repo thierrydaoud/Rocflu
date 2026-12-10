@@ -104,7 +104,7 @@ def slugify(value, separator):
     return value.replace(" ", separator)
 
 
-def unique(id, ids):
+def unique(id, ids, counters=None):
     """GitHub's anchors for repeated headings: name, name-1, name-2, ..."""
     base, count = id, 0
     while id in ids:
