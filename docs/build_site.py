@@ -42,6 +42,7 @@ GITHUB = "https://github.com/thierrydaoud/Rocflu/blob"
 # Pages in sidebar order: (Markdown file relative to docs/, generated page,
 # short title for the sidebar).
 PAGES = [
+    ("News.md", "News.html", "News"),
     ("GettingStarted.md", "GettingStarted.html", "Getting started"),
     ("Running.md", "Running.html", "Running a simulation"),
     ("InputFile.md", "InputFile.html", "Input file"),
@@ -54,6 +55,8 @@ TOP_ITEM = re.compile(r"^([-*+]|\d+\.) ")
 FENCE = re.compile(r"^\s*(```|~~~)")
 NAME = r"[A-Z][A-Z0-9_]*"
 HEADER = re.compile(rf"#( {NAME})?")
+NEWS_ITEM = re.compile(r"<li><strong>(\d{4}-\d{2}-\d{2})</strong> — (.*?)</li>", re.S)
+HOME_NEWS = 6
 
 
 def indent_of(line):
@@ -250,6 +253,15 @@ def colour(body, sections, keys):
                    for p in parts)
 
 
+def news_rows(body):
+    """The News page's entries as dated rows, and the page with them in place."""
+    rows = [f'<li><span class="date">{date}</span><span>{text}</span></li>'
+            for date, text in NEWS_ITEM.findall(body)]
+    body = re.sub(r"<ul>\s*<li><strong>\d.*?</ul>", f'<ul class="news">{"".join(rows)}</ul>',
+                  body, count=1, flags=re.S)
+    return body, rows
+
+
 def sidebar(current, toc):
     items = []
     for _, page, short in PAGES:
@@ -294,17 +306,26 @@ def main():
     texts = [(DOCS / md_name).read_text() for md_name, _, _ in PAGES]
     rendered = [render(text, md_name) for text, (md_name, _, _) in zip(texts, PAGES)]
     sections, keys = input_names(body for body, _ in rendered)
+    news = []
     for (md_name, page, short), text, (body, toc) in zip(PAGES, texts, rendered):
         body = colour(body, sections, keys)
         title = re.search(r"^# (.+)$", text, re.M).group(1).replace("`", "")
+        if page == "News.html":
+            body, news = news_rows(body)
         write_page(page, title, sidebar(page, toc), body, toc)
+        print(f"wrote {SITE / page}")
+        if page == "News.html":
+            continue
         intro = re.search(r"<p>(.*?)</p>", body, re.S).group(1)
         intro = intro.replace('href="#', f'href="{page}#')
         cards.append(f'<li><a href="{page}"><strong>{html.escape(short)}</strong></a>'
                      f'<p>{intro}</p></li>')
-        print(f"wrote {SITE / page}")
 
     index = ('<h1>Rocflu documentation</h1>'
+             '<h2>News</h2>'
+             f'<ul class="news">{"".join(news[:HOME_NEWS])}</ul>'
+             '<p><a href="News.html">All news</a></p>'
+             '<h2>Pages</h2>'
              f'<ul class="cards">{"".join(cards)}</ul>'
              '<p>The full RocfluMP manual is a PDF: '
              f'<a href="{asset(DOCS / "Rocflu_manual.pdf")}">Rocflu_manual.pdf</a>.</p>')
@@ -394,6 +415,11 @@ th {{ background: var(--side); text-align: left; }}
 img {{ max-width: 100%; height: auto; background: #fff; border-radius: 4px; }}
 blockquote {{ margin: 1rem 0; padding: 0 1rem; color: var(--muted);
   border-left: 0.25rem solid var(--line); }}
+.news {{ list-style: none; padding: 0; margin: 1rem 0; }}
+.news li {{ display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem;
+  padding: 0.5rem 0; border-top: 1px solid var(--line); }}
+.news .date {{ color: var(--muted); font: 0.875em/1.8 ui-monospace, SFMono-Regular, Menlo,
+  Consolas, monospace; font-variant-numeric: tabular-nums; }}
 .cards {{ list-style: none; padding: 0; }}
 .cards li {{ border: 1px solid var(--line); border-radius: 6px;
   padding: 0.75rem 1rem; margin: 0.75rem 0; }}

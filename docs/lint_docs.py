@@ -17,6 +17,9 @@ one 'file:line: problem' per finding; exits 1 if there is any. Rules:
               Rocflu's Fortran readers
               (sections headed 'Removed ...' are skipped)
   commands    every ./rocflu.sh command named in the docs exists
+  news        each News.md entry is '- **YYYY-MM-DD** — plain words ([commit](link))',
+              newest first, with no code; its commits exist (skipped in a
+              shallow clone)
 
 Needs the Python package 'markdown', like build_site.py.
 """
@@ -219,6 +222,35 @@ def check_commands(path, lines, commands):
             for command in re.findall(r"rocflu\.sh (\w+)", line) if command not in commands]
 
 
+NEWS_ENTRY = re.compile(r"- \*\*(\d{4}-\d{2}-\d{2})\*\* — ([^`]+) \(((?:\[[0-9a-f]{7,}\]"
+                        r"\(https://github\.com/thierrydaoud/Rocflu/commit/[0-9a-f]{7,}\)(?:, )?)+)\)")
+
+
+def check_news():
+    path = DOCS / "News.md"
+    shallow = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--is-shallow-repository"],
+                             capture_output=True, text=True).stdout.strip() == "true"
+    errors, previous = [], "9999-99-99"
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.startswith("- "):
+            continue
+        match = NEWS_ENTRY.fullmatch(line)
+        if not match:
+            errors.append(f"{where(path, number)}: news entry not in the form "
+                          "'- **YYYY-MM-DD** — plain words ([commit](link))'")
+            continue
+        date = match.group(1)
+        if date > previous:
+            errors.append(f"{where(path, number)}: news entry {date} is newer than the one above")
+        previous = date
+        for commit in re.findall(r"\[([0-9a-f]+)\]", match.group(3)):
+            if not shallow and subprocess.run(
+                    ["git", "-C", str(REPO), "cat-file", "-e", f"{commit}^{{commit}}"],
+                    capture_output=True).returncode:
+                errors.append(f"{where(path, number)}: no commit {commit}")
+    return errors
+
+
 def main():
     tracked = subprocess.run(["git", "-C", str(REPO), "ls-files"],
                              capture_output=True, text=True).stdout.split()
@@ -226,7 +258,7 @@ def main():
     commands = set(re.findall(r"rocflu\.sh (\w+)\$\{PLAIN\}", script))
     sections, keys = reader_names()
     ids = anchors()
-    errors = check_page_titles()
+    errors = check_page_titles() + check_news()
     for path, lines in sources():
         errors += check_headings(path, lines)
         errors += check_fences(path, lines)
