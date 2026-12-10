@@ -321,7 +321,15 @@ def main():
         cards.append(f'<li><a href="{page}"><strong>{html.escape(short)}</strong></a>'
                      f'<p>{intro}</p></li>')
 
+    video, poster = asset(DOCS / "figures/anim_miao2d_C.mp4"), asset(DOCS / "figures/anim_miao2d_C.jpg")
     index = ('<h1>Rocflu documentation</h1>'
+             '<figure class="hero">'
+             f'<video src="{video}" poster="{poster}" muted loop playsinline preload="metadata" '
+             'aria-label="Particle bed dispersing in a two-dimensional Rocflu run"></video>'
+             '<figcaption>A 20 bar high-pressure charge (Mach 1.82), released at t = 0, drives a '
+             'particle bed outwards: a two-dimensional Rocflu and ppiclF run, 0 to 27.2 ms, on a '
+             'quarter of a 400 mm domain. Grey is the numerical schlieren of the gas; over it, the '
+             'particle volume fraction runs from purple (dilute) to yellow (0.6).</figcaption></figure>'
              '<h2>News</h2>'
              f'<ul class="news">{"".join(news[:HOME_NEWS])}</ul>'
              '<p><a href="News.html">All news</a></p>'
@@ -415,6 +423,11 @@ th {{ background: var(--side); text-align: left; }}
 img {{ max-width: 100%; height: auto; background: #fff; border-radius: 4px; }}
 blockquote {{ margin: 1rem 0; padding: 0 1rem; color: var(--muted);
   border-left: 0.25rem solid var(--line); }}
+.hero {{ display: grid; gap: 1.5rem; margin: 1.5rem 0 2rem; align-items: center; }}
+.hero video {{ width: 100%; max-width: 32rem; aspect-ratio: 1; border-radius: 8px;
+  background: var(--code); }}
+.hero figcaption {{ color: var(--muted); max-width: 28rem; }}
+@media (min-width: 900px) {{ .hero {{ grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); }} }}
 .news {{ list-style: none; padding: 0; margin: 1rem 0; }}
 .news li {{ display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem;
   padding: 0.5rem 0; border-top: 1px solid var(--line); }}
@@ -466,6 +479,10 @@ blockquote {{ margin: 1rem 0; padding: 0 1rem; color: var(--muted);
   }}, {{ passive: true }});
   update();
 }})();
+</script>
+<script>
+for (const v of document.querySelectorAll(".hero video"))
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) v.play();
 </script>
 </body>
 </html>
