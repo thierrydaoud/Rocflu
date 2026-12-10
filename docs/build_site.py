@@ -330,7 +330,6 @@ def main():
              '<li>20 bar (Mach 1.82) high-pressure charge</li>'
              '<li>4.8M soda-lime glass particles, with four-way coupling</li>'
              '<li>1120 ranks (CPUs) on Dane, LLNL</li>'
-             '<li>Numerical schlieren of the gas (grey), particles colored by volume fraction</li>'
              '</ul></figcaption></figure>'
              '<h2>News</h2>'
              f'<ul class="news">{"".join(news[:HOME_NEWS])}</ul>'
