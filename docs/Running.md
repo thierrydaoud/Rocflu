@@ -66,7 +66,7 @@ grids (a million cells and more) can take long there (to be improved).
 
 ### Skipped steps
 
-Steps already done are skipped. After each step that succeeds, the keys of what it
+After each step that succeeds, the keys of what it
 depends on go into `<dir>/.rocflu_pre.stamp` (`utilities/scripts/preprocess_key.py`):
 rflumap and rflupart depend on the number of regions, the grid (checksum), the `.bc`
 file and the input file; rfluinit on the partition and the input file. The input file

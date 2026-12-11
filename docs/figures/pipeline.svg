@@ -14,7 +14,6 @@
 .dg .dom { fill: var(--side, #f6f8fa); stroke: none; }
 .dg .lead { fill: none; stroke: var(--line, #d1d9e0); stroke-width: 1; }
 .dg .head { fill: var(--muted, #59636e); }
-.dg .bead { fill: var(--muted, #59636e); opacity: 0.55; }
 </style>
 <defs><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
 <text x="12.0" y="26.0" text-anchor="start" class="muted">Case directory</text>
@@ -46,14 +45,14 @@
 <path class="edge" d="M412,154.0 H430" marker-end="url(#ap)"/>
 <rect class="box" x="432" y="112" width="118" height="84" rx="6"/>
 <text x="491.0" y="138.0" text-anchor="middle" class="mono tool">rflupart</text>
-<text x="491.0" y="160.0" text-anchor="middle">write the</text>
-<text x="491.0" y="176.0" text-anchor="middle">region grids</text>
+<text x="491.0" y="160.0" text-anchor="middle">partition the</text>
+<text x="491.0" y="176.0" text-anchor="middle">grid regions</text>
 <text x="491.0" y="220.0" text-anchor="middle" class="mono small muted">rflupart.log</text>
 <path class="edge" d="M552,154.0 H570" marker-end="url(#ap)"/>
 <rect class="box" x="572" y="112" width="118" height="84" rx="6"/>
 <text x="631.0" y="138.0" text-anchor="middle" class="mono tool">rfluinit</text>
-<text x="631.0" y="160.0" text-anchor="middle">write the</text>
-<text x="631.0" y="176.0" text-anchor="middle">initial flow</text>
+<text x="631.0" y="160.0" text-anchor="middle">write the initial</text>
+<text x="631.0" y="176.0" text-anchor="middle">solution</text>
 <text x="631.0" y="220.0" text-anchor="middle" class="mono small muted">rfluinit.log</text>
 <path class="edge" d="M692,154.0 H710" marker-end="url(#ap)"/>
 <rect class="box" x="712" y="112" width="118" height="84" rx="6"/>

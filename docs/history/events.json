@@ -11,11 +11,11 @@
   "hdewey2": "Heath Dewey", "jferry": "Jim Ferry", "rfiedler": "Robert Fiedler", "jiao": "Xiangmin Jiao"
  },
  "groups": [
-  [2001.0, 2005.0, "UIUC (since 1990)"],
+  [2001.0, 2005.0, "UIUC (1990–2005)"],
   [2005.0, null, "University of Florida (since 2005)"]
  ],
  "centers": [
-  [2013.0, 2018.0, 2019.0, "PSAAP-II · CCMT", "UF Center for Compressible Multiphase Turbulence (CCMT), NNSA PSAAP-II: five years from 2013, extendable by one"],
+  [2014.07, 2019.07, 2020.07, "PSAAP-II · CCMT", "UF Center for Compressible Multiphase Turbulence (CCMT), NNSA PSAAP-II: five years from 26 Jan 2014, extendable by one"],
   [2025.68, null, null, "PSAAP-IV · CM3C", "UF Center for Multiscale Modeling of Multiphase Combustion (CM3C), NNSA PSAAP-IV, from 4 Sep 2025"]
  ],
  "events": [

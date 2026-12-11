@@ -1,6 +1,5 @@
 """Write the two docs diagrams (pipeline.svg, bc_quarter.svg) into the given directory."""
 import math
-import random
 import sys
 from pathlib import Path
 
@@ -21,7 +20,6 @@ STYLE = """<style>
 .dg .dom { fill: var(--side, #f6f8fa); stroke: none; }
 .dg .lead { fill: none; stroke: var(--line, #d1d9e0); stroke-width: 1; }
 .dg .head { fill: var(--muted, #59636e); }
-.dg .bead { fill: var(--muted, #59636e); opacity: 0.55; }
 </style>"""
 
 MARKER = ('<defs><marker id="{id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
@@ -44,8 +42,8 @@ def pipeline():
         ("validate", ["check the case"], ["problems, with", "their line"]),
         ("build", ["the slots the", "case needs"], ["build/install/", "&lt;name&gt;/bin"]),
         ("rflumap", ["split the grid", "into N × n regions"], ["&lt;case&gt;.map", "rflumap.log"]),
-        ("rflupart", ["write the", "region grids"], ["rflupart.log"]),
-        ("rfluinit", ["write the", "initial flow"], ["rfluinit.log"]),
+        ("rflupart", ["partition the", "grid regions"], ["rflupart.log"]),
+        ("rfluinit", ["write the initial", "solution"], ["rfluinit.log"]),
         ("rflump", ["the simulation,", "N × n ranks"], ["restart_data/", "&lt;case&gt;.&lt;job&gt;.out"]),
         ("rflupost", ["convert for", "ParaView"], ["post/", "collection.pvd"]),
     ]
@@ -97,12 +95,6 @@ def bc_quarter():
     # domain
     out.append(f'<path class="dom" d="M{ox + ri},{oy} H{ox + ro} A{ro},{ro} 0 0 0 {ox},{oy - ro} '
                f'V{oy - ri} A{ri},{ri} 0 0 1 {ox + ri},{oy} z"/>')
-    # particle bed: a thin annulus of beads
-    rng = random.Random(3)
-    for _ in range(520):
-        r = math.sqrt(rng.uniform(118 ** 2, 158 ** 2))
-        x, y = pt(r, rng.uniform(1.5, 88.5))
-        out.append(f'<circle class="bead" cx="{x:.1f}" cy="{y:.1f}" r="1.8"/>')
     # patches, coloured by role
     out.append(f'<path class="patch" style="stroke: var(--head, #1f2328)" d="M{ox + ri},{oy} '
                f'A{ri},{ri} 0 0 0 {ox},{oy - ri}"/>')
@@ -141,7 +133,6 @@ def bc_quarter():
     out.append(f'<text x="630" y="330"><tspan class="muted">patches 5, 6</tspan>'
                f'<tspan dx="6" class="mono sec"># BC_VIRTUAL</tspan></text>')
     out.append(text(630, 348, "the two z faces of a 2D mesh", "small muted"))
-    out.append(text(630, 380, "dots: a particle bed, for scale", "small muted"))
     return svg(840, 425, "Quarter cylinder with its five patch sections: reservoir inflow on the inner arc, "
                "outflow on the outer arc, a periodic pair on the two flat sides, virtual z faces",
                "\n".join(out), "ab", y0=48)
