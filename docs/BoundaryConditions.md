@@ -51,6 +51,12 @@ How Rocflu reads the file (`modflu/RFLU_ModReadBcInputFile.F90`, `ReadPatchSecti
 
 ## Sections and their keys
 
+A quarter cylinder about z and the section of each of its patches. The examples on
+[periodic patches](#periodic-patches) and the [total-pressure inflow](#total-pressure-inflow)
+below are for this case.
+
+![Patches of a quarter cylinder](figures/bc_quarter.svg)
+
 Every section takes `PATCH` and `NAME` (both required) and `DISTRIB` (0: the values below;
 1: a value per face from the file that `rfluinit` writes, so the data values are not needed).
 

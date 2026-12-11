@@ -26,40 +26,19 @@ machine the script runs on (HiPerGator or Dane, recognised from the host name);
 The case directory must hold `<case>.inp`, `<case>.bc`, the grid (`<case>.hyb.asc`) and,
 with particles, `points.dat`. `run` then:
 
-0. **Checks the case** ([`rocflu.sh validate`](#validate-a-case)). An
-   error stops here, before anything is built.
-1. **Builds the code for this case.** It reads the PICL and FLOWMODEL sections of the
-   input and builds only the particle slots the models that are on need (see
-   [Particle slots](GettingStarted.md#particle-slots)). The build is named after those
-   slot groups, e.g. `build/install/release-case-qsfluct/bin`; every case with the same
-   physics shares it, so a second case usually compiles nothing.
-2. **Pre-processes the case here**, on the login node: `rflumap` (into N x n regions),
-   `rflupart`, `rfluinit`, one process each, with their output in `rflumap.log`,
-   `rflupart.log` and `rfluinit.log` in the case directory. A mistake in the input, the
-   boundary conditions or the grid stops here, before anything is queued. On a terminal
-   a status line shows the step each tool is in and, region by region, how many are done
-   and about how long is left; Ctrl-C stops the tool.
+![Steps of ./rocflu.sh run](figures/pipeline.svg)
 
-   Steps already done are skipped. After each step that succeeds, the keys of what it
-   depends on go into `<dir>/.rocflu_pre.stamp` (`utilities/scripts/preprocess_key.py`):
-   rflumap and rflupart depend on the number of regions, the grid (checksum), the `.bc`
-   file and the input file; rfluinit on the partition and the input file. The input file
-   counts without comments and without the settings that cannot change these outputs:
-   `# POST`, `# PROBE`, `CFL` and the run-length keys of `# TIMESTEP` (`MAXTIME`,
-   `WRITIME`, `PRNTIME`, `TIMESTEP`, `DTMINLIMIT`, `START_STEP`) for both, and also `# INITFLOW`, `# PICL`, `# REFERENCE`,
-   and `# MIXTURE` for the partition. So a longer run skips everything, a new
-   initial condition reruns only `rfluinit`, and new numerics rerun all three. A step is
-   also redone when one of its files is missing. The executables do not count: after a
-   change to the pre-processing code, use `--repartition`. A run stopped halfway leaves no
-   stamp for what it was redoing.
-3. **Writes `<case>.sbatch`** in the case directory and **submits it**: the job runs
-   `rflump`, with `srun` on N nodes x n ranks per node, then (unless `--no-post`)
-   `rflupost` on the same ranks if the simulation succeeded. The solver's output goes to
-   `<case>.<job id>.out`: a header box from the job script (start time, partition,
-   account, QOS, walltime, nodes and ranks, job ID, build and commit, modules), the Setup box,
-   one progress line per `PRNTIME` (percent done, t, dt, step, time per step, ETA) and a
-   footer box (total time, peak memory against the Slurm request, end time). `rflump -v 2`
-   adds the detailed messages of every stage.
+0. **Checks the case** ([`rocflu.sh validate`](#validate-a-case)). An error stops
+   here, before anything is built.
+1. **Builds the code for this case**, with only the particle slots its models need
+   ([Particle slots](GettingStarted.md#particle-slots)). Cases with the same physics
+   share the build, so a second case usually compiles nothing.
+2. **Pre-processes the case** on the login node. A mistake in the input, the `.bc`
+   file or the grid stops here, before anything is queued. A status line shows the
+   progress; Ctrl-C stops it. Steps already done are skipped: see
+   [Skipped steps](#skipped-steps).
+3. **Submits `<case>.sbatch`**: `rflump` on N nodes × n ranks, then `rflupost`
+   unless `--no-post`. The log is `<case>.<job id>.out`: see [The run log](#the-run-log).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -84,6 +63,30 @@ with particles, `points.dat`. `run` then:
 `run` does not change `build/bin`, which stays the full build `rocflu.sh test` uses.
 Pre-processing runs on the login node, which is fine for test-size grids; very large
 grids (a million cells and more) can take long there (to be improved).
+
+### Skipped steps
+
+Steps already done are skipped. After each step that succeeds, the keys of what it
+depends on go into `<dir>/.rocflu_pre.stamp` (`utilities/scripts/preprocess_key.py`):
+rflumap and rflupart depend on the number of regions, the grid (checksum), the `.bc`
+file and the input file; rfluinit on the partition and the input file. The input file
+counts without comments and without the settings that cannot change these outputs:
+`# POST`, `# PROBE`, `CFL` and the run-length keys of `# TIMESTEP` (`MAXTIME`,
+`WRITIME`, `PRNTIME`, `TIMESTEP`, `DTMINLIMIT`, `START_STEP`) for both, and also `# INITFLOW`, `# PICL`, `# REFERENCE`,
+and `# MIXTURE` for the partition. So a longer run skips everything, a new
+initial condition reruns only `rfluinit`, and new numerics rerun all three. A step is
+also redone when one of its files is missing. The executables do not count: after a
+change to the pre-processing code, use `--repartition`. A run stopped halfway leaves no
+stamp for what it was redoing.
+
+### The run log
+
+The solver's output goes to
+`<case>.<job id>.out`: a header box from the job script (start time, partition,
+account, QOS, walltime, nodes and ranks, job ID, build and commit, modules), the Setup box,
+one progress line per `PRNTIME` (percent done, t, dt, step, time per step, ETA) and a
+footer box (total time, peak memory against the Slurm request, end time). `rflump -v 2`
+adds the detailed messages of every stage.
 
 ## Validate a case
 

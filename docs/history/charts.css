@@ -1,0 +1,70 @@
+/* The history chart (charts.js). Colours: the page roles, and --rocflu, --ppiclf, --center. */
+.legacy { margin: 1.5rem 0 2rem; position: relative; }
+.legacy-total { margin: 0; color: var(--muted); }
+.legacy-total strong { color: var(--head); font-size: 1.6rem;
+  font-variant-numeric: tabular-nums; margin-right: 0.25rem; }
+.legacy-total span { margin-left: 0.75rem; font-size: 0.9rem; }
+.legacy svg { display: block; width: 100%; height: auto; margin-top: 0.75rem; }
+.legacy svg text { font: 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  fill: var(--muted); font-variant-numeric: tabular-nums; }
+.legacy .grid { stroke: var(--line); stroke-width: 1; }
+.legacy figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem; }
+
+.legacy .era text { fill: var(--head); font-weight: 600; }
+.legacy .era line { stroke: var(--line); stroke-width: 1; }
+.legacy .inst { fill: var(--side); stroke: var(--line); stroke-width: 1; }
+.legacy .inst.first { fill: var(--code); }
+.legacy svg { cursor: crosshair; touch-action: pan-y; user-select: none; }
+.legacy .select { fill: var(--rocflu); opacity: 0.12; }
+.legacy-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.legacy-reset { font: 0.85rem/1 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.75rem; cursor: pointer; }
+.legacy-reset:hover { background: var(--side); }
+.legacy svg .instl { font-size: 11.5px; font-weight: 600; fill: var(--head); }
+.legacy .move { stroke: var(--head); stroke-width: 1.2; stroke-dasharray: 5 4; opacity: 0.5; }
+.legacy .band { fill: var(--center); opacity: 0.09; }
+.legacy .band.ext { opacity: 0.045; }
+.legacy .bandtop { fill: var(--center); }
+.legacy .bandtop.ext { opacity: 0.4; }
+.legacy svg .bandl { fill: var(--head); font-weight: 600; font-size: 11.5px; }
+.legacy .area { fill: var(--rocflu); opacity: 0.08; }
+.legacy .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.legacy .line.rocflu { stroke: var(--rocflu); }
+.legacy .line.ppiclf { stroke: var(--ppiclf); }
+.legacy svg .series { font-weight: 600; fill: var(--head); }
+.legacy .pt { stroke: var(--bg); stroke-width: 2; opacity: 0; }
+.legacy .pt.rocflu { fill: var(--rocflu); }
+.legacy .pt.ppiclf { fill: var(--ppiclf); }
+.legacy .pt.on { opacity: 1; }
+.legacy .ev { stroke-width: 1.2; }
+.legacy .ev.rocflu { stroke: var(--rocflu); opacity: 0.55; }
+.legacy .ev.ppiclf { stroke: var(--ppiclf); opacity: 0.7; }
+.legacy svg .evl { font-size: 11.5px; fill: var(--head); }
+.legacy svg .evl.world { fill: var(--muted); font-style: italic; }
+.legacy .evd.rocflu { fill: var(--rocflu); }
+.legacy .evd.ppiclf { fill: var(--ppiclf); }
+.legacy .evd.world { fill: var(--bg); stroke: var(--muted); stroke-width: 1.2; }
+.legacy .hit { fill: transparent; }
+.legacy-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; font-size: 0.85rem; color: var(--muted); margin: 0.25rem 0 0; }
+.legacy-key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  margin-right: 0.4rem; vertical-align: -0.05em; }
+.legacy-key .k-rocflu::before { background: var(--rocflu); }
+.legacy-key .k-ppiclf::before { background: var(--ppiclf); }
+.legacy-key .k-center::before { background: var(--center); opacity: 0.45; border-radius: 2px; }
+.legacy-key .k-world::before { border: 1.2px solid var(--muted); width: 8px; height: 8px; }
+.legacy-key .k-inst::before { background: var(--code); border: 1px solid var(--line); border-radius: 2px; width: 14px; height: 8px; }
+
+.legacy-tip { position: absolute; pointer-events: none; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.7rem; font-size: 0.85rem;
+  line-height: 1.45; max-width: 22rem; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
+.legacy-tip .d { color: var(--muted); font-variant-numeric: tabular-nums; }
+.legacy-tip ul { margin: 0.35rem 0 0; padding: 0; list-style: none; }
+.legacy-tip li { padding-left: 1rem; position: relative; }
+.legacy-tip li::before { content: ""; position: absolute; left: 0.1rem; top: 0.5em;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--rocflu); }
+.legacy-tip li.ppiclf::before { background: var(--ppiclf); }
+.legacy-tip li.center::before { background: var(--center); border-radius: 2px; }
+.legacy-tip li.world::before { background: none; border: 1.2px solid var(--muted); width: 5px; height: 5px; }
+.legacy-tip table { border: 0; margin: 0.35rem 0 0; display: table; font-size: inherit; }
+.legacy-tip td { border: 0; padding: 0; }
+.legacy-tip .n { font-variant-numeric: tabular-nums; color: var(--muted); padding-left: 0.75rem; text-align: right; }

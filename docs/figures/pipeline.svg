@@ -1,0 +1,76 @@
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 982 330" role="img" aria-label="Steps of rocflu.sh run: validate, build, rflumap, rflupart and rfluinit on the login node, then rflump and rflupost in the Slurm job">
+<style>
+.dg text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; fill: var(--fg, #1f2328); }
+.dg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.dg .tool { font-size: 15px; font-weight: 600; fill: var(--head, #1f2328); }
+.dg .muted { fill: var(--muted, #59636e); }
+.dg .small { font-size: 12px; }
+.dg .sec { fill: var(--sec, #8a5a00); }
+.dg .key { fill: var(--key, #1b6e78); }
+.dg .box { fill: var(--side, #f6f8fa); stroke: var(--line, #d1d9e0); stroke-width: 1.5; }
+.dg .frame { fill: none; stroke: var(--line, #d1d9e0); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.dg .edge { fill: none; stroke: var(--muted, #59636e); stroke-width: 1.5; }
+.dg .patch { fill: none; stroke-width: 4; stroke-linecap: round; }
+.dg .dom { fill: var(--side, #f6f8fa); stroke: none; }
+.dg .lead { fill: none; stroke: var(--line, #d1d9e0); stroke-width: 1; }
+.dg .head { fill: var(--muted, #59636e); }
+.dg .bead { fill: var(--muted, #59636e); opacity: 0.55; }
+</style>
+<defs><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text x="12.0" y="26.0" text-anchor="start" class="muted">Case directory</text>
+<text x="118.0" y="26.0" text-anchor="start" class="mono">&lt;case&gt;.inp&#160;&#160;&#160; &lt;case&gt;.bc&#160;&#160;&#160; &lt;case&gt;.hyb.asc&#160;&#160;&#160; points.dat</text>
+<path class="edge" d="M71.0,36 V110" marker-end="url(#ap)"/>
+<rect class="frame" x="4" y="62" width="694" height="230" rx="10"/>
+<text x="16" y="282"><tspan class="muted">Login node</tspan><tspan dx="8" class="mono">./rocflu.sh run</tspan></text>
+<rect class="frame" x="704" y="62" width="274" height="230" rx="10"/>
+<text x="716" y="282"><tspan class="muted">Slurm job</tspan><tspan dx="8" class="mono">&lt;case&gt;.sbatch</tspan></text>
+<rect class="box" x="12" y="112" width="118" height="84" rx="6"/>
+<text x="71.0" y="138.0" text-anchor="middle" class="mono tool">validate</text>
+<text x="71.0" y="160.0" text-anchor="middle">check the case</text>
+<text x="71.0" y="220.0" text-anchor="middle" class="mono small muted">problems, with</text>
+<text x="71.0" y="236.0" text-anchor="middle" class="mono small muted">their line</text>
+<path class="edge" d="M132,154.0 H150" marker-end="url(#ap)"/>
+<rect class="box" x="152" y="112" width="118" height="84" rx="6"/>
+<text x="211.0" y="138.0" text-anchor="middle" class="mono tool">build</text>
+<text x="211.0" y="160.0" text-anchor="middle">the slots the</text>
+<text x="211.0" y="176.0" text-anchor="middle">case needs</text>
+<text x="211.0" y="220.0" text-anchor="middle" class="mono small muted">build/install/</text>
+<text x="211.0" y="236.0" text-anchor="middle" class="mono small muted">&lt;name&gt;/bin</text>
+<path class="edge" d="M272,154.0 H290" marker-end="url(#ap)"/>
+<rect class="box" x="292" y="112" width="118" height="84" rx="6"/>
+<text x="351.0" y="138.0" text-anchor="middle" class="mono tool">rflumap</text>
+<text x="351.0" y="160.0" text-anchor="middle">split the grid</text>
+<text x="351.0" y="176.0" text-anchor="middle">into N × n regions</text>
+<text x="351.0" y="220.0" text-anchor="middle" class="mono small muted">&lt;case&gt;.map</text>
+<text x="351.0" y="236.0" text-anchor="middle" class="mono small muted">rflumap.log</text>
+<path class="edge" d="M412,154.0 H430" marker-end="url(#ap)"/>
+<rect class="box" x="432" y="112" width="118" height="84" rx="6"/>
+<text x="491.0" y="138.0" text-anchor="middle" class="mono tool">rflupart</text>
+<text x="491.0" y="160.0" text-anchor="middle">write the</text>
+<text x="491.0" y="176.0" text-anchor="middle">region grids</text>
+<text x="491.0" y="220.0" text-anchor="middle" class="mono small muted">rflupart.log</text>
+<path class="edge" d="M552,154.0 H570" marker-end="url(#ap)"/>
+<rect class="box" x="572" y="112" width="118" height="84" rx="6"/>
+<text x="631.0" y="138.0" text-anchor="middle" class="mono tool">rfluinit</text>
+<text x="631.0" y="160.0" text-anchor="middle">write the</text>
+<text x="631.0" y="176.0" text-anchor="middle">initial flow</text>
+<text x="631.0" y="220.0" text-anchor="middle" class="mono small muted">rfluinit.log</text>
+<path class="edge" d="M692,154.0 H710" marker-end="url(#ap)"/>
+<rect class="box" x="712" y="112" width="118" height="84" rx="6"/>
+<text x="771.0" y="138.0" text-anchor="middle" class="mono tool">rflump</text>
+<text x="771.0" y="160.0" text-anchor="middle">the simulation,</text>
+<text x="771.0" y="176.0" text-anchor="middle">N × n ranks</text>
+<text x="771.0" y="220.0" text-anchor="middle" class="mono small muted">restart_data/</text>
+<text x="771.0" y="236.0" text-anchor="middle" class="mono small muted">&lt;case&gt;.&lt;job&gt;.out</text>
+<path class="edge" d="M832,154.0 H850" marker-end="url(#ap)"/>
+<rect class="box" x="852" y="112" width="118" height="84" rx="6"/>
+<text x="911.0" y="138.0" text-anchor="middle" class="mono tool">rflupost</text>
+<text x="911.0" y="160.0" text-anchor="middle">convert for</text>
+<text x="911.0" y="176.0" text-anchor="middle">ParaView</text>
+<text x="911.0" y="220.0" text-anchor="middle" class="mono small muted">post/</text>
+<text x="911.0" y="236.0" text-anchor="middle" class="mono small muted">collection.pvd</text>
+<path class="lead" d="M298,256 V262 H684 V256"/>
+<text x="491.0" y="280.0" text-anchor="middle" class="small muted">skipped when already done (.rocflu_pre.stamp)</text>
+<text x="698" y="318" text-anchor="end" class="small muted"><tspan class="mono">-t pre_process</tspan> stops here</text>
+<text x="978" y="318" text-anchor="end" class="small muted"><tspan class="mono">--no-post</tspan> skips rflupost</text>
+</svg>

@@ -1,0 +1,38 @@
+{
+ "names": {
+  "thierrydaoud": "Thierry Daoud", "Thierry": "Thierry Daoud",
+  "ATCouture": "Avery Couture", "Avery": "Avery Couture",
+  "Sam-Briney": "Samuel Briney", "Sam Briney": "Samuel Briney", "Samuel": "Samuel Briney",
+  "Rahul Babu": "Rahul Koneru", "Rahul Babu Koneru": "Rahul Koneru",
+  "ouellet1": "Frederick Ouellet", "Frederick": "Frederick Ouellet",
+  "dpzwick": "David Zwick", "dpzwick-mordor": "David Zwick", "dpzwick-hp": "David Zwick",
+  "haselbac": "Andreas Haselbacher", "fnajjar": "Fady Najjar", "f-najjar": "Fady Najjar",
+  "mparmar": "Manoj Parmar", "mdbrandy": "Mark Brandyberry", "mtcampbe": "Michael Campbell",
+  "hdewey2": "Heath Dewey", "jferry": "Jim Ferry", "rfiedler": "Robert Fiedler", "jiao": "Xiangmin Jiao"
+ },
+ "groups": [
+  [2001.0, 2005.0, "UIUC (since 1990)"],
+  [2005.0, null, "University of Florida (since 2005)"]
+ ],
+ "centers": [
+  [2013.0, 2018.0, 2019.0, "PSAAP-II · CCMT", "UF Center for Compressible Multiphase Turbulence (CCMT), NNSA PSAAP-II: five years from 2013, extendable by one"],
+  [2025.68, null, null, "PSAAP-IV · CM3C", "UF Center for Multiscale Modeling of Multiphase Combustion (CM3C), NNSA PSAAP-IV, from 4 Sep 2025"]
+ ],
+ "events": [
+  [2001.92, "rocflu", "First record", "Earliest entry in the revision logs in the source (3 Dec 2001)"],
+  [2005.5, "rocflu", "", "Dr. S. Balachandar's group moves from UIUC (since 1990) to the University of Florida (2005)"],
+  [2005.3, "world", "Git", "Git is released (April 2005)"],
+  [2007.45, "world", "CUDA", "NVIDIA releases CUDA 1.0 for GPU computing (June 2007)"],
+  [2008.28, "world", "GitHub", "GitHub launches (April 2008)"],
+  [2008.88, "rocflu", "Open-source licence", "Illinois Open Source License added to the source files (Nov 2008)"],
+  [2015.06, "rocflu", "Micro + macro merged", "Rocflu micro and macro versions merged (Jan 2015)"],
+  [2018.95, "ppiclf", "", "ppiclF, a parallel particle-in-cell library, started by David Zwick (Dec 2018)"],
+  [2019.34, "ppiclf", "ppiclF v1.0", "ppiclF v1.0.0 released (4 May 2019)"],
+  [2020.38, "rocflu", "RocfluMacro on GitHub", "RocfluMacro repository created (May 2020)"],
+  [2022.5, "rocflu", "GPU port", "GPU port of RocfluMacro (RocfluMacroGPU, 2022)"],
+  [2022.91, "world", "ChatGPT", "OpenAI releases ChatGPT (30 Nov 2022)"],
+  [2023.2, "world", "Claude", "Anthropic releases Claude (14 Mar 2023)"],
+  [2025.13, "world", "Claude Code", "Anthropic releases Claude Code, an AI agent that edits code, commits and opens pull requests (Feb 2025)"],
+  [2025.2, "ppiclf", "ppiclF in Rocflu", "Rocflu coupled with ppiclF particles (Rocflupicl, Mar 2025)"]
+ ]
+}

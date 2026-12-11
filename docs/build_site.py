@@ -19,16 +19,24 @@ for input-file examples, ```bash for shell ('#' starts a comment), ```text
 and ```python stay plain. A key is any name used as a key in an ```inp
 example or listed in a table column headed 'Key...' or 'Required'; a name
 used nowhere else stays plain. A name that is both (MATERIAL, TIMESTEP) is a
-section when written `# NAME`, a key otherwise. docs/lint_docs.py checks the
-style rules the pages follow.
+section when written `# NAME`, a key otherwise. The history chart adds three
+roles of its own: --rocflu, --ppiclf (the two codes) and --center (research
+centers). docs/lint_docs.py checks the style rules the pages follow.
+
+The home page shows the changes per year since 2001 (docs/history/charts.js):
+Rocflu's commits from git, the rest from docs/history/history.json (written
+by docs/history/extract.py), the events, centers and names from
+docs/history/events.json.
 """
 
 import html
+import json
 import os
 import re
 import shutil
 import subprocess
-from datetime import datetime
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 import markdown
@@ -36,6 +44,7 @@ import markdown.extensions.toc
 
 DOCS = Path(__file__).resolve().parent
 SITE = DOCS / "site"
+HISTORY = DOCS / "history"
 REPO = DOCS.parent
 GITHUB = "https://github.com/thierrydaoud/Rocflu/blob"
 
@@ -176,13 +185,20 @@ def drop_contents(body):
                   "", body, count=1, flags=re.S)
 
 
+def inline_svgs(body):
+    """Put SVG figures into the page itself, so they take the page colours."""
+    def figure(match):
+        return '<figure class="diagram">' + (SITE / match.group(1)).read_text() + "</figure>"
+    return re.sub(r'<p><img alt="[^"]*" src="([^"]+\.svg)" /></p>', figure, body)
+
+
 def render(text, source):
     md = markdown.Markdown(
         extensions=["tables", "fenced_code", "toc", "sane_lists"],
         extension_configs={"toc": {"slugify": slugify, "toc_depth": "2-3"}},
     )
     body = md.convert(normalise(text))
-    return drop_contents(rewrite_links(body, source)), md.toc_tokens
+    return inline_svgs(drop_contents(rewrite_links(body, source))), md.toc_tokens
 
 
 def input_names(bodies):
@@ -262,6 +278,68 @@ def news_rows(body):
     return body, rows
 
 
+def history():
+    """Data of the history chart: Rocflu's commits from git, the stored history
+    and the events. Returns the years, the years with no Rocflu record and the
+    events."""
+    events = json.loads((HISTORY / "events.json").read_text())
+    stored = json.loads((HISTORY / "history.json").read_text())
+    names = events["names"]
+    log = subprocess.run(["git", "log", "--format=%aI%x1f%an"], cwd=REPO,
+                         capture_output=True, text=True, check=True).stdout
+    days = defaultdict(Counter)
+    for day, authors in stored["repos"].items():
+        days[day].update(authors)
+    for line in log.splitlines():
+        stamp, author = line.split("\x1f")
+        day = datetime.fromisoformat(stamp).astimezone(timezone.utc).strftime("%Y-%m-%d")
+        days[day][names.get(author, author)] += 1
+    rocflu = defaultdict(Counter)
+    for year, authors in stored["logs"].items():
+        rocflu[int(year)].update(authors)
+    for day, authors in days.items():
+        rocflu[int(day[:4])].update(authors)
+    ppiclf = {int(year): Counter(authors) for year, authors in stored["ppiclf"].items()}
+    first, last = min(rocflu), max(*rocflu, *ppiclf)
+    gaps = [y for y in range(max(map(int, stored["logs"])) + 1, int(min(days)[:4])) if y not in rocflu]
+    years = [{"y": y, "n": sum(rocflu[y].values()), "who": rocflu[y].most_common(4),
+              "p": sum(ppiclf.get(y, Counter()).values()), "pwho": ppiclf.get(y, Counter()).most_common(3)}
+             for y in range(first, last + 1)]
+    return years, gaps, events
+
+
+def chart_data(name, data):
+    """The data of a chart, in the page, for charts.js."""
+    text = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return f'<script type="application/json" id="{name}-data">{text}</script>'
+
+
+def legacy_chart(years, gaps, events):
+    rocflu, ppiclf = sum(d["n"] for d in years), sum(d["p"] for d in years)
+    data = {"years": years, "gaps": gaps,
+            **{k: events[k] for k in ("groups", "centers", "events")}}
+    return ('<h2>History</h2><figure class="legacy"><div class="legacy-head">'
+            f'<p class="legacy-total"><strong>{rocflu + ppiclf:,}</strong> changes since {years[0]["y"]}'
+            f'<span>Rocflu {rocflu:,} · ppiclF {ppiclf:,}</span></p>'
+            '<button type="button" class="legacy-reset" hidden>Reset zoom</button></div>'
+            '<svg role="img" aria-label="Changes to Rocflu and ppiclF per year, with research '
+            'centers, the group\'s institution and events"></svg>'
+            '<p class="legacy-key"><span class="k-rocflu">Rocflu</span><span class="k-ppiclf">ppiclF</span>'
+            '<span class="k-center">Research center</span>'
+            '<span class="k-inst">Dr. S. Balachandar\'s group</span><span class="k-world">Computing</span></p>'
+            '<div class="legacy-tip" hidden></div>'
+            '<figcaption>Changes per year. Rocflu until 2017 from the revision logs kept at the bottom of '
+            'the source files (one change per date, author and message), since 2020 from git: Rocflu and '
+            'the earlier RocfluMacro, RocfluMacroGPU and Rocflupicl, each commit counted once. ppiclF from '
+            'its own git history. Hover a year for its events and who worked on it; drag across years to zoom in.</figcaption></figure>'
+            + chart_data("legacy", data))
+
+
+def chart_assets():
+    return (f'<link rel="stylesheet" href="{asset(HISTORY / "charts.css")}">'
+            f'<script src="{asset(HISTORY / "charts.js")}" defer></script>')
+
+
 def sidebar(current, toc):
     items = []
     for _, page, short in PAGES:
@@ -307,6 +385,7 @@ def main():
     rendered = [render(text, md_name) for text, (md_name, _, _) in zip(texts, PAGES)]
     sections, keys = input_names(body for body, _ in rendered)
     news = []
+    years, gaps, events = history()
     for (md_name, page, short), text, (body, toc) in zip(PAGES, texts, rendered):
         body = colour(body, sections, keys)
         title = re.search(r"^# (.+)$", text, re.M).group(1).replace("`", "")
@@ -331,6 +410,7 @@ def main():
              '<li>4.8M soda-lime glass particles, with four-way coupling</li>'
              '<li>1120 ranks (CPUs) on Dane, LLNL</li>'
              '</ul></figcaption></figure>'
+             + legacy_chart(years, gaps, events) + chart_assets() +
              '<h2>News</h2>'
              f'<ul class="news">{"".join(news[:HOME_NEWS])}</ul>'
              '<p><a href="News.html">All news</a></p>'
@@ -354,12 +434,14 @@ TEMPLATE = """<!doctype html>
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0;
   --side: #f6f8fa; --code: #eff1f3; --link: #0969da;
   --head: #1f2328; --key: #1b6e78; --sec: #8a5a00;
+  --rocflu: #257de0; --ppiclf: #00b894; --center: #f47230;
 }}
 @media (prefers-color-scheme: dark) {{
   :root {{
     --bg: #08090b; --fg: #c9ced4; --muted: #858c95; --line: #2c3138;
     --side: #0e1013; --code: #16191d; --link: #4493f8;
     --head: #e3e6ea; --key: #7fb9be; --sec: #d4a35c;
+    --rocflu: #338ced; --ppiclf: #00a888; --center: #e76624;
   }}
 }}
 * {{ box-sizing: border-box; }}
@@ -414,6 +496,14 @@ code {{ font: 0.875em/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 pre {{ background: var(--code); padding: 0.9rem 1rem; border-radius: 6px;
   overflow-x: auto; }}
 pre code {{ padding: 0; background: none; }}
+.code {{ position: relative; }}
+.code .copy {{ position: absolute; top: 0.5rem; right: 0.5rem; opacity: 0;
+  font: 0.8rem/1 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  color: var(--muted); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 4px; padding: 0.3rem; line-height: 0; cursor: pointer; transition: opacity 120ms ease; }}
+.code:hover .copy, .code .copy:focus-visible {{ opacity: 1; }}
+.code .copy:hover {{ color: var(--fg); }}
+@media (hover: none) {{ .code .copy {{ opacity: 1; }} }}
 .key {{ color: var(--key); }}
 .sec {{ color: var(--sec); }}
 .cmt {{ color: var(--muted); }}
@@ -422,6 +512,8 @@ table {{ border-collapse: collapse; display: block; overflow-x: auto;
 th, td {{ border: 1px solid var(--line); padding: 0.35rem 0.7rem; vertical-align: top; }}
 th {{ background: var(--side); text-align: left; }}
 img {{ max-width: 100%; height: auto; background: #fff; border-radius: 4px; }}
+.diagram {{ margin: 1.5rem 0; }}
+.diagram svg {{ display: block; width: 100%; height: auto; }}
 blockquote {{ margin: 1rem 0; padding: 0 1rem; color: var(--muted);
   border-left: 0.25rem solid var(--line); }}
 .hero {{ display: grid; gap: 1.5rem; margin: 1.5rem 0 2rem; align-items: center; }}
@@ -487,6 +579,29 @@ blockquote {{ margin: 1rem 0; padding: 0 1rem; color: var(--muted);
 <script>
 for (const v of document.querySelectorAll(".hero video"))
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) v.play();
+</script>
+<script>
+// A copy button on every code block.
+const COPY = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>', DONE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+for (const pre of document.querySelectorAll("main pre")) {{
+  const box = document.createElement("div");
+  box.className = "code";
+  pre.replaceWith(box);
+  box.append(pre);
+  const button = document.createElement("button");
+  button.className = "copy";
+  button.type = "button";
+  button.innerHTML = COPY;
+  button.title = "Copy";
+  button.setAttribute("aria-label", "Copy");
+  button.addEventListener("click", async () => {{
+    await navigator.clipboard.writeText(pre.innerText.replace(/\\n$/, ""));
+    button.innerHTML = DONE;
+    button.title = "Copied";
+    setTimeout(() => {{ button.innerHTML = COPY; button.title = "Copy"; }}, 1500);
+  }});
+  box.append(button);
+}}
 </script>
 </body>
 </html>

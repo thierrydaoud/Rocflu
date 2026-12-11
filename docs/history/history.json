@@ -1,0 +1,328 @@
+{
+ "logs": {
+  "2001": {
+   "jblazek": 11,
+   "Andreas Haselbacher": 5
+  },
+  "2002": {
+   "Andreas Haselbacher": 301,
+   "jblazek": 53,
+   "wasistho": 30,
+   "Jim Ferry": 8,
+   "Fady Najjar": 7,
+   "Xiangmin Jiao": 2
+  },
+  "2003": {
+   "Andreas Haselbacher": 410,
+   "Fady Najjar": 100,
+   "Jim Ferry": 41,
+   "jblazek": 26,
+   "wasistho": 16,
+   "Xiangmin Jiao": 3,
+   "olawlor": 2,
+   "Michael Campbell": 2,
+   "Mark Brandyberry": 1
+  },
+  "2004": {
+   "Andreas Haselbacher": 414,
+   "Fady Najjar": 138,
+   "wasistho": 63,
+   "Jim Ferry": 30,
+   "Xiangmin Jiao": 4,
+   "Robert Fiedler": 1
+  },
+  "2005": {
+   "Andreas Haselbacher": 535,
+   "Fady Najjar": 103,
+   "wasistho": 74,
+   "Heath Dewey": 26,
+   "Manoj Parmar": 13,
+   "Michael Campbell": 9,
+   "gzheng": 2,
+   "luca1": 1,
+   "Robert Fiedler": 1
+  },
+  "2006": {
+   "Andreas Haselbacher": 228,
+   "Manoj Parmar": 55,
+   "wasistho": 50,
+   "Fady Najjar": 29,
+   "Michael Campbell": 9,
+   "Heath Dewey": 7,
+   "Robert Fiedler": 5
+  },
+  "2007": {
+   "Andreas Haselbacher": 104,
+   "Manoj Parmar": 76,
+   "Fady Najjar": 45,
+   "Michael Campbell": 3
+  },
+  "2008": {
+   "Andreas Haselbacher": 21,
+   "Manoj Parmar": 15,
+   "Michael Campbell": 3
+  },
+  "2009": {
+   "Manoj Parmar": 70,
+   "Michael Campbell": 1
+  },
+  "2010": {
+   "Manoj Parmar": 14,
+   "Andreas Haselbacher": 3
+  },
+  "2012": {
+   "Andreas Haselbacher": 2
+  },
+  "2014": {
+   "subbu": 3,
+   "tmish": 1,
+   "brollin": 1
+  },
+  "2015": {
+   "rahul": 22,
+   "neal": 9,
+   "brollin": 8,
+   "tbanerjee": 1
+  },
+  "2016": {
+   "rahul": 27,
+   "fred": 20
+  },
+  "2017": {
+   "rahul": 1
+  }
+ },
+ "repos": {
+  "2020-05-18": {
+   "Frederick Ouellet": 1
+  },
+  "2021-01-04": {
+   "Frederick Ouellet": 2
+  },
+  "2021-01-09": {
+   "Frederick Ouellet": 1
+  },
+  "2021-01-15": {
+   "Frederick Ouellet": 1
+  },
+  "2021-01-22": {
+   "Frederick Ouellet": 1
+  },
+  "2021-02-25": {
+   "Rahul Koneru": 9
+  },
+  "2021-02-26": {
+   "Rahul Koneru": 1
+  },
+  "2022-04-25": {
+   "Rahul Koneru": 1,
+   "Frederick Ouellet": 1
+  },
+  "2022-04-27": {
+   "Nicholson Koukpaizan": 2
+  },
+  "2022-04-28": {
+   "Nicholson Koukpaizan": 1
+  },
+  "2022-04-29": {
+   "Nicholson Koukpaizan": 2
+  },
+  "2022-05-02": {
+   "Nicholson Koukpaizan": 1
+  },
+  "2022-05-03": {
+   "Nicholson Koukpaizan": 2
+  },
+  "2022-05-10": {
+   "Rahul Koneru": 4
+  },
+  "2022-05-11": {
+   "Bradford Durant": 1
+  },
+  "2022-05-12": {
+   "Rahul Koneru": 1,
+   "Bradford Durant": 1
+  },
+  "2022-05-13": {
+   "Frederick Ouellet": 3
+  },
+  "2022-05-15": {
+   "Frederick Ouellet": 1
+  },
+  "2022-12-26": {
+   "Samuel Briney": 1
+  },
+  "2022-12-27": {
+   "Rahul Koneru": 2
+  },
+  "2023-07-26": {
+   "Thierry Daoud": 1
+  },
+  "2023-07-31": {
+   "Frederick Ouellet": 1
+  },
+  "2023-08-14": {
+   "Samuel Briney": 6
+  },
+  "2023-08-21": {
+   "Samuel Briney": 2
+  },
+  "2023-08-22": {
+   "Samuel Briney": 1
+  },
+  "2023-08-28": {
+   "Samuel Briney": 3
+  },
+  "2024-01-04": {
+   "Frederick Ouellet": 3
+  },
+  "2024-01-05": {
+   "Frederick Ouellet": 4
+  },
+  "2024-01-09": {
+   "Frederick Ouellet": 1
+  },
+  "2024-01-12": {
+   "Frederick Ouellet": 1
+  },
+  "2024-01-18": {
+   "Samuel Briney": 1
+  },
+  "2024-01-22": {
+   "Frederick Ouellet": 2
+  },
+  "2024-01-23": {
+   "Samuel Briney": 1
+  },
+  "2024-02-01": {
+   "Samuel Briney": 1
+  },
+  "2024-02-02": {
+   "Samuel Briney": 2
+  },
+  "2024-02-13": {
+   "Samuel Briney": 3
+  },
+  "2024-02-14": {
+   "Rahul Koneru": 1
+  },
+  "2025-05-10": {
+   "Thierry Daoud": 1
+  },
+  "2025-05-14": {
+   "Thierry Daoud": 1
+  },
+  "2025-05-15": {
+   "Thierry Daoud": 1
+  },
+  "2025-05-16": {
+   "Thierry Daoud": 1
+  },
+  "2025-07-02": {
+   "Thierry Daoud": 3
+  },
+  "2025-07-18": {
+   "Thierry Daoud": 1
+  },
+  "2025-07-20": {
+   "Thierry Daoud": 1
+  },
+  "2025-07-22": {
+   "Thierry Daoud": 1
+  },
+  "2025-07-23": {
+   "Thierry Daoud": 1
+  },
+  "2025-07-24": {
+   "Thierry Daoud": 1
+  },
+  "2025-07-30": {
+   "Thierry Daoud": 1
+  },
+  "2025-07-31": {
+   "Thierry Daoud": 1
+  },
+  "2025-08-04": {
+   "Thierry Daoud": 1
+  },
+  "2025-08-06": {
+   "Thierry Daoud": 1
+  },
+  "2025-08-08": {
+   "Thierry Daoud": 1
+  },
+  "2025-08-13": {
+   "Thierry Daoud": 1
+  },
+  "2025-08-28": {
+   "Thierry Daoud": 1
+  },
+  "2025-09-04": {
+   "Thierry Daoud": 1
+  },
+  "2025-09-19": {
+   "Thierry Daoud": 1
+  },
+  "2025-09-20": {
+   "Thierry Daoud": 2
+  },
+  "2025-09-26": {
+   "Thierry Daoud": 2
+  },
+  "2025-09-29": {
+   "Thierry Daoud": 1
+  },
+  "2025-09-30": {
+   "Thierry Daoud": 3
+  },
+  "2025-10-01": {
+   "Thierry Daoud": 2
+  },
+  "2025-10-02": {
+   "Thierry Daoud": 3
+  },
+  "2025-10-06": {
+   "Thierry Daoud": 2
+  },
+  "2025-10-07": {
+   "Thierry Daoud": 1
+  },
+  "2025-10-23": {
+   "Thierry Daoud": 1
+  },
+  "2025-11-08": {
+   "Thierry Daoud": 1
+  },
+  "2025-11-20": {
+   "Thierry Daoud": 1
+  },
+  "2025-12-05": {
+   "Thierry Daoud": 1
+  },
+  "2025-12-08": {
+   "Thierry Daoud": 1
+  },
+  "2026-01-15": {
+   "Thierry Daoud": 4
+  },
+  "2026-03-11": {
+   "Thierry Daoud": 1
+  },
+  "2026-11-07": {
+   "Samuel Briney": 3
+  }
+ },
+ "ppiclf": {
+  "2018": {
+   "David Zwick": 4
+  },
+  "2019": {
+   "David Zwick": 147,
+   "Juan D. Colmenares F": 4,
+   "Jorge Salinas": 1
+  },
+  "2020": {
+   "David Zwick": 2
+  }
+ }
+}
