@@ -2,6 +2,8 @@
 
 Recent features and fixes in Rocflu, newest first. Each entry links to its commits on GitHub.
 
+- **2026-12-11** — Documentation: home-page chart of the code's history since 2001, with research centers, events and who worked on it; drag across years to zoom ([658c99f](https://github.com/thierrydaoud/Rocflu/commit/658c99f))
+- **2026-12-11** — Documentation: diagrams of how a run proceeds and of a case's boundaries, shorter run steps, and a copy button on every code block ([658c99f](https://github.com/thierrydaoud/Rocflu/commit/658c99f))
 - **2026-12-10** — Documentation: home-page animation of a particle bed driven outwards by a 20 bar charge ([a6ab9fd](https://github.com/thierrydaoud/Rocflu/commit/a6ab9fd))
 - **2026-12-09** — Two new particle materials, polystyrene and flour: naming the material sets the particle density and collision properties ([ce6d61b](https://github.com/thierrydaoud/Rocflu/commit/ce6d61b), [3178f23](https://github.com/thierrydaoud/Rocflu/commit/3178f23))
 - **2026-12-09** — Documentation: style checks on every update, wider three-column layout ([62eb18a](https://github.com/thierrydaoud/Rocflu/commit/62eb18a), [25ee235](https://github.com/thierrydaoud/Rocflu/commit/25ee235))
