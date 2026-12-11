@@ -186,7 +186,7 @@ SUBROUTINE RFLU_TimeStepping(dTimeSystem,dIterSystem,regions)
 ! ==============================================================================
 
   CHARACTER(CHRLEN) :: RCSIdentString
-  INTEGER :: iPatch,iReg,stophandle,dtlimcount
+  INTEGER :: errorFlag,iPatch,iReg,stophandle,dtlimcount
   LOGICAL :: doPrint,doProbe,doFomWrite,doWrite,finished,ftermNew,moveGrid, &
              residFterm,stopFileExists
 
@@ -690,7 +690,12 @@ SUBROUTINE RFLU_TimeStepping(dTimeSystem,dIterSystem,regions)
 !   Check for stop file
 ! ==============================================================================
 
-    INQUIRE(FILE="STOP",EXIST=stopFileExists)
+    ! One rank checks: a file-system call on every rank, every step, is slow
+    IF ( global%myProcid == MASTERPROC ) THEN
+      INQUIRE(FILE="STOP",EXIST=stopFileExists)
+    END IF ! global%myProcid
+    CALL MPI_Bcast(stopFileExists,1,MPI_LOGICAL,MASTERPROC, &
+                   global%mpiComm,errorFlag)
     IF ( stopFileExists .EQV. .TRUE. ) THEN 
       IF ( global%myProcid  == MASTERPROC .AND. &
            global%verbLevel /= VERBOSE_NONE ) THEN
