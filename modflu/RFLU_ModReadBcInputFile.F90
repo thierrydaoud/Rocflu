@@ -443,7 +443,7 @@ MODULE RFLU_ModReadBcInputFile
 !   Local variables
 ! ==============================================================================
 
-    INTEGER, PARAMETER :: NVALS_MAX = 15
+    INTEGER, PARAMETER :: NVALS_MAX = 16
 
     LOGICAL :: iFileExists
     LOGICAL, DIMENSION(NVALS_MAX) :: defined
@@ -486,6 +486,7 @@ MODULE RFLU_ModReadBcInputFile
     keys(13) = 'REFLECT'
     keys(14) = 'THRUSTFLAG'
     keys(15) = 'ORDER'
+    keys(16) = 'NORMAL'
 
     CALL ReadPatchSection(global,IF_INPUT,nVals,keys,vals,iPatchBeg,iPatchEnd, &
                           distrib,iFileName,bcName,defined)
@@ -531,7 +532,7 @@ MODULE RFLU_ModReadBcInputFile
 !       Set switches
 ! ------------------------------------------------------------------------------
 
-        pPatch%mixt%nSwitches = 2
+        pPatch%mixt%nSwitches = 3
 
         ALLOCATE(pPatch%mixt%switches(pPatch%mixt%nSwitches), &
                  STAT=errorFlag)
@@ -565,6 +566,26 @@ MODULE RFLU_ModReadBcInputFile
         ELSE
           pPatch%mixt%switches(BCSWI_INFLOW_FIXED) = BCOPT_FIXED_NO
         END IF ! defined
+
+        IF ( defined(16) .EQV. .TRUE. ) THEN
+          IF ( (NINT(vals(16)) >= BCOPT_NORMAL_NO ) .AND. &
+               (NINT(vals(16)) <= BCOPT_NORMAL_YES) ) THEN
+            pPatch%mixt%switches(BCSWI_INFLOW_NORMAL) = NINT(vals(16))
+          ELSE
+            CALL ErrorStop(global,ERR_VAL_BCSWITCH,__LINE__,'(normal).')
+          END IF ! NINT
+        ELSE
+          pPatch%mixt%switches(BCSWI_INFLOW_NORMAL) = BCOPT_NORMAL_NO
+        END IF ! defined
+
+! ------------------------------------------------------------------------------
+!       Flow angles are not used along the face normal
+! ------------------------------------------------------------------------------
+
+        IF ( pPatch%mixt%switches(BCSWI_INFLOW_NORMAL) == BCOPT_NORMAL_YES ) THEN
+          defined(5:6) = .TRUE.
+          vals(5:6)    = 0.0_RFREAL
+        END IF ! pPatch
 
 ! ------------------------------------------------------------------------------
 !       initialize Boundary Condition kind

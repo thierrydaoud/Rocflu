@@ -1,0 +1,13 @@
+{
+ "created": "2026-12-08T21:08:00",
+ "host": "dane1",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-normal/build/bin",
+ "git": {
+  "commit": "5ec1431964dbd0d48e34422447fd199b9939c845",
+  "branch": "ps-material",
+  "modified_sources": [
+   "rocpicl/PICL_ReadPiclSection.F90"
+  ]
+ },
+ "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
+}

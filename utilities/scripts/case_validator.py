@@ -28,10 +28,15 @@ PICL_KEYS = [
     "QSFORCE", "AMFORCE", "PGFORCE", "COLLISIONS", "HEATTRANSFER", "FEEDBACK",
     "VELOCITYMODEL", "USED", "QSFLUCT", "TEMP", "DU HEATTRANSFER",
     "NEIGHBORWIDTH", "KSP", "EREST", "QSFLUCTFILT", "QSFLUCTFILTADAPT",
-    "VISCOUSUNSTEADY", "PERIODICX", "PERIODICY", "PERIODICZ", "SUBBIN",
-    "PSEUDOTURB", "VUSTEPS", "PARTICLE_WRT", "GAS_WRT", "GRADGAS_WRT", "MODEL_WRT",
-    "DENSITY", "SPECIFICHEAT",
+    "VISCOUSUNSTEADY", "SUBBIN",
+    "VUSTEPS", "PARTICLE_WRT", "GAS_WRT", "GRADGAS_WRT", "MODEL_WRT",
+    "DENSITY", "SPECIFICHEAT", "PSEUDOTURB", "MATERIAL",
 ]
+
+# MATERIAL values (PICL_ReadPiclSection) and the # PICL keys each one sets
+MATERIALS = {"glass": {"DENSITY": 2500.0, "EREST": 0.97},
+             "polystyrene": {"DENSITY": 1050.0, "EREST": 0.95},
+             "flour": {"DENSITY": 1530.0, "EREST": 0.70}}
 
 # Values used when a key is not in the file (RFLU_InitGlobal). KSP and EREST
 # have none: they must be given when collisions are on.
@@ -40,8 +45,8 @@ PICL_DEFAULTS = {
     "HEATTRANSFER": 0, "FEEDBACK": 0, "VELOCITYMODEL": 1, "USED": 0,
     "QSFLUCT": 0, "TEMP": 0.0, "DU HEATTRANSFER": 0, "NEIGHBORWIDTH": 0.0,
     "QSFLUCTFILT": 0, "QSFLUCTFILTADAPT": 0, "VISCOUSUNSTEADY": 0,
-    "PERIODICX": 0, "PERIODICY": 0, "PERIODICZ": 0, "SUBBIN": 0,
-    "PSEUDOTURB": 0, "VUSTEPS": 50, "PARTICLE_WRT": 0, "GAS_WRT": 0,
+    "SUBBIN": 0, "PSEUDOTURB": 0,
+    "VUSTEPS": 50, "PARTICLE_WRT": 0, "GAS_WRT": 0,
     "GRADGAS_WRT": 0, "MODEL_WRT": 0, "DENSITY": 0.0, "SPECIFICHEAT": 0.0,
 }
 
@@ -61,7 +66,6 @@ PICL_FLAGS = {
     "FEEDBACK": (0, 1),
     "PSEUDOTURB": (0, 2),           # none, Rsg (and u.Rsg), Rsg + Qsg
     "SUBBIN": (0, 1),
-    "PERIODICX": (0, 1), "PERIODICY": (0, 1), "PERIODICZ": (0, 1),
     "PARTICLE_WRT": (0, 1), "GAS_WRT": (0, 1), "GRADGAS_WRT": (0, 1),
     "MODEL_WRT": (0, 1),
 }
@@ -78,6 +82,8 @@ DEPENDENT_FLAGS = {
     "QSFLUCTFILT": (0, 1), "QSFLUCTFILTADAPT": (0, 1),
 }
 
+FROM_BC = "periodicity follows the periodic patches in <case>.bc; remove the line"
+
 # Keys that were removed, with what to do instead
 REMOVED_KEYS = {
     "STATIONARY": "replaced by VELOCITYMODEL (STATIONARY 1 is VELOCITYMODEL 0, "
@@ -86,11 +92,14 @@ REMOVED_KEYS = {
                    "(2 x the largest cell length around the particles); remove the line",
     "REACTIVE": "the particle burn-rate model was removed; remove the line",
     "PICLDEBUG": "removed; remove the line",
-    "ANGULARPERIODIC": "angular periodicity is not available; remove the line",
-    "ANGLE": "angular periodicity is not available; remove the line",
-    "XANGLE": "angular periodicity is not available; remove the line",
-    "RIN": "angular periodicity is not available; remove the line",
-    "ROUT": "angular periodicity is not available; remove the line",
+    "ANGULARPERIODIC": FROM_BC,
+    "ANGLE": FROM_BC,
+    "XANGLE": FROM_BC,
+    "RIN": FROM_BC,
+    "ROUT": FROM_BC,
+    "PERIODICX": FROM_BC,
+    "PERIODICY": FROM_BC,
+    "PERIODICZ": FROM_BC,
     "OUTPARTICLE": "renamed to PARTICLE_WRT",
     "OUTGAS": "renamed to GAS_WRT",
     "OUTGRADGAS": "renamed to GRADGAS_WRT",
@@ -109,7 +118,7 @@ BC_SECTIONS = {
                     PRESS=None, TEMP=None),
     "BC_INFLOW_TOTANG": dict(_BC_FLOW, TYPE=(0, 1, 2), FIXED=(0, 1), PTOT=None,
                              TTOT=None, BETAH=None, BETAV=None, MACH=None,
-                             REFLECT=(0, 1)),
+                             REFLECT=(0, 1), NORMAL=(0, 1)),
     "BC_INFLOW_VELTEMP": dict(_BC_FLOW, TYPE=(0, 1, 2), VELX=None, VELY=None,
                               VELZ=None, TEMP=None, PRESS=None, REFLECT=(0, 1)),
     "BC_INJECT": dict(_BC_WALL, MFRATE=None, TEMP=None),
@@ -123,6 +132,9 @@ BC_SECTIONS = {
 
 # Sections Rocflu still reads under an old name
 BC_LEGACY_SECTIONS = {"BC_INFLOW": "BC_INFLOW_TOTANG", "BC_NOSLIP": "BC_NOSLIP_HFLUX"}
+# Time-dependent values, read from the .bc by RFLU_ReadTbcInputFile: keys, "#", the
+# (FRAC, TIME) list, "#"
+TBC_SECTIONS = {"TBC_PIECEWISE"}
 
 # Keys Rocflu reads but that do nothing in this code (or turn on code that is gone)
 BC_DEAD_KEYS = {
@@ -151,6 +163,9 @@ def bc_required(section, values):
     # Supersonic and mixed inflow need one value more; subsonic outflow a pressure
     if section == "BC_INFLOW_TOTANG" and flow_type not in (None, 1):
         data = data + ["MACH"]
+    # Inflow along the face normal takes no angles
+    if section == "BC_INFLOW_TOTANG" and values.get("NORMAL") == 1:
+        data = [k for k in data if k not in ("BETAH", "BETAV")]
     if section == "BC_INFLOW_VELTEMP" and flow_type not in (None, 1):
         data = data + ["PRESS"]
     if section == "BC_OUTFLOW" and flow_type not in (None, 0):
@@ -226,6 +241,41 @@ def simple_value(body, key):
     return None, None
 
 
+def coordinate_width(line, nvert):
+    """Field width of the first coordinate line of a CENTAUR ASCII grid (5
+    values per line): 16 (E16.9) or 24 (full precision, E24.16), else None.
+    The same rule as rflupart (RFLU_ReadGridCENTAURASCII)."""
+    length = len(line.rstrip())
+    per_line = min(5, nvert)
+    if length in (16 * per_line, 24 * per_line):
+        return length // per_line
+    return None
+
+
+def read_coordinates(f, nvert):
+    """[x, y, z] lists of a CENTAUR ASCII grid, f just after the vertex
+    count, read in fixed fields as rflupart does; None for an unknown field
+    width or a short file."""
+    line = f.readline()
+    width = coordinate_width(line, nvert)
+    if width is None:
+        return None
+    xyz = []
+    for axis in range(3):
+        values = []
+        while len(values) < nvert:
+            if line is None:
+                line = f.readline()
+            if not line:
+                return None
+            line = line.rstrip("\n")
+            values += [float(line[i:i + width]) for i in range(0, len(line), width)
+                       if line[i:i + width].strip()]
+            line = None
+        xyz.append(values)
+    return xyz
+
+
 class Validator:
     def __init__(self, inp):
         self.inp = inp
@@ -276,6 +326,10 @@ class Validator:
                 self.prohibit(True, "%s is given twice; Rocflu uses the first one "
                               "(line %d)" % (meant, given[meant][0]), number)
                 continue
+            if meant == "MATERIAL":
+                words = text[len(meant):].split("!")[0].split()
+                given[meant] = (number, " ".join(words))
+                continue
             value = read_number(text[len(meant):])
             self.prohibit(value is None, "%s has no number after it" % meant, number)
             given[meant] = (number, value)
@@ -290,6 +344,15 @@ class Validator:
         value = {k: (given[k][1] if k in given and given[k][1] is not None else d)
                  for k, d in PICL_DEFAULTS.items()}
         line = {k: given[k][0] for k in given}
+        if "MATERIAL" in given:
+            name = given["MATERIAL"][1]
+            self.prohibit(name not in MATERIALS, "MATERIAL %s: known materials: %s"
+                          % (name, ", ".join(MATERIALS)), line["MATERIAL"])
+            for key, set_value in MATERIALS.get(name, {}).items():
+                self.prohibit(key in given, "%s: MATERIAL sets it; remove it" % key,
+                              line.get(key))
+                given.setdefault(key, (line["MATERIAL"], set_value))
+                value[key] = set_value
 
         def flag_ok(key, lo, hi):
             v = value[key]
@@ -389,9 +452,6 @@ class Validator:
                       "with particles", number)
         number, dimens = simple_value(sections.get("NUMERICS", []), "DIMENS")
         self.prohibit(dimens == 1, "particles need DIMENS 2 or 3", number)
-        self.prohibit(dimens == 2 and picl["PERIODICZ"] == 1,
-                      "PERIODICZ 1: z is inactive with DIMENS 2, its patches are "
-                      "# BC_VIRTUAL; set PERIODICZ 0", number)
 
         def present(name):
             return os.path.exists(os.path.join(self.case_dir, name))
@@ -433,6 +493,30 @@ class Validator:
                       "PRNTENDTIME was removed: the end of every run is now always "
                       "written (it is the dump a later run restarts from); remove the "
                       "line", number)
+        number, _ = simple_value(body, "STARTTIME")
+        self.prohibit(number is not None,
+                      "STARTTIME was removed: the start time is read from the dump "
+                      "START_STEP selects; remove the line", number)
+        for key in ("WALLTIME", "SAFEWRTIME"):
+            number, _ = simple_value(body, key)
+            self.prohibit(number is not None,
+                          "%s was removed: the run stops with a dump before the Slurm "
+                          "job ends, set from the job's end time; remove the line" % key,
+                          number)
+        number, _ = simple_value(body, "RUNTIME")
+        self.prohibit(number is not None,
+                      "RUNTIME was removed: a run goes to MAXTIME and stops with a dump "
+                      "before the Slurm job ends; remove the line", number)
+        number, _ = simple_value(body, "FOMWRITIME")
+        self.prohibit(number is not None,
+                      "FOMWRITIME is not used while # FORCES and # MVFRAME are disabled; "
+                      "remove the line", number)
+        _, flow = simple_value(body, "FLOWTYPE")
+        if flow is not None and round(flow) == 1:
+            for key, what in (("MAXTIME", "the end time"), ("WRITIME", "the dump interval")):
+                number, value = simple_value(body, key)
+                self.prohibit(number is None,
+                              "%s (%s, s) must be given in # TIMESTEP" % (key, what))
         number, start = simple_value(body, "START_STEP")
         if number is not None:
             self.prohibit(start is None or start != int(start) or start < -1,
@@ -448,10 +532,21 @@ class Validator:
         self.prohibit(used is not None and round(used) != 0,
                       "# SPECIES USED 1: species transport is disabled for now "
                       "(not tested for a while)", number)
+        for section, what in (("FORCES", "gas forces and moments on the patches"),
+                              ("MVFRAME", "moving reference frame")):
+            number, flag = simple_value(sections.get(section, []), "FLAG")
+            self.prohibit(flag is not None and round(flag) != 0,
+                          "# %s FLAG 1 (%s) is disabled for now (not tested for a "
+                          "while)" % (section, what), number)
         number, model = simple_value(sections.get("MIXTURE", []), "GASMODEL")
         self.prohibit(model is not None and 3 <= round(model) <= 7,
                       "GASMODEL %d (mixture or JWL) needs species transport, which is "
                       "disabled for now" % round(model or 0), number)
+        number, reconst = simple_value(sections.get("NUMERICS", []), "RECONST")
+        self.prohibit(reconst is not None and round(reconst) == 11,
+                      "RECONST 11 (Venkatakrishnan limiter) is disabled for now: it "
+                      "gives NaNs and its fix is not worked out yet; use RECONST 10 "
+                      "(Barth-Jespersen)", number)
 
     def check_material(self, lines):
         """# MATERIAL is read only for species transport, which is disabled:
@@ -522,7 +617,8 @@ class Validator:
         """(min, max) of the grid's vertices in x, y, z, or None when the grid
         is not a CENTAUR ASCII file (GRIDSRC 0, <case>.hyb.asc) in the case
         directory. The file holds a title, the number of vertices, then all
-        x, all y and all z, five 16-character values per line."""
+        x, all y and all z, five values per line in fields of 16 or 24
+        characters (read_coordinates)."""
         number, source = simple_value(sections.get("FORMATS", []), "GRIDSRC")
         grid = os.path.splitext(self.inp)[0] + ".hyb.asc"
         if (source or 0) != 0 or not os.path.exists(grid):
@@ -530,15 +626,29 @@ class Validator:
         with open(grid) as f:
             f.readline()
             nvert = int(f.readline())
-            box = []
-            for axis in range(3):
-                values = []
-                while len(values) < nvert:
-                    line = f.readline().rstrip("\n")
-                    values += [float(line[i:i + 16]) for i in range(0, len(line), 16)
-                               if line[i:i + 16].strip()]
-                box.append((min(values), max(values)))
-        return box
+            xyz = read_coordinates(f, nvert)
+        if xyz is None:
+            return None
+        return [(min(values), max(values)) for values in xyz]
+
+    def check_grid_format(self, sections):
+        """Coordinates of a CENTAUR ASCII grid in fields of 16 or 24
+        characters, the two widths rflupart reads."""
+        number, source = simple_value(sections.get("FORMATS", []), "GRIDSRC")
+        grid = os.path.splitext(self.inp)[0] + ".hyb.asc"
+        if (source or 0) != 0 or not os.path.exists(grid):
+            return
+        try:
+            with open(grid) as f:
+                f.readline()
+                nvert = int(f.readline())
+                first = f.readline()
+        except (OSError, ValueError):
+            return
+        self.prohibit(coordinate_width(first, nvert) is None,
+                      "coordinates must be 5 values per line, 16 or 24 characters "
+                      "each; the first line has %d characters" % len(first.rstrip()),
+                      name=os.path.basename(grid))
 
     def check_points(self, sections):
         particles = self.read_points()
@@ -648,13 +758,10 @@ class Validator:
             with open(grid) as f:
                 f.readline()
                 nvert = int(f.readline())
-                z = []
-                for axis in range(3):
-                    z = []
-                    for _ in range(rows(nvert, 5)):
-                        line = f.readline().rstrip("\n")
-                        z += [float(line[i:i + 16]) for i in range(0, len(line), 16)
-                              if line[i:i + 16].strip()]
+                xyz = read_coordinates(f, nvert)
+                if xyz is None:
+                    return None
+                z = xyz[2]
                 ints(f, nvert)
                 for nodes in (4, 8, 6, 5):
                     ncells = int(f.readline())
@@ -805,6 +912,12 @@ class Validator:
                               "'%s' is outside any section; Rocflu ignores it" % stripped,
                               number, name)
                 continue
+            if section in TBC_SECTIONS:
+                for _ in range(2):
+                    while i < len(lines) and not lines[i].startswith("#"):
+                        i += 1
+                    i += 1
+                continue
             if section in BC_LEGACY_SECTIONS:
                 self.prohibit(True, "# %s is an old name: use # %s" % (
                     section, BC_LEGACY_SECTIONS[section]), number, name)
@@ -942,6 +1055,7 @@ class Validator:
         self.check_timestep(sections)
         self.check_post(sections)
         self.check_bc(sections)
+        self.check_grid_format(sections)
         picl = self.check_picl(sections)
         if picl is not None and picl["USED"] == 1:
             self.check_with_particles(sections, picl)

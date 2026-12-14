@@ -27,15 +27,14 @@ import sys
 IGNORED = {
     "POST", "PROBE",
     ("NUMERICS", "CFL"),
-    ("TIMESTEP", "MAXTIME"), ("TIMESTEP", "RUNTIME"), ("TIMESTEP", "WRITIME"),
-    ("TIMESTEP", "PRNTIME"), ("TIMESTEP", "FOMWRITIME"), ("TIMESTEP", "TIMESTEP"),
-    ("TIMESTEP", "DTMINLIMIT"), ("TIMESTEP", "WALLTIME"), ("TIMESTEP", "SAFEWRTIME"),
-    ("TIMESTEP", "START_STEP"),
+    ("TIMESTEP", "MAXTIME"), ("TIMESTEP", "WRITIME"), ("TIMESTEP", "PRNTIME"),
+    ("TIMESTEP", "TIMESTEP"),
+    ("TIMESTEP", "DTMINLIMIT"), ("TIMESTEP", "START_STEP"),
 }
 
 # ... and those only the initial fields depend on (rflupart does not read them)
 PARTITION_IGNORED = IGNORED | {
-    "INITFLOW", "PICL", "REFERENCE", "MIXTURE", ("TIMESTEP", "STARTTIME"),
+    "INITFLOW", "PICL", "REFERENCE", "MIXTURE",
 }
 
 

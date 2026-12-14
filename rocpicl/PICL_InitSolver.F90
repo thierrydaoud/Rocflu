@@ -89,6 +89,8 @@ SUBROUTINE PICL_InitSolver( pRegion)
   USE ModRandom, ONLY: Rand1Uniform,Rand1Normal
   USE RFLU_ModInCellTest
   USE RFLU_ModRestartData, ONLY: RFLU_ParticleDumpName
+  USE RFLU_ModJobEnd, ONLY: RFLU_JobEndReadTime
+  USE PICL_ModInterfaces, ONLY: PICL_SetPeriodicity
 
   IMPLICIT NONE
 #ifdef PICL
@@ -123,10 +125,15 @@ INTEGER :: errorFlag,icg
                    yMaxCell,zMinCell,zMaxCell,x,vFrac,volpclsum,xLoc,yLoc,zLoc,yL, &
                    zpf_factor,xpf_factor,dp,neighborWidth,xp_min,xp_max, &
                    yp_min, yp_max, zp_min, zp_max, MinFluidCells, maxVF
+   ! particle box from the restart dump (x,y,z min,max)
+   REAL(RFREAL) :: pbox(6),readStart
    ! this rank's share of points.dat, handed to ppiclF
    REAL(RFREAL), ALLOCATABLE :: y(:,:), rprop(:,:)
    INTEGER(8) :: npartRead
    REAL(RFREAL), DIMENSION(:,:), ALLOCATABLE :: rocGrid 
+   ! Boundary faces of each cell handed to ppiclF, and rows of rocGrid
+   INTEGER, DIMENSION(:), ALLOCATABLE :: nBFaceCell
+   INTEGER :: nBFaceMax, nGridRows
    REAL(RFREAL), DIMENSION(:,:), ALLOCATABLE :: xGrid, yGrid, zGrid
    REAL(RFREAL),ALLOCATABLE,DIMENSION(:) :: xData,yData,zData,rData,dumData    
    REAL(RFREAL), DIMENSION(:), ALLOCATABLE :: volp,SPL 
@@ -154,8 +161,13 @@ INTEGER :: errorFlag,icg
         sbNearest_flag, flow_model, pseudoTurb_flag, &
         HTUnsteady_flag, out_particle_flag, out_gas_flag, &
         out_gradgas_flag, out_model_flag
-   REAL(RFREAL) :: rmu_ref, tref, suth, ksp, erest
+   INTEGER :: nRhoBad
+   REAL(RFREAL) :: rhoBad
+   CHARACTER(160) :: rhoMsg
+   REAL(RFREAL) :: rmu_ref, tref, suth, ksp, erest, youngs, poisson, &
+        mu_slide, theta_roll
    COMMON /RFLU_ppiclF/ rmu_ref, tref, suth, ksp, erest, &
+        youngs, poisson, mu_slide, theta_roll, &
         velocity_model, qs_flag, am_flag, pg_flag, &
         collisional_flag, heattransfer_flag, feedback_flag, &
         qs_fluct_flag, rmu_flag, &
@@ -173,6 +185,9 @@ INTEGER :: errorFlag,icg
    ! Fluid domain extent (min, max in x, y, z) and periodic directions
    REAL(RFREAL) :: domainRange(2,3)
    LOGICAL :: periodic(3)
+   ! Rotational periodic planes: outward normal, rotation onto the other plane
+   REAL(RFREAL) :: planeNormal(3,2), planeRotation(3,3,2), planeRadial(3,2), &
+                   axisVector(3)
    ! Detailed set-up messages: master rank, from -v 2 on
    LOGICAL :: showDetail
 
@@ -241,13 +256,14 @@ flow_model = int(pRegion%mixtInput%flowModel)
 
 ksp = global%piclKsp
 erest = global%piclERest
+youngs = global%piclYoungs
+poisson = global%piclPoisson
+mu_slide = global%piclMuSlide
+theta_roll = global%piclThetaRoll
 
 qs_fluct_filter_flag = global%piclQsFluctFilterFlag
 qs_fluct_filter_adapt_flag = global%piclQsFluctFilterAdaptFlag
 
-periodic(1) = global%piclPeriodicXFlag == 1
-periodic(2) = global%piclPeriodicYFlag == 1
-periodic(3) = global%piclPeriodicZFlag == 1
 ! Min/max grid coordinates across MPI ranks (l = XCOORD, YCOORD, ZCOORD)
 DO l = 1,3
   gridmin = MINVAL(pGrid%xyz(l,1:pGrid%nVert))
@@ -257,6 +273,13 @@ DO l = 1,3
   CALL MPI_AllReduce(gridmax,domainRange(2,l),1,MPI_RFREAL,MPI_MAX, &
           global%mpiComm,errorFlag)
 END DO
+
+! Particle periodicity follows the periodic patches of the fluid
+CALL PICL_SetPeriodicity(pRegion,domainRange,planeNormal,planeRotation, &
+                         planeRadial,axisVector)
+periodic(1) = global%piclPeriodicXFlag == 1
+periodic(2) = global%piclPeriodicYFlag == 1
+periodic(3) = global%piclPeriodicZFlag == 1
 
 
  ! Initialization for viscous unsteady term: ppiclF allocates this many
@@ -394,22 +417,22 @@ IF(global%restartFromScratch) THEN
    END DO
    npart_local = i - 1
 
-   CALL MPI_ALLREDUCE(xp_min,xp_min,1,MPI_RFREAL,MPI_MIN, &
+   CALL MPI_ALLREDUCE(MPI_IN_PLACE,xp_min,1,MPI_RFREAL,MPI_MIN, &
         global%mpiComm,global%mpierr)
 
-   CALL MPI_ALLREDUCE(xp_max,xp_max,1,MPI_RFREAL,MPI_MAX, &
+   CALL MPI_ALLREDUCE(MPI_IN_PLACE,xp_max,1,MPI_RFREAL,MPI_MAX, &
         global%mpiComm,global%mpierr)
 
-   CALL MPI_ALLREDUCE(yp_min,yp_min,1,MPI_RFREAL,MPI_MIN, &
+   CALL MPI_ALLREDUCE(MPI_IN_PLACE,yp_min,1,MPI_RFREAL,MPI_MIN, &
         global%mpiComm,global%mpierr)
 
-   CALL MPI_ALLREDUCE(yp_max,yp_max,1,MPI_RFREAL,MPI_MAX, &
+   CALL MPI_ALLREDUCE(MPI_IN_PLACE,yp_max,1,MPI_RFREAL,MPI_MAX, &
         global%mpiComm,global%mpierr)
 
-   CALL MPI_ALLREDUCE(zp_min,zp_min,1,MPI_RFREAL,MPI_MIN, &
+   CALL MPI_ALLREDUCE(MPI_IN_PLACE,zp_min,1,MPI_RFREAL,MPI_MIN, &
         global%mpiComm,global%mpierr)
 
-   CALL MPI_ALLREDUCE(zp_max,zp_max,1,MPI_RFREAL,MPI_MAX, &
+   CALL MPI_ALLREDUCE(MPI_IN_PLACE,zp_max,1,MPI_RFREAL,MPI_MAX, &
         global%mpiComm,global%mpierr)
 
    IF( showDetail ) THEN
@@ -422,22 +445,6 @@ IF(global%restartFromScratch) THEN
    END IF
 
 
-   IF(xp_min < domainRange(1,1) .OR. xp_max > domainRange(2,1) .OR. &
-      yp_min < domainRange(1,2) .OR. yp_max > domainRange(2,2) .OR. &
-      zp_min < domainRange(1,3) .OR. zp_max > domainRange(2,3)) THEN
-     IF(global%myProcid == MASTERPROC) THEN
-       WRITE(*,*) 'WARNING - Particles initalized outside of fluid domain'
-       WRITE(*,*) 'Particle domain boundaries at t=0'
-       WRITE(*,*) 'x - min, max, dx', xp_min, xp_max, xp_max - xp_min
-       WRITE(*,*) 'y - min, max, dx', yp_min, yp_max, yp_max - yp_min
-       WRITE(*,*) 'z - min, max, dx', zp_min, zp_max, zp_max - zp_min
-       WRITE(*,*) 'x fluid min/max', domainRange(:,1)
-       WRITE(*,*) 'y fluid min/max', domainRange(:,2)
-       WRITE(*,*) 'z fluid min/max', domainRange(:,3)
-     END IF
-     CALL MPI_Barrier(global%mpiComm,errorFlag)
-     !CALL ErrorStop(global,0,459,"rocpicl Init: Particles outside fluid domain")
-   END IF
 
    ! Close points.dat file
    CLOSE(iFile, IOSTAT=errorFlag)
@@ -468,8 +475,30 @@ ELSE
    rprop = 0.0_RFREAL
 
    iFileName = RFLU_ParticleDumpName(global,global%currentStep)
-   CALL ppiclf_io_ReadRestart(TRIM(iFileName),ii,npartRead,dp_min,dp_max)
+   readStart = MPI_Wtime()
+   CALL ppiclf_io_ReadRestart(TRIM(iFileName),ii,npartRead,dp_min,dp_max, &
+                              pbox)
+   CALL RFLU_JobEndReadTime(global,MPI_Wtime() - readStart)
+   xp_min = pbox(1)
+   xp_max = pbox(2)
+   yp_min = pbox(3)
+   yp_max = pbox(4)
+   zp_min = pbox(5)
+   zp_max = pbox(6)
    npart = INT(npartRead)
+
+!  The particles keep the density of the dump: stop if it is not the input's
+   CALL ppiclf_user_RestartDensity(global%piclDensity,nRhoBad,rhoBad)
+   CALL MPI_Allreduce(MPI_IN_PLACE,nRhoBad,1,MPI_INTEGER,MPI_SUM, &
+                      global%mpiComm,errorFlag)
+   CALL MPI_Allreduce(MPI_IN_PLACE,rhoBad,1,MPI_RFREAL,MPI_MAX, &
+                      global%mpiComm,errorFlag)
+   IF ( nRhoBad > 0 ) THEN
+     WRITE(rhoMsg,'(A,I0,A,ES12.5,A,ES12.5,A)') 'restart: ',nRhoBad, &
+       ' particles in the dump have density up to ',rhoBad, &
+       ' kg/m3, not the input DENSITY/MATERIAL ',global%piclDensity,' kg/m3'
+     CALL ErrorStop(global,ERR_ILLEGAL_VALUE,__LINE__,TRIM(rhoMsg))
+   END IF ! nRhoBad
 END IF ! global%restartFromScratch
 
 !CALL MPI_Barrier(global%mpiComm,errorFlag)
@@ -496,7 +525,28 @@ IF ( global%error /= ERR_NONE ) THEN
   CALL ErrorStop(global,ERR_ALLOCATE,__LINE__,'PPICLF:zGrid')
 END IF ! global%error
 
-ALLOCATE(rocGrid(7,nCells),STAT=errorFlag)
+! Boundary faces per cell that particles must not cross: all patches but
+! periodic and virtual ones
+ALLOCATE(nBFaceCell(MAX(nCells,1)),STAT=errorFlag)
+IF ( errorFlag /= 0 ) THEN
+  CALL ErrorStop(global,ERR_ALLOCATE,__LINE__,'PPICLF:nBFaceCell')
+END IF
+nBFaceCell = 0
+DO iPatch = 1,pGrid%nPatches
+  pPatch => pRegion%patches(iPatch)
+  IF ( pPatch%bcType == BC_PERIODIC .OR. pPatch%bcType == BC_VIRTUAL ) CYCLE
+  DO ifc = 1,pPatch%nBFaces
+    nBFaceCell(pPatch%bf2c(ifc)) = nBFaceCell(pPatch%bf2c(ifc)) + 1
+  END DO
+END DO
+nBFaceMax = MAXVAL(nBFaceCell)
+CALL MPI_Allreduce(MPI_IN_PLACE,nBFaceMax,1,MPI_INTEGER,MPI_MAX, &
+                   global%mpiComm,errorFlag)
+! Rows per cell: centroid, lengths, volume, face count, then per boundary
+! face its outward normal, centroid and patch (ppiclf_bflen = 7)
+nGridRows = 8 + 7*nBFaceMax
+
+ALLOCATE(rocGrid(nGridRows,nCells),STAT=errorFlag)
 IF ( global%error /= ERR_NONE ) THEN
   CALL ErrorStop(global,ERR_ALLOCATE,__LINE__,'PPICLF:rocGrid')
 END IF ! global%error
@@ -595,6 +645,27 @@ DO i = 1,nCells
   rocGrid(7,i) = pRegion%grid%vol(i)    !Cell volume
 END DO !i
 
+! Boundary faces (counted above): outward normal, centroid, patch number,
+! negative for a particle wall
+nBFaceCell = 0
+DO iPatch = 1,pGrid%nPatches
+  pPatch => pRegion%patches(iPatch)
+  IF ( pPatch%bcType == BC_PERIODIC .OR. pPatch%bcType == BC_VIRTUAL ) CYCLE
+  DO ifc = 1,pPatch%nBFaces
+    i = pPatch%bf2c(ifc)
+    nBFaceCell(i) = nBFaceCell(i) + 1
+    k = 8 + 7*(nBFaceCell(i)-1)
+    rocGrid(k+1:k+3,i) = pPatch%fn(XCOORD:ZCOORD,ifc)
+    rocGrid(k+4:k+6,i) = pPatch%fc(XCOORD:ZCOORD,ifc)
+    rocGrid(k+7,i) = REAL(pPatch%iPatchGlobal,RFREAL)
+    IF ( pPatch%partWallFlag ) rocGrid(k+7,i) = -rocGrid(k+7,i)
+  END DO
+END DO
+DO i = 1,nCells
+  rocGrid(8,i) = REAL(nBFaceCell(i),RFREAL)
+END DO
+DEALLOCATE(nBFaceCell)
+
 !     CALL MPI_Barrier(global%mpiComm,errorFlag)
 
 MinFluidCells = 2.0D0 !Number of fluid cells for Minimum Bin Size and ppiclf_filter(1:3)
@@ -605,8 +676,13 @@ DO l = 1,3
       global%mpiComm,global%mpierr )
 END DO
 
-! At least 4 diameters of the largest particle; NEIGHBORWIDTH can widen it
-neighborWidth = MAX(4.0_RFREAL*dp_max, global%piclNeighborWidth)
+! 4 diameters of the largest particle for Briney added mass and QS
+! fluctuations, else 1.1 (contacts); NEIGHBORWIDTH can widen it
+IF ( global%piclAmFlag == 2 .OR. global%piclQsFluctFlag >= 1 ) THEN
+  neighborWidth = MAX(4.0_RFREAL*dp_max, global%piclNeighborWidth)
+ELSE
+  neighborWidth = MAX(1.1_RFREAL*dp_max, global%piclNeighborWidth)
+END IF
 
 !CALL MPI_Barrier(global%mpiComm,errorFlag)
 
@@ -641,7 +717,11 @@ END IF
 
 ! Creates OverlapGrid (fluid cells, domain extent, periodicity) and Calls
 ! Init Solve
-CALL ppiclf_comm_InitOverlapGrid(nCells,rocGrid,domainRange,periodic)
+CALL ppiclf_comm_InitOverlapGrid(nCells,nGridRows,rocGrid,domainRange,periodic)
+IF ( global%piclRotPeriodicAxis > 0 ) THEN
+  CALL ppiclf_comm_InitRotPeriodic(planeNormal,planeRotation,planeRadial, &
+                                   axisVector)
+END IF
 !CALL MPI_Barrier(global%mpiComm,errorFlag)
 CALL ppiclf_solve_InitSolve
 
@@ -652,6 +732,7 @@ global%piclDpMax             = dp_max
 global%piclFilterWidth       = filter
 global%piclNeighborWidthUsed = neighborWidth
 CALL ppiclf_solve_GetNBins(global%piclNBins)
+CALL ppiclf_solve_GetNActiveBins(global%piclNActiveBins)
 
 ! Particle walls used to be read from filein.vtk. They now come only from
 ! the fluid wall patches, so stop rather than silently run without walls.
@@ -722,6 +803,8 @@ DO k = 1,nTriTot
   CALL ppiclf_solve_AddWall(triAll(1:3,k),triAll(4:6,k),triAll(7:9,k), &
                             triAll(10:12,k))
 END DO
+! Walls push back particles sunk up to 4 diameters (or NEIGHBORWIDTH)
+CALL ppiclf_solve_SetWallReach(MAX(4.0_RFREAL*dp_max,global%piclNeighborWidth))
 
 ! Report which global patches are particle walls
 ALLOCATE(partWallPatch(global%nPatches))

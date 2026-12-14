@@ -64,11 +64,11 @@
       END
 !-----------------------------------------------------------------------
 #ifdef PPICLC
-      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,fluidGrid,
+      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,nrow,fluidGrid,
      >                                       domainRange,periodic)
      > bind(C, name="ppiclc_comm_InitOverlapGrid")
 #else
-      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,fluidGrid,
+      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,nrow,fluidGrid,
      >                                       domainRange,periodic)
 #endif
       use ppiclf_data
@@ -81,12 +81,14 @@
 !
 ! Input:
 !
-      INTEGER*4 ncell
-      REAL*8    fluidGrid(7,ncell)
-      ! Expected size: fluidGrid(7,ncell)
+      INTEGER*4 ncell, nrow
+      REAL*8    fluidGrid(nrow,ncell)
       ! Indicies 1-3: Centroid x,y,z position
       ! Indicies 4-6: Max cell dx,dy,dz based on any vertex combination
       ! Index      7: Cell Volume 
+      ! Index      8: number of boundary faces of the cell, then per
+      !               face (ppiclf_bflen): outward normal, centroid,
+      !               patch (negative for a particle wall)
       REAL*8    domainRange(2,3)
       ! min, max of the whole fluid domain in x, y, z
       LOGICAL   periodic(3)
@@ -120,6 +122,10 @@
         END IF
       END DO
 
+      IF(nrow .LT. 8 .OR. MOD(nrow-8,ppiclf_bflen) .NE. 0)
+     >  CALL ppiclf_exittr('InitOverlap: bad row count$',0.0d0,nrow)
+      CALL ppiclf_data_SetGridRows(nrow)
+
       ! Arrays indexed by the fluid solver's cells: exactly ncell
       CALL ppiclf_data_GrowFV(ncell)
 
@@ -127,8 +133,217 @@
       ppiclf_nFVCells = ncell
 
       DO ie=1,ppiclf_nFVCells
-        DO i = 1,7
+        DO i = 1,nrow
           ppiclf_fluid_grid(i,ie) = fluidGrid(i,ie)
+        END DO
+      END DO
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_InitRotPeriodic(normal,rotation,radial,
+     >                                       axis)
+      use ppiclf_data
+!
+! This subroutine is called from rocpicl/PICL_InitSolver.F90
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+! Input:
+!
+      REAL*8 normal(3,2)
+      ! outward unit normal of each rotational periodic plane
+      REAL*8 rotation(3,3,2)
+      ! rotation taking each plane onto the other one
+      REAL*8 radial(3,2)
+      ! unit vector in each plane, perpendicular to the axis, pointing
+      ! away from it
+      REAL*8 axis(3)
+      ! unit vector of the rotation axis
+!
+! Internal:
+!
+      REAL*8 prod(3,3)
+      INTEGER*4 i
+!
+      ppiclf_rotnormal   = normal
+      ppiclf_rotmatrix   = rotation
+      ppiclf_rotradial   = radial
+      ppiclf_rotaxis     = axis
+      ppiclf_rotperiodic = .TRUE.
+      ! The two rotations must be inverse to each other
+      prod = MATMUL(rotation(:,:,1),rotation(:,:,2))
+      DO i = 1,3
+        prod(i,i) = prod(i,i) - 1.0D0
+      END DO
+      IF(MAXVAL(ABS(prod)) .GT. 1.0D-12) CALL ppiclf_exittr(
+     >  'Rotational periodic planes: rotations not inverse$',
+     >  MAXVAL(ABS(prod)),0)
+      ppiclf_rotangle = ACOS(MIN(1.0D0,MAX(-1.0D0,
+     >  0.5D0*(rotation(1,1,1)+rotation(2,2,1)+rotation(3,3,1)-1.0D0))))
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_RotMatrix(m,rot)
+      use ppiclf_data
+!
+! Rotation of image m: plane-1 rotation applied m times (m > 0), plane-2
+! rotation -m times (m < 0), identity for m = 0
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+      INTEGER*4 m, k, i
+      REAL*8 rot(3,3)
+!
+      rot = 0.0D0
+      DO i = 1,3
+        rot(i,i) = 1.0D0
+      END DO
+      DO k = 1,ABS(m)
+        IF(m .GT. 0) THEN
+          rot = MATMUL(ppiclf_rotmatrix(:,:,1),rot)
+        ELSE
+          rot = MATMUL(ppiclf_rotmatrix(:,:,2),rot)
+        END IF
+      END DO
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_RotImageGeom(m,grid,center,celllen)
+      use ppiclf_data
+!
+! Centroid and axis-aligned cell lengths of image m of a fluid cell
+! (grid: centroid, lengths, volume as in ppiclf_fluid_grid)
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+      INTEGER*4 m
+      REAL*8 grid(7), center(3), celllen(3), rot(3,3)
+!
+      CALL ppiclf_comm_RotMatrix(m,rot)
+      center  = MATMUL(rot,grid(1:3))
+      celllen = MATMUL(ABS(rot),grid(4:6))
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_RotImageFaces(m,grid)
+      use ppiclf_data
+!
+! Boundary faces of image m of a cell (rows 9 on of ppiclf_picl_grid):
+! normals and centroids rotated
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+      INTEGER*4 m, k, b
+      REAL*8 grid(*), rot(3,3)
+!
+      IF(NINT(grid(8)) .EQ. 0) RETURN
+      CALL ppiclf_comm_RotMatrix(m,rot)
+      DO k = 1,NINT(grid(8))
+        b = 8 + (k-1)*ppiclf_bflen
+        grid(b+1:b+3) = MATMUL(rot,grid(b+1:b+3))
+        grid(b+4:b+6) = MATMUL(rot,grid(b+4:b+6))
+      END DO
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      REAL*8 FUNCTION ppiclf_comm_SectorDist(q)
+      use ppiclf_data
+!
+! Distance from point q to the periodic sector (0 inside), ignoring the
+! coordinate along the axis
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+      REAL*8 q(3), p(3), d(2), t
+      INTEGER*4 i
+!
+      p = q - DOT_PRODUCT(q,ppiclf_rotaxis)*ppiclf_rotaxis
+      IF(DOT_PRODUCT(p,ppiclf_rotnormal(:,1)) .LE. 0.0D0 .AND.
+     >   DOT_PRODUCT(p,ppiclf_rotnormal(:,2)) .LE. 0.0D0) THEN
+        ppiclf_comm_SectorDist = 0.0D0
+        RETURN
+      END IF
+      ! Outside: the nearest point is on one of the two half-planes
+      DO i = 1,2
+        t = DOT_PRODUCT(p,ppiclf_rotradial(:,i))
+        IF(t .GE. 0.0D0) THEN
+          d(i) = ABS(DOT_PRODUCT(p,ppiclf_rotnormal(:,i)))
+        ELSE
+          d(i) = SQRT(DOT_PRODUCT(p,p))
+        END IF
+      END DO
+      ppiclf_comm_SectorDist = MIN(d(1),d(2))
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_RotImages(ie,reach,nimg,mimg,maximg)
+      use ppiclf_data
+!
+! Images of fluid cell ie to map (ppiclf_comm_RotImagesOf its centroid)
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+      INTEGER*4 ie, nimg, maximg, mimg(maximg)
+      REAL*8 reach
+!
+      CALL ppiclf_comm_RotImagesOf(ppiclf_fluid_grid(1:3,ie),reach,
+     >                             nimg,mimg,maximg)
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_RotImagesOf(x,reach,nimg,mimg,maximg)
+      use ppiclf_data
+!
+! Images of point x: m = 0 (x itself), then every rotation (m > 0 by
+! plane 1, m < 0 by plane 2, up to 180 degrees) that puts x within reach
+! of the sector
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+      INTEGER*4 nimg, maximg, mimg(maximg), k, isgn, iplane
+      REAL*8 x(3), reach, q(3)
+      REAL*8 ppiclf_comm_SectorDist
+      EXTERNAL ppiclf_comm_SectorDist
+!
+      nimg = 1
+      mimg(1) = 0
+      IF(.NOT. ppiclf_rotperiodic) RETURN
+      DO isgn = 1,-1,-2
+        iplane = 1
+        IF(isgn .LT. 0) iplane = 2
+        q = x
+        DO k = 1,maximg
+          IF(k*ppiclf_rotangle .GT. ACOS(-1.0D0) + 1.0D-9) EXIT
+          ! 180 degrees: one image, from plane 1
+          IF(isgn .LT. 0 .AND. k*ppiclf_rotangle .GT.
+     >       ACOS(-1.0D0) - 1.0D-9) EXIT
+          q = MATMUL(ppiclf_rotmatrix(:,:,iplane),q)
+          IF(ppiclf_comm_SectorDist(q) .GT. reach) EXIT
+          nimg = nimg + 1
+          IF(nimg .GT. maximg) CALL ppiclf_exittr(
+     >      'Too many rotational images of a point$',0.0d0,nimg)
+          mimg(nimg) = isgn*k
         END DO
       END DO
 
@@ -147,10 +362,11 @@
 ! Internal:
 !
       INTEGER*4 ix, iy, iz, npt_total, i, j, k, idum, jdum, kdum,
-     >          ppiclf_iglsum, BinCheck
+     >          ppiclf_iglsum, BinCheck, myBin, b
       REAL*8    xmin, ymin, zmin, xmax, ymax, zmax, temp1, temp2,
      >          binb_length(3), BinMinLen(3), periodicDistCheck,
      >          BinBuffer(3), extent(6), work(6)
+      LOGICAL   lowNear, highNear
       EXTERNAL  ppiclf_iglsum
 !
 
@@ -250,6 +466,9 @@
         END IF
       END DO
 
+      ! A particle in a bin without a rank (ppiclf_solve_InitSolve)
+      IF(ppiclf_forcebins) BinCheck = 1
+
       ! Same on every rank (global bin boxes), so no reduction needed
       IF(BinCheck .EQ. 0) THEN
         DO i = 1,3
@@ -273,28 +492,31 @@
       ppiclf_EqualDomain(2) = .FALSE.
       ppiclf_EqualDomain(3) = .FALSE.
 
-      ! In a non-periodic direction a particle can be just outside the
-      ! fluid domain (its centre pushed past a wall during a soft
-      ! contact), so the bins are only snapped outwards there: cutting
-      ! them back to the domain would leave the particle in no bin.
+      ! Linear periodic: the box is the whole period as soon as one
+      ! edge is near a face (the wrap needs box length = period), else
+      ! it stays clear of both faces.
+      ! Non-periodic: snapped outwards only, since a particle can be
+      ! just outside the fluid domain (its centre pushed past a wall in
+      ! a soft contact) and cutting the box back would leave it in no
+      ! bin.
       DO i = 1,3
-        ! Check bin min domain
         periodicDistCheck = MAX(ppiclf_nndist,ppiclf_filter(i))
-        IF(ppiclf_binb(i*2-1) - periodicDistCheck .LE.
-     >                          ppiclf_xdrange(1,i)) THEN
-          IF(ppiclf_linperiodic(i) .OR.
-     >       ppiclf_binb(i*2-1) .GT. ppiclf_xdrange(1,i))
-     >      ppiclf_binb(i*2-1) = ppiclf_xdrange(1,i)
-          ppiclf_EqualDomain(i) = .TRUE.
-        END IF
-        ! Check bin max domain
-        IF(ppiclf_binb(i*2)+periodicDistCheck .GE.
-     >                          ppiclf_xdrange(2,i)) THEN
-          IF(ppiclf_linperiodic(i) .OR.
-     >       ppiclf_binb(i*2) .LT. ppiclf_xdrange(2,i))
-     >      ppiclf_binb(i*2) = ppiclf_xdrange(2,i)
+        lowNear  = ppiclf_binb(i*2-1) - periodicDistCheck .LE.
+     >             ppiclf_xdrange(1,i)
+        highNear = ppiclf_binb(i*2) + periodicDistCheck .GE.
+     >             ppiclf_xdrange(2,i)
+        IF(ppiclf_linperiodic(i)) THEN
+          IF(lowNear .OR. highNear) THEN
+            ppiclf_binb(i*2-1) = ppiclf_xdrange(1,i)
+            ppiclf_binb(i*2)   = ppiclf_xdrange(2,i)
+          END IF
+          ppiclf_EqualDomain(i) = lowNear .OR. highNear
         ELSE
-          ppiclf_EqualDomain(i) = .FALSE.
+          IF(lowNear) ppiclf_binb(i*2-1) =
+     >      MIN(ppiclf_binb(i*2-1),ppiclf_xdrange(1,i))
+          IF(highNear) ppiclf_binb(i*2) =
+     >      MAX(ppiclf_binb(i*2),ppiclf_xdrange(2,i))
+          ppiclf_EqualDomain(i) = lowNear .AND. highNear
         END IF
       END DO
 
@@ -322,15 +544,28 @@
       DO i = 1,3
         ppiclf_bins_dx(i) = binb_length(i)/ppiclf_n_bins(i)
       END DO
+      CALL ppiclf_comm_SetBinRanks(binb_length,BinMinLen)
 
 ! CALL ActiveBinCounter
 ! End active bin check loop
 ! CALL BinToProcessorMap
       ! *** AVERY
       ! Find this processor's x,y,z bin indicies
-      idum = modulo(ppiclf_nid,ppiclf_n_bins(1))
-      jdum = modulo(ppiclf_nid/ppiclf_n_bins(1),ppiclf_n_bins(2))
-      kdum = ppiclf_nid/(ppiclf_n_bins(1)*ppiclf_n_bins(2))
+      ! This rank's bin; without one, an empty box
+      myBin = -1
+      DO b = 0,UBOUND(ppiclf_bin_rank,1)
+        IF(ppiclf_bin_rank(b) .EQ. ppiclf_nid) myBin = b
+      END DO
+      IF(myBin .LT. 0) THEN
+        DO i = 1,3
+          ppiclf_bin_pos(1,i) =  1.0D30
+          ppiclf_bin_pos(2,i) = -1.0D30
+        END DO
+        RETURN
+      END IF
+      idum = modulo(myBin,ppiclf_n_bins(1))
+      jdum = modulo(myBin/ppiclf_n_bins(1),ppiclf_n_bins(2))
+      kdum = myBin/(ppiclf_n_bins(1)*ppiclf_n_bins(2))
 
       ! Calculate this processor's bin min/max position in each dimension.
       ! Note that this value stays with this MPI rank.
@@ -340,6 +575,143 @@
       ppiclf_bin_pos(2,2) = ppiclf_binb(3) + (jdum+1)*ppiclf_bins_dx(2)
       ppiclf_bin_pos(1,3) = ppiclf_binb(5) + kdum    *ppiclf_bins_dx(3)
       ppiclf_bin_pos(2,3) = ppiclf_binb(5) + (kdum+1)*ppiclf_bins_dx(3)
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_SetBinRanks(length,minLen)
+      use ppiclf_data
+!
+! Bin -> rank table for the bin box of the given lengths: the finest
+! layout (bin budgets from the rank count up to 4x, within the minimum
+! bin lengths) whose bins with particles fit the ranks; only those bins
+! get a rank, numbered in bin order.
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+! Input:
+!
+      REAL*8    length(3), minLen(3)
+!
+! Internal:
+!
+      INTEGER*4 nbins, b, l, budget, maxBins, nActive, nTry(3),
+     >          nBest(3)
+      INTEGER*4, ALLOCATABLE :: counts(:)
+!
+      maxBins = 1
+      DO l = 1,3
+        maxBins = maxBins*MAX(1,INT(length(l)/minLen(l)))
+      END DO
+      maxBins = MIN(maxBins,4*ppiclf_np)
+      nBest = ppiclf_n_bins
+      budget = ppiclf_np
+      DO
+        budget = MAX(budget+1,NINT(1.05D0*budget))
+        IF(budget .GT. maxBins) EXIT
+        CALL ppiclf_comm_BinCounts(length,minLen,budget,nTry)
+        nbins = nTry(1)*nTry(2)*nTry(3)
+        IF(nbins .LE. nBest(1)*nBest(2)*nBest(3)) CYCLE
+        ALLOCATE(counts(0:nbins-1))
+        CALL ppiclf_comm_CountBinParticles(length,nTry,counts)
+        nActive = COUNT(counts .GT. 0)
+        DEALLOCATE(counts)
+        IF(nActive .LE. ppiclf_np) nBest = nTry
+      END DO
+      ppiclf_n_bins = nBest
+      DO l = 1,3
+        ppiclf_bins_dx(l) = length(l)/ppiclf_n_bins(l)
+      END DO
+
+      nbins = ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)
+      IF(ALLOCATED(ppiclf_bin_rank)) DEALLOCATE(ppiclf_bin_rank)
+      ALLOCATE(ppiclf_bin_rank(0:nbins-1))
+      ALLOCATE(counts(0:nbins-1))
+      CALL ppiclf_comm_CountBinParticles(length,ppiclf_n_bins,counts)
+      nActive = 0
+      DO b = 0,nbins-1
+        ppiclf_bin_rank(b) = -1
+        IF(counts(b) .GT. 0) THEN
+          ppiclf_bin_rank(b) = nActive
+          nActive = nActive + 1
+        END IF
+      END DO
+      DEALLOCATE(counts)
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_CountBinParticles(length,nb,counts)
+      use ppiclf_data
+!
+! Particles of all ranks in each bin of an nb(1) x nb(2) x nb(3) layout
+! of the bin box (ppiclf_binb, lengths given), bins numbered from 0.
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+      INCLUDE "mpif.h"
+!
+! Input:
+!
+      REAL*8    length(3)
+      INTEGER*4 nb(3)
+!
+! Output:
+!
+      INTEGER*4 counts(0:*)
+!
+! Internal:
+!
+      INTEGER*4 i, l, b, ib(3), nbins, ierr
+      INTEGER*4, ALLOCATABLE :: local(:)
+!
+      nbins = nb(1)*nb(2)*nb(3)
+      ALLOCATE(local(0:nbins-1))
+      local = 0
+      DO i = 1,ppiclf_npart
+        DO l = 1,3
+          ib(l) = FLOOR((ppiclf_y(l,i)-ppiclf_binb(2*l-1))
+     >                  /(length(l)/nb(l)))
+          ib(l) = MAX(0,MIN(nb(l)-1,ib(l)))
+        END DO
+        b = ib(1) + nb(1)*ib(2) + nb(1)*nb(2)*ib(3)
+        local(b) = local(b) + 1
+      END DO
+      CALL MPI_ALLREDUCE(local,counts,nbins,MPI_INTEGER,MPI_SUM,
+     >                   ppiclf_comm,ierr)
+      DEALLOCATE(local)
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      INTEGER*4 FUNCTION ppiclf_comm_BinRank(ii,jj,kk)
+      use ppiclf_data
+!
+! Rank of bin (ii,jj,kk) from the table, -1 if the bin has no rank.
+! Indices past the bins give the bin number itself (no table entry).
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+! Input:
+!
+      INTEGER*4 ii, jj, kk
+!
+! Internal:
+!
+      INTEGER*4 b
+!
+      b = ii + ppiclf_n_bins(1)*jj
+     >  + ppiclf_n_bins(1)*ppiclf_n_bins(2)*kk
+      ppiclf_comm_BinRank = b
+      IF(.NOT. ALLOCATED(ppiclf_bin_rank)) RETURN
+      IF(b .LT. LBOUND(ppiclf_bin_rank,1) .OR.
+     >   b .GT. UBOUND(ppiclf_bin_rank,1)) RETURN
+      ppiclf_comm_BinRank = ppiclf_bin_rank(b)
 
       RETURN
       END
@@ -356,8 +728,8 @@
 ! Internal:
 !
       INTEGER*4  i, ii, jj, kk, nrank, partcheck
-      EXTERNAL   ppiclf_iglmax
-      INTEGER*4  ppiclf_iglmax
+      EXTERNAL   ppiclf_iglmax, ppiclf_comm_BinRank
+      INTEGER*4  ppiclf_iglmax, ppiclf_comm_BinRank
 !
       partcheck = 0
       DO i=1,ppiclf_npart
@@ -367,9 +739,10 @@
          kk  = FLOOR((ppiclf_y(3,i)-ppiclf_binb(5))/ppiclf_bins_dx(3)) 
         
          ! Calculates particle's bin
-         nrank  = ii + ppiclf_n_bins(1)*jj + 
-     >                ppiclf_n_bins(1)*ppiclf_n_bins(2)*kk
-         IF(nrank .NE. ppiclf_iprop(4,i)) partcheck = 1
+         nrank  = ppiclf_comm_BinRank(ii,jj,kk)
+         IF(nrank .NE. ppiclf_iprop(4,i)) partcheck = MAX(partcheck,1)
+         ! A bin without a rank: new bins (ppiclf_solve_InitSolve)
+         IF(nrank .LT. 0) partcheck = 2
 
          ! Maps particle to correct processor based on active bin number
          ! ***Use BinToProcMap for active/inactive bin***
@@ -544,7 +917,7 @@
       INTEGER*4 icalld
       SAVE      icalld
       DATA      icalld /0/
-      INTEGER*4 nkey(2), i, j, k, l, ie, iee, ii, jj, kk, nrank,
+      INTEGER*4 nkey(3), i, j, k, l, ie, iee, ii, jj, kk, nrank,
      >          nl, nii, njj, nrr, iic, jjc, kkc il, ierr
       INTEGER*4 ix, iy, iz, ixLow, ixHigh, iyLow,
      >          iyHigh, izLow, izHigh 
@@ -552,9 +925,16 @@
      >          MinPoint(3), ppiclf_vlmin, ppiclf_vlmax,
      >          centeri(3), exchCellMultiplier
       LOGICAL   partl, ErrorFound
-      EXTERNAL  ppiclf_vlmin, ppiclf_vlmax
+      EXTERNAL  ppiclf_vlmin, ppiclf_vlmax, ppiclf_comm_BinRank
+      INTEGER*4 ppiclf_comm_BinRank
       INTEGER*4 nSent, sentTo(27), m, nin
+      ! Rotational images of a cell (ppiclf_comm_RotImages)
+      INTEGER*4 MAXIMG
+      PARAMETER (MAXIMG = 64)
+      INTEGER*4 img, nimg, mimg(MAXIMG)
+      REAL*8    celllen(3)
       LOGICAL   dupl
+      REAL*8    dfwork(3)
 !
 ! Code Start:
 !
@@ -568,16 +948,20 @@
       exchCellMultiplier  = 2.499D0
 
       ! Loops through number of fluid FV cells on this processor
-      DO ie=1,ppiclf_nFVCells  
+      DO ie=1,ppiclf_nFVCells
+        ! The cell (m = 0) and, with rotational periodicity, its rotated
+        ! images near the sector
+        CALL ppiclf_comm_RotImages(ie, exchCellMultiplier*
+     >       MAXVAL(ppiclf_fluid_grid(4:6,ie)), nimg, mimg, MAXIMG)
+        DO img = 1,nimg
+        CALL ppiclf_comm_RotImageGeom(mimg(img),ppiclf_fluid_grid(1,ie),
+     >                                centeri, celllen)
         DO l=1,3
-         !indicies 1:3
-         centeri(l) = ppiclf_fluid_grid(l,ie)
-         !indicies 4:6
-         EleSizei(l) =  exchCellMultiplier*ppiclf_fluid_grid(3+l,ie)
+         EleSizei(l) =  exchCellMultiplier*celllen(l)
          ! Small bins: map at least the 1.8 cell length support of
          ! the least-squares interpolation (ppiclf_solve_InterpLS)
          IF(EleSizei(l) .GT. ppiclf_bins_dx(l)/2) THEN
-           EleSizei(l) =  1.899D0*ppiclf_fluid_grid(3+l,ie)
+           EleSizei(l) =  1.899D0*celllen(l)
          END IF
         END DO !l 
 
@@ -677,8 +1061,8 @@
 
 
               ! Calculates processor rank
-              nrank  = ii + ppiclf_n_bins(1)*jj + 
-     >                     ppiclf_n_bins(1)*ppiclf_n_bins(2)*kk
+              nrank  = ppiclf_comm_BinRank(ii,jj,kk)
+              IF (nrank .LT. 0) CYCLE
 
               ! Send each cell once per bin: with two bins in a
               ! periodic direction, both neighbours wrap to the same bin
@@ -705,16 +1089,27 @@
               ppiclf_cell_map(4,ppiclf_nCells_FV2PICL) = ii
               ppiclf_cell_map(5,ppiclf_nCells_FV2PICL) = jj
               ppiclf_cell_map(6,ppiclf_nCells_FV2PICL) = kk
+              ppiclf_cell_map(7,ppiclf_nCells_FV2PICL) = mimg(img)
             END DO !iz
           END DO !iy
         END DO !ix
+        END DO !img
       END DO !ie
 
       DO ie=1,ppiclf_nCells_FV2PICL 
         ! These copy all indicies since Fortran is column-major
         iee = ppiclf_cell_map(1,ie)
         CALL ppiclf_copy(ppiclf_picl_grid(1,ie)
-     >                 ,ppiclf_fluid_grid(1,iee),7)
+     >                 ,ppiclf_fluid_grid(1,iee),ppiclf_lgrid)
+        ! A rotational image: rotated centroid, cell lengths and
+        ! boundary faces
+        IF(ppiclf_cell_map(7,ie) .NE. 0) THEN
+          CALL ppiclf_comm_RotImageGeom(ppiclf_cell_map(7,ie),
+     >      ppiclf_fluid_grid(1,iee),ppiclf_picl_grid(1,ie),
+     >      ppiclf_picl_grid(4,ie))
+          CALL ppiclf_comm_RotImageFaces(ppiclf_cell_map(7,ie),
+     >      ppiclf_picl_grid(1,ie))
+        END IF
  
         ! ppiclf_filter initially set in PICL_InitSolver
         ! Want to only consider cells that reside in the particle domain
@@ -727,6 +1122,8 @@
           END IF
         END DO
       END DO
+      ! Max over ranks: CreateBin decides locally from the filter
+      CALL ppiclf_gop(ppiclf_filter,dfwork,'M  ',3)
 
       ! Copy mapping since it is need to send fluid properties in interp
       ppiclf_nCells_FV2PICL_Orig = ppiclf_nCells_FV2PICL
@@ -746,10 +1143,11 @@
       ! njj - Row index of ppiclf_cell_map with receiver processor/rank
       njj  = 3
       ! nrr - ppiclf_rocGrid row size declared
-      nrr  = 7
+      nrr  = ppiclf_lgrid
       ! Defines sorting order
       nkey(1) = 2
       nkey(2) = 1
+      nkey(3) = 7
 
       ! Grow the cell arrays to what this rank will receive. Before,
       ! cells beyond PPICLF_LEE were dropped here without a message.
@@ -771,7 +1169,7 @@
      >        ,ppiclf_cell_map,nii !Integer to sort
      >        ,partl,nl                 !Logical to sort
      >        ,ppiclf_picl_grid,nrr      !Real to sort
-     >        ,nkey,2)                  !sorting method
+     >        ,nkey,3)                  !sorting method
 
 
       IF (icalld .EQ. 0) THEN 
@@ -802,6 +1200,8 @@
      >           distSQ(3), distCheckSQ, buffer
       INTEGER*4  ip, idum, iip, jjp, kkp, iig, jjg, kkg, nrank, 
      >           j, k, l, GhostInc(3), ix, iy, iz
+      EXTERNAL   ppiclf_comm_BinRank
+      INTEGER*4  ppiclf_comm_BinRank
 
       ! Calculate the linear periodicity shift in each dimension
       DO l = 1,3
@@ -926,8 +1326,8 @@
      >           GhostInc(3) .EQ. 0 ) CYCLE
               
               ! Add ghost particle and map integer and real properties
-              nrank = iig + ppiclf_n_bins(1)*jjg 
-     >               + ppiclf_n_bins(1)*ppiclf_n_bins(2)*kkg
+              nrank = ppiclf_comm_BinRank(iig,jjg,kkg)
+              IF(nrank .LT. 0) CYCLE
               !ghostsMade = ghostsMade + 1
               CALL ppiclf_data_GrowGhost(ppiclf_npart_gp + 1)
               ppiclf_npart_gp = ppiclf_npart_gp + 1
@@ -957,10 +1357,137 @@
           END DO !iy = 1:3
         END DO !ix = 1:3
       END DO !ip = 1:ppiclf_npart
+      ! Rotational periodicity: rotated images of the particles
+      IF(ppiclf_rotperiodic) CALL ppiclf_comm_CreateRotGhosts
 
       RETURN
       END
 
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_comm_CreateRotGhosts
+      use ppiclf_data
+!
+! Ghosts for rotational periodicity: every image of a particle within the
+! neighbour distance of the sector (ppiclf_comm_RotImagesOf), sent to the
+! bins within that distance of the image, the particle's own bin
+! included. Position and vectors are rotated.
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+#include "PPICLF_VECTORS.inc"
+!
+! Internal:
+!
+      INTEGER*4 MAXIMG
+      PARAMETER (MAXIMG = 64)
+      INTEGER*4 ip, img, nimg, mimg(MAXIMG), l, ib(3), jb(3), off(3),
+     >          k, j, c, nrank, ngp, kslot(3), nfound, nd3, i1, i2, i3
+      REAL*8    reach, q(3), qg(3), rot(3,3), lo, dist2, v(3)
+      EXTERNAL  ppiclf_comm_BinRank
+      INTEGER*4 ppiclf_comm_BinRank
+!
+      ! Same reach as the bin ghosts (ppiclf_comm_CreateGhost)
+      reach = ppiclf_nndist*1.02D0
+      nd3 = 0
+      IF(ppiclf_ndim .GT. 2) nd3 = 1
+      DO ip = 1,ppiclf_npart
+        CALL ppiclf_comm_RotImagesOf(ppiclf_y(PPICLF_JX:PPICLF_JX+2,ip),
+     >                               reach,nimg,mimg,MAXIMG)
+        DO img = 2,nimg
+          CALL ppiclf_comm_RotMatrix(mimg(img),rot)
+          q = MATMUL(rot,ppiclf_y(PPICLF_JX:PPICLF_JX+2,ip))
+          DO l = 1,3
+            ib(l) = FLOOR((q(l)-ppiclf_binb(2*l-1))/ppiclf_bins_dx(l))
+          END DO
+          DO i1 = -1,1
+          DO i2 = -1,1
+          DO i3 = -nd3,nd3
+            off(1) = i1
+            off(2) = i2
+            off(3) = i3
+            qg = q
+            DO l = 1,3
+              jb(l) = ib(l) + off(l)
+            END DO
+            ! Past the bins: wrap in a linear periodic direction
+            DO l = 1,3
+              IF(jb(l) .LT. 0 .OR. jb(l) .GT. ppiclf_n_bins(l)-1) THEN
+                IF(.NOT. (ppiclf_linperiodic(l) .AND.
+     >                    ppiclf_EqualDomain(l))) GOTO 100
+                CALL ppiclf_comm_LinearPeriodicityGhost(jb(l),l,qg(l),
+     >               ppiclf_xdrange(2,l)-ppiclf_xdrange(1,l))
+              END IF
+            END DO
+            ! Bin box within reach of the image
+            dist2 = 0.0D0
+            DO l = 1,ppiclf_ndim
+              lo = ppiclf_binb(2*l-1) + jb(l)*ppiclf_bins_dx(l)
+              IF(qg(l) .LT. lo) THEN
+                dist2 = dist2 + (lo-qg(l))**2
+              ELSE IF(qg(l) .GT. lo+ppiclf_bins_dx(l)) THEN
+                dist2 = dist2 + (qg(l)-lo-ppiclf_bins_dx(l))**2
+              END IF
+            END DO
+            IF(dist2 .GT. reach**2) GOTO 100
+            nrank = ppiclf_comm_BinRank(jb(1),jb(2),jb(3))
+            IF(nrank .LT. 0) GOTO 100
+            CALL ppiclf_data_GrowGhost(ppiclf_npart_gp + 1)
+            ppiclf_npart_gp = ppiclf_npart_gp + 1
+            ngp = ppiclf_npart_gp
+            ppiclf_iprop_gp(1,ngp) = ppiclf_iprop(1,ip)
+            ppiclf_iprop_gp(2,ngp) = ppiclf_iprop(2,ip)
+            ppiclf_iprop_gp(3,ngp) = ppiclf_iprop(3,ip)
+            ppiclf_iprop_gp(4,ngp) = nrank
+            ppiclf_iprop_gp(5,ngp) = jb(1)
+            ppiclf_iprop_gp(6,ngp) = jb(2)
+            ppiclf_iprop_gp(7,ngp) = jb(3)
+            ppiclf_iprop_gp(8,ngp) = nrank
+            DO k = 1,ppiclf_lrs
+              ppiclf_rprop_gp(k,ngp) = ppiclf_y(k,ip)
+            END DO
+            DO k = 1,ppiclf_nvec_y
+              j = ppiclf_vec_y(k)
+              ppiclf_rprop_gp(j:j+2,ngp) =
+     >          MATMUL(rot,ppiclf_y(j:j+2,ip))
+            END DO
+            ppiclf_rprop_gp(PPICLF_JX:PPICLF_JX+2,ngp) = qg
+            DO k = 1,ppiclf_lrp_ghost
+              ppiclf_rprop_gp(ppiclf_lrs+k,ngp) =
+     >          ppiclf_rprop(ppiclf_ghost_slots(k),ip)
+            END DO
+            ! Vector ghost slots (e.g. R_WDOT): all three, rotated
+            DO k = 1,ppiclf_nvec_rprop
+              j = ppiclf_vec_rprop(k)
+              nfound = 0
+              DO c = 1,3
+                kslot(c) = 0
+                DO l = 1,ppiclf_lrp_ghost
+                  IF(ppiclf_ghost_slots(l) .EQ. j+c-1) kslot(c) = l
+                END DO
+                IF(kslot(c) .GT. 0) nfound = nfound + 1
+              END DO
+              IF(nfound .EQ. 0) CYCLE
+              IF(nfound .NE. 3) CALL ppiclf_exittr(
+     >          'Vector only partly in the ghost slots, rprop slot$',
+     >          0.0d0,j)
+              DO c = 1,3
+                v(c) = ppiclf_rprop(j+c-1,ip)
+              END DO
+              v = MATMUL(rot,v)
+              DO c = 1,3
+                ppiclf_rprop_gp(ppiclf_lrs+kslot(c),ngp) = v(c)
+              END DO
+            END DO
+  100       CONTINUE
+          END DO
+          END DO
+          END DO
+        END DO !img
+      END DO !ip
+
+      RETURN
+      END
 !-----------------------------------------------------------------------
       SUBROUTINE ppiclf_comm_GhostDistCheck(ix,Pos,distchk,
      >                                      GhostInc,l,dSQ)

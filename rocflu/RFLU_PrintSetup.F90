@@ -121,6 +121,15 @@ SUBROUTINE RFLU_PrintSetup(regions)
     CALL AddItem('Collisions',FlagName(global%piclCollisionFlag, &
                  (/ 'normal                ','+ tangential, spin    ', &
                     '+ rolling, hydro torq.','+ Saffman, Magnus lift' /)))
+    IF ( global%piclCollisionFlag > 0 ) THEN
+      CALL AddItem('Contact','KSP '//TRIM(RealText(global%piclKsp))// &
+                   ', e '//TRIM(RealText(global%piclERest))// &
+                   ', mu '//TRIM(RealText(global%piclMuSlide))// &
+                   ', theta_r '//TRIM(RealText(global%piclThetaRoll)))
+      CALL AddItem('Material',TRIM(global%piclMaterial)//' E '// &
+                   TRIM(RealText(global%piclYoungs))//' Pa, nu '// &
+                   TRIM(RealText(global%piclPoisson)))
+    END IF ! global%piclCollisionFlag
     CALL AddItem('Heat transfer',FlagName(global%piclHeatTransferFlag, &
                  (/ 'Stokes       ','Ranz-Marshall','Gunn         ', &
                     'Fox          ','Sun          ' /)))
@@ -139,6 +148,8 @@ SUBROUTINE RFLU_PrintSetup(regions)
     CALL AddItem('Bins',TRIM(IntText(global%piclNBins(1)))//' x '// &
                  TRIM(IntText(global%piclNBins(2)))//' x '// &
                  TRIM(IntText(global%piclNBins(3))))
+    CALL AddItem('Bins on ranks',TRIM(IntText(global%piclNActiveBins))// &
+                 ' (with particles)')
     CALL AddItem('Filter width',FilterText())
     CALL AddItem('Neighb. width', &
                  TRIM(RealText(global%piclNeighborWidthUsed))//' m')
@@ -146,8 +157,7 @@ SUBROUTINE RFLU_PrintSetup(regions)
                  (/ 'Zwick         ','Avery sub-bins' /)))
   END IF ! global%piclUsed
 
-  endTime = global%restartTime &
-          + MIN(global%maxTime - global%restartTime,global%runTime)
+  endTime = global%maxTime
   CALL AddItem('CFL',RealText(regions(1)%mixtInput%cfl))
   CALL AddItem('dt max',TRIM(RealText(global%dtImposed))//' s')
   CALL AddItem('Start time',TRIM(RealText(global%restartTime))//' s')
@@ -276,11 +286,14 @@ CONTAINS
   END FUNCTION CellTypesText
 
   FUNCTION PeriodicText() RESULT(text)
-    CHARACTER(16) :: text
+    CHARACTER(48) :: text
     text = ''
     IF ( global%piclPeriodicXFlag == 1 ) text = TRIM(text)//', x'
     IF ( global%piclPeriodicYFlag == 1 ) text = TRIM(text)//', y'
     IF ( global%piclPeriodicZFlag == 1 ) text = TRIM(text)//', z'
+    IF ( global%piclRotPeriodicAxis > 0 ) text = TRIM(text)//', '// &
+      TRIM(RealText(global%piclRotPeriodicAngle*global%rad2deg))// &
+      ' deg about '//'xyz'(global%piclRotPeriodicAxis:global%piclRotPeriodicAxis)
     IF ( LEN_TRIM(text) == 0 ) THEN
       text = 'none'
     ELSE

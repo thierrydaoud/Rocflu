@@ -11,7 +11,7 @@ import os
 import re
 
 from . import outputs, state
-from .case import CASENAME
+from .case import case_name
 from .state import SPIN, VEL
 
 # Gas fields are double precision; particle files are single precision
@@ -70,14 +70,18 @@ def compare_states(new, ref, label="golden", fields=None):
         errors.append("gas regions differ from %s" % label)
     else:
         refg = {str(k): v for k, v in ref["gas"].items()}
+        # one scale per field group over all regions: a region the flow barely
+        # reaches holds only round-off
+        names = {n for r in refg.values() for n in r}
+        scales = {n: max((abs(v) for r in refg.values() for f in _field_group(n)
+                          for v in r.get(f, [])), default=0.0) or 1.0 for n in names}
         for region, g in sorted(new["gas"].items()):
             for name, arr in g.items():
                 b_arr = refg[str(region)][name]
                 if len(arr) != len(b_arr):
                     errors.append("region %s %s: %d cells vs %d" % (region, name, len(arr), len(b_arr)))
                     continue
-                scale = max(abs(v) for f in _field_group(name)
-                            for v in refg[str(region)].get(f, [])) or 1.0
+                scale = scales[name]
                 bad = [(abs(a - b) / scale, i, a, b) for i, (a, b) in enumerate(zip(arr, b_arr))
                        if not _close(a, b, GAS_RTOL, scale)]
                 if bad:
@@ -107,7 +111,7 @@ def check_restart_data(rundir):
         dumps[region] = [outputs.read_fluid_dump(path) for _, path in sorted(items)]
 
     for _, soldir in state._dumps(rundir):
-        for path in glob.glob(os.path.join(soldir, "%s.mixt.cva_*" % CASENAME)):
+        for path in glob.glob(os.path.join(soldir, "%s.mixt.cva_*" % case_name(rundir))):
             region = int(os.path.basename(path).split("_")[1])
             # The directory name has 6 digits; the file holds the full time
             time, sol = outputs.read_flow_ascii(path)
@@ -297,6 +301,32 @@ def compare_gas_fields(new, ref, label, rtol):
     return errors
 
 
+# Gas results on a rotated mesh, rotated back: limited by the mesh file's digits
+GAS_FRAME_RTOL = 1e-7
+
+
+def compare_gas_rotated(new, ref, label, degrees, rtol):
+    """Final gas fields cell by cell against a run on the mesh rotated back by
+    degrees about z; q2, q3 (x, y parts) of the reference are rotated."""
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    errors = []
+    for region, gas in new["gas"].items():
+        old = ref["gas"][region]
+        expected = dict(old)
+        expected["q2"] = [c * x - s * y for x, y in zip(old["q2"], old["q3"])]
+        expected["q3"] = [s * x + c * y for x, y in zip(old["q2"], old["q3"])]
+        speed = max(math.sqrt(x * x + y * y + z * z)
+                    for x, y, z in zip(old["q2"], old["q3"], old["q4"])) or 1.0
+        for name in state.FLOW_NAMES:
+            a, b = gas[name], expected[name]
+            scale = speed if name in ("q2", "q3", "q4") else (max(abs(v) for v in b) or 1.0)
+            worst = max(abs(x - y) for x, y in zip(a, b)) / scale
+            if worst > rtol:
+                errors.append("%s region %s differs from %s rotated by %g deg: %.2e of its "
+                              "maximum (allowed %.0e)" % (name, region, label, degrees, worst, rtol))
+    return errors
+
+
 def compare_particles_only(new, ref, label, fields=None):
     """Decomposition-independence: particles must agree, gas regions differ."""
     return compare_states(dict(new, gas={}), dict(ref, gas={}), label, fields)
@@ -305,6 +335,42 @@ def compare_particles_only(new, ref, label, fields=None):
 # ---------------------------------------------------------------------------
 # Physics checks: fn(initial_state, final_state, case) -> list of failures
 # ---------------------------------------------------------------------------
+
+def check_inflow_fills(init, final, case):
+    """Gas enters through the inflow: the largest density rises by 1% or more."""
+    before = max(max(g["q1"]) for g in init["gas"].values())
+    after = max(max(g["q1"]) for g in final["gas"].values())
+    return [] if after > 1.01 * before else [
+        "largest gas density %.6g -> %.6g: no inflow" % (before, after)]
+
+
+def check_backflow_drains(init, final, case):
+    """Gas leaves through an inflow whose total pressure is below the gas
+    pressure: the smallest density falls by 5% or more (the inflow-only
+    boundary: 0.7%, the outlet: 17%), and stays positive."""
+    before = min(min(g["q1"]) for g in init["gas"].values())
+    after = min(min(g["q1"]) for g in final["gas"].values())
+    return [] if 0.0 < after < 0.95 * before else [
+        "smallest gas density %.6g -> %.6g: no backflow" % (before, after)]
+
+
+def _lowest_total_enthalpy(snap, gamma=1.4):
+    lowest = float("inf")
+    for g in snap["gas"].values():
+        for r, ru, rv, rw, re in zip(g["q1"], g["q2"], g["q3"], g["q4"], g["q5"]):
+            p = (gamma - 1.0) * (re - 0.5 * (ru * ru + rv * rv + rw * rw) / r)
+            lowest = min(lowest, (re + p) / r)
+    return lowest
+
+
+def check_inflow_total_enthalpy(init, final, case):
+    """An inflow hotter than the gas never lowers its total enthalpy: the lowest
+    cell value stays at the initial one (0.1%). An inflow flux that mixes in the
+    cell's own state let it fall 9%."""
+    before, after = _lowest_total_enthalpy(init), _lowest_total_enthalpy(final)
+    return [] if after > 0.999 * before else [
+        "lowest gas total enthalpy %.6g -> %.6g J/kg" % (before, after)]
+
 
 def check_quiescent(init, final, case):
     """Gas at rest must stay at rest (max |u| below 1e-6 m/s)."""
@@ -558,6 +624,8 @@ def check_collision_pairs(init, final, case):
 COLL_MOM_RTOL = 1e-5
 COLL_ANGMOM_RTOL = 5e-3
 COLL_E_RTOL = 1e-2
+# Restitution set by # PICL MATERIAL (PICL_ReadPiclSection)
+MATERIAL_EREST = {"glass": 0.97, "polystyrene": 0.95, "flour": 0.70}
 
 
 def _min_image(d, length):
@@ -569,7 +637,8 @@ def check_binary_collisions(init, final, case):
     head-on pair rebounds with the input coefficient of restitution."""
     g = case.grid
     length = (g.lx, g.ly, g.lz)
-    erest = float(case.inp.get(("PICL", "EREST"), 0.7))
+    erest = MATERIAL_EREST.get(case.inp.get(("PICL", "MATERIAL")),
+                               float(case.inp.get(("PICL", "EREST")) or 0.7))
     p0 = {int(k): v for k, v in init["particles"].items()}
     p1 = {int(k): v for k, v in final["particles"].items()}
     errors = []
@@ -738,14 +807,145 @@ def check_fluctuations_active(init, final, case):
     return []
 
 
+
+def _rot_z(v, deg):
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return (c * v[0] - s * v[1], s * v[0] + c * v[1], v[2])
+
+
+def _pos_vel(p):
+    return (p["x"], p["y"], p["z"]), (p["vp_x"], p["vp_y"], p["vp_z"])
+
+
+def _dist(a, b):
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+
+# points.dat holds 10 digits, so a twin starts ~1e-12 m from the exact copy;
+# the contacts carry that to ~1e-7 m/s
+TWIN_XTOL, TWIN_VTOL = 1.0e-10, 1.0e-5
+
+
+def check_cradle_twin(init, final, case):
+    """The second half of the particles is the first half moved away from the
+    periodic boundary (case.twin); every particle must end where its twin ends,
+    moved back (the first half through the boundary: any of its periodic
+    images). Collisions only, so exact to round-off."""
+    kind, move, period = case.twin
+    parts = final["particles"]
+    ids = sorted(parts)
+    half = len(ids) // 2
+    errors = []
+    for a_id, b_id in zip(ids[:half], ids[half:]):
+        xa, va = _pos_vel(parts[a_id])
+        xb, vb = _pos_vel(parts[b_id])
+        if kind == "rotate":
+            xb, vb = _rot_z(xb, -move), _rot_z(vb, -move)
+            images = [(_rot_z(xa, m * period), _rot_z(va, m * period)) for m in (-1, 0, 1)]
+        else:
+            xb = tuple(x - d for x, d in zip(xb, move))
+            images = []
+            for mx in (-1, 0, 1):
+                for my in (-1, 0, 1):
+                    for mz in (-1, 0, 1):
+                        shift = (mx * period[0], my * period[1], mz * period[2])
+                        images.append((tuple(x + s for x, s in zip(xa, shift)), va))
+        x_img, v_img = min(images, key=lambda im: _dist(im[0], xb))
+        dx, dv = _dist(x_img, xb), _dist(v_img, vb)
+        if dx > TWIN_XTOL or dv > TWIN_VTOL:
+            errors.append("particle %d vs its twin %d: |dx| %.2e m, |dv| %.2e m/s"
+                          % (a_id, b_id, dx, dv))
+    return errors
+
+
+def check_ballistic_periodic(init, final, case):
+    """No forces: every particle moves on a straight line, brought back into
+    the sector by the rotational periodicity (a sector grid) and into
+    z0 <= z < z1 by the linear one (sector grid with nz > 1, z periodic)."""
+    g = case.grid
+    t = final["time"] - init["time"]
+    errors = []
+    for pid, p0 in init["particles"].items():
+        x0, v0 = _pos_vel(p0)
+        x = [a + b * t for a, b in zip(x0, v0)]
+        v = list(v0)
+        if not g.full:
+            theta = math.degrees(math.atan2(x[1], x[0])) - g.theta0
+            k = math.floor(theta / g.angle)
+            x, v = list(_rot_z(x, -k * g.angle)), list(_rot_z(v, -k * g.angle))
+        if g.nz > 1:
+            lz = g.z[1] - g.z[0]
+            x[2] = g.z[0] + (x[2] - g.z[0]) % lz
+        xf, vf = _pos_vel(final["particles"][pid])
+        dx, dv = _dist(x, xf), _dist(v, vf)
+        if dx > 1.0e-11 or dv > 1.0e-8:
+            errors.append("particle %d: |x - straight path| %.2e m, |v - v0| %.2e m/s"
+                          % (pid, dx, dv))
+    return errors
+
+
+def check_ballistic_box(init, final, case):
+    """No forces: every particle moves on a straight line, brought back into
+    the periodic box."""
+    g = case.grid
+    lo, length = (g.x0, g.y0, g.z0), (g.lx, g.ly, g.lz)
+    t = final["time"] - init["time"]
+    errors = []
+    for pid, p0 in init["particles"].items():
+        x0, v0 = _pos_vel(p0)
+        x = [lo[i] + (x0[i] + v0[i] * t - lo[i]) % length[i] for i in range(3)]
+        xf, vf = _pos_vel(final["particles"][pid])
+        dx, dv = _dist(x, xf), _dist(v0, vf)
+        if dx > 1.0e-11 or dv > 1.0e-8:
+            errors.append("particle %d: |x - straight path| %.2e m, |v - v0| %.2e m/s"
+                          % (pid, dx, dv))
+    return errors
+
+
+# Quarter against the full cylinder: equal to round-off on this mesh (measured
+# 3e-15); larger meshes can differ by the rank-count dependence of the
+# projection box (up to 3e-3 in phi), which this case does not have
+QUARTER_GAS_RTOL, QUARTER_PHI_RTOL = 1.0e-8, 1.0e-8
+QUARTER_FIELDS = {"x": 1e-12, "y": 1e-12, "rho_g": QUARTER_GAS_RTOL,
+                  "c_g": QUARTER_GAS_RTOL, "ug_x": QUARTER_GAS_RTOL,
+                  "ug_y": QUARTER_GAS_RTOL, "dpdx_g": QUARTER_GAS_RTOL,
+                  "dpdy_g": QUARTER_GAS_RTOL, "phi_p": QUARTER_PHI_RTOL}
+
+
+def compare_quarter_full(quarter, full, label):
+    """Particle k of the quarter against particle 4k-3 of the full cylinder
+    (its unrotated copy), relative to each field's largest value."""
+    errors = []
+    qp, fp = quarter["particles"], full["particles"]
+    for name, rtol in QUARTER_FIELDS.items():
+        values = [p[name] for p in fp.values() if name in p]
+        if not values:
+            continue
+        scale = max(abs(v) for v in values) or 1.0
+        if name in ("x", "y"):
+            scale = 1.0
+        worst = max(abs(p[name] - fp[4 * k - 3][name]) / scale
+                    for k, p in qp.items() if name in p)
+        if worst > rtol:
+            errors.append("%s differs from %s by %.2e (relative to its largest value; "
+                          "allowed %.0e)" % (name, label, worst, rtol))
+    return errors
+
 PHYSICS = {
+    "cradle_twin": check_cradle_twin,
+    "ballistic_periodic": check_ballistic_periodic,
     "in_plane": check_in_plane,
     "quiescent": check_quiescent,
+    "inflow_fills": check_inflow_fills,
+    "inflow_total_enthalpy": check_inflow_total_enthalpy,
+    "backflow_drains": check_backflow_drains,
     "mass": check_mass,
     "momentum": check_momentum,
     "energy": check_energy,
     "gas_energy": check_gas_energy,
     "particles_moved": check_particles_moved,
+    "ballistic_box": check_ballistic_box,
     "particles_heat_exchange": check_particles_heat_exchange,
     "linear_interp": check_linear_interp,
     "projection_shape": check_projection_shape,

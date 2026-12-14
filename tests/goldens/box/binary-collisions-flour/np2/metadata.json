@@ -1,0 +1,13 @@
+{
+ "created": "2026-12-09T10:49:12",
+ "host": "dane5",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-flour/build/bin",
+ "git": {
+  "commit": "0f81b8e0fd063d0c4be604337fe7fbd8871c88af",
+  "branch": "flour-material",
+  "modified_sources": [
+   "rocpicl/PICL_ReadPiclSection.F90"
+  ]
+ },
+ "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
+}

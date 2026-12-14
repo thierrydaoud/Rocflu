@@ -1211,7 +1211,7 @@ MODULE ModError
         END IF ! global%nProcAlloc
       END IF ! flag
 
-      STOP
+      ERROR STOP 1
     END SUBROUTINE ErrorStop
 
 END MODULE ModError

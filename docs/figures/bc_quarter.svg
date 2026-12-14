@@ -1,0 +1,46 @@
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 48 840 425" role="img" aria-label="Quarter cylinder with its five patch sections: reservoir inflow on the inner arc, outflow on the outer arc, a periodic pair on the two flat sides, virtual z faces">
+<style>
+.dg text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; fill: var(--fg, #1f2328); }
+.dg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.dg .tool { font-size: 15px; font-weight: 600; fill: var(--head, #1f2328); }
+.dg .muted { fill: var(--muted, #59636e); }
+.dg .small { font-size: 12px; }
+.dg .sec { fill: var(--sec, #8a5a00); }
+.dg .key { fill: var(--key, #1b6e78); }
+.dg .box { fill: var(--side, #f6f8fa); stroke: var(--line, #d1d9e0); stroke-width: 1.5; }
+.dg .frame { fill: none; stroke: var(--line, #d1d9e0); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.dg .edge { fill: none; stroke: var(--muted, #59636e); stroke-width: 1.5; }
+.dg .patch { fill: none; stroke-width: 4; stroke-linecap: round; }
+.dg .dom { fill: var(--side, #f6f8fa); stroke: none; }
+.dg .lead { fill: none; stroke: var(--line, #d1d9e0); stroke-width: 1; }
+.dg .head { fill: var(--muted, #59636e); }
+</style>
+<defs><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<path class="dom" d="M362,400 H600 A300,300 0 0 0 300,100 V338 A62,62 0 0 1 362,400 z"/>
+<path class="patch" style="stroke: var(--head, #1f2328)" d="M362,400 A62,62 0 0 0 300,338"/>
+<path class="patch" style="stroke: var(--head, #1f2328)" d="M600,400 A300,300 0 0 0 300,100"/>
+<path class="patch" style="stroke: var(--head, #1f2328); stroke-dasharray: 14 7; stroke-linecap: butt" d="M362,400 H600"/>
+<path class="patch" style="stroke: var(--head, #1f2328); stroke-dasharray: 14 7; stroke-linecap: butt" d="M300,338 V100"/>
+<path class="edge" d="M365.7,382.4 L392.7,375.2" marker-end="url(#ab)"/>
+<path class="edge" d="M348.1,351.9 L367.9,332.1" marker-end="url(#ab)"/>
+<path class="edge" d="M317.6,334.3 L324.8,307.3" marker-end="url(#ab)"/>
+<path class="edge" style="stroke-dasharray: 5 4" d="M322.8,183.2 A218,218 0 0 1 516.8,377.2" marker-end="url(#ab)"/>
+<text x="468.0" y="232.0" text-anchor="start" class="small muted">−90° about z</text>
+<path class="edge" d="M300,400 H298"/>
+<circle cx="300" cy="400" r="3" class="head"/>
+<text x="292.0" y="418.0" text-anchor="end" class="small muted">z axis</text>
+<path class="lead" d="M331.0,346.3 L291.0,441.0"/>
+<text x="285" y="445" text-anchor="end"><tspan class="muted">patch 1</tspan><tspan dx="6" class="mono sec"># BC_INFLOW_TOTANG</tspan></text>
+<text x="285" y="463" text-anchor="end" class="mono small"><tspan class="key">PTOT</tspan> <tspan class="key">TTOT</tspan> <tspan class="key">NORMAL</tspan> 1</text>
+<path class="lead" d="M559.8,250.0 L624.0,206.0"/>
+<text x="630" y="210" text-anchor="start"><tspan class="muted">patch 2</tspan><tspan dx="6" class="mono sec"># BC_OUTFLOW</tspan></text>
+<text x="630" y="228" text-anchor="start" class="mono small"><tspan class="key">TYPE</tspan> 0</text>
+<path class="lead" d="M534.0,400.0 L514.0,436.0"/>
+<text x="520" y="440" text-anchor="start"><tspan class="muted">patch 3</tspan><tspan dx="6" class="mono sec"># BC_PERIODIC</tspan></text>
+<text x="520" y="458" text-anchor="start" class="mono small"><tspan class="key">RELPATCH</tspan> 4 4&#160;&#160; <tspan class="key">ANGLE</tspan> -90.0&#160;&#160; <tspan class="key">AXIS</tspan> 3</text>
+<path class="lead" d="M300.0,166.0 L256.0,66.0"/>
+<text x="250" y="70" text-anchor="end"><tspan class="muted">patch 4</tspan><tspan dx="6" class="mono sec"># BC_PERIODIC</tspan></text>
+<text x="250" y="88" text-anchor="end" class="mono small"><tspan class="key">RELPATCH</tspan> 3 3&#160;&#160; <tspan class="key">ANGLE</tspan> 90.0&#160;&#160; <tspan class="key">AXIS</tspan> 3</text>
+<text x="630" y="330"><tspan class="muted">patches 5, 6</tspan><tspan dx="6" class="mono sec"># BC_VIRTUAL</tspan></text>
+<text x="630.0" y="348.0" text-anchor="start" class="small muted">the two z faces of a 2D mesh</text>
+</svg>

@@ -5,7 +5,6 @@ name: Documentation
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'tests/README.md', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,10 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install markdown
+      - run: python3 docs/lint_docs.py
       - run: python3 docs/build_site.py
       - uses: actions/upload-pages-artifact@v4
         with:

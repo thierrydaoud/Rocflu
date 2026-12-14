@@ -1,4 +1,4 @@
-# Recent Improvements and Fixes
+# Recent improvements and fixes
 
 This page lists recent improvements and fixes to the particle–gas coupling: interpolating
 the gas to the particles, projecting the particles back onto the mesh, the drag and heat
@@ -7,75 +7,96 @@ across MPI ranks and periodic boundaries. For each: what was wrong, how it was f
 how the fix was checked.
 
 All changes are covered by the regression suite in [Regression Tests](../tests/README.md):
-67 cases, compared against stored goldens and checked against physics on 1, 2 and 4 ranks,
-and one unit test.
+73 cases, compared against stored goldens and checked against physics on 1, 2 and 4 ranks
+(up to 8 for the full cylinder), and one unit test.
 
 ## Contents
 
 - [Summary](#summary)
-- [Regression Tests](#regression-tests)
-- [Interpolation: Weighted Linear Least Squares](#interpolation-weighted-linear-least-squares)
-  - [Choosing the Interpolation Method](#choosing-the-interpolation-method)
-  - [Interpolation in Shock-Driven Flows](#interpolation-in-shock-driven-flows)
-- [Where a Particle Stage Spends Its Time, and a Faster Stencil Search](#where-a-particle-stage-spends-its-time-and-a-faster-stencil-search)
-  - [Measured Breakdown](#measured-breakdown)
-  - [A Faster Stencil Search](#a-faster-stencil-search)
-- [Projection: Kernel Width per Direction, and Cloud-Edge Cells](#projection-kernel-width-per-direction-and-cloud-edge-cells)
-- [Low-Slip Closures](#low-slip-closures)
-- [Quasi-Steady Drag](#quasi-steady-drag)
-- [Heat Transfer: Reynolds Number in the Gunn and Sun Correlations](#heat-transfer-reynolds-number-in-the-gunn-and-sun-correlations)
-  - [Nusselt Number against PR-DNS](#nusselt-number-against-pr-dns)
-  - [Mean Scaled Fluid Temperature](#mean-scaled-fluid-temperature)
-  - [Heat Rate in a Run](#heat-rate-in-a-run)
-- [Heat Transfer: Sun's Correlation in Dilute Regions](#heat-transfer-suns-correlation-in-dilute-regions)
-  - [Mean Temperature Decay against PR-DNS](#mean-temperature-decay-against-pr-dns)
-  - [Heat Rate in a Dilute Run](#heat-rate-in-a-dilute-run)
-- [Random Numbers for the Stochastic Models](#random-numbers-for-the-stochastic-models)
-- [Particle Collisions](#particle-collisions)
-  - [Contact Stiffness from the Pair's Effective Mass](#contact-stiffness-from-the-pairs-effective-mass)
-  - [Ghost Particles and the Neighbour Search](#ghost-particles-and-the-neighbour-search)
-- [Particle–Wall Collisions](#particlewall-collisions)
-  - [Turning Walls On](#turning-walls-on)
-  - [What Changed](#what-changed)
+- [Regression tests](#regression-tests)
+- [Least-squares interpolation](#least-squares-interpolation)
+  - [Which interpolation to use](#which-interpolation-to-use)
+  - [Interpolation across shocks](#interpolation-across-shocks)
+- [Particle stage cost and search](#particle-stage-cost-and-search)
+  - [Measured breakdown](#measured-breakdown)
+  - [A faster stencil search](#a-faster-stencil-search)
+- [Projection kernel width](#projection-kernel-width)
+  - [Cells a particle deposits onto](#cells-a-particle-deposits-onto)
+- [Low-slip closures](#low-slip-closures)
+- [Quasi-steady drag](#quasi-steady-drag)
+- [Reynolds number in Gunn and Sun](#reynolds-number-in-gunn-and-sun)
+  - [Nusselt number against PR-DNS](#nusselt-number-against-pr-dns)
+  - [Mean scaled fluid temperature](#mean-scaled-fluid-temperature)
+  - [Heat rate in a run](#heat-rate-in-a-run)
+- [Sun's correlation when dilute](#suns-correlation-when-dilute)
+  - [Temperature decay vs PR-DNS](#temperature-decay-vs-pr-dns)
+  - [Heat rate in a dilute run](#heat-rate-in-a-dilute-run)
+- [Random numbers](#random-numbers)
+- [Particle collisions](#particle-collisions)
+  - [Contact stiffness](#contact-stiffness)
+  - [Ghosts and neighbour search](#ghosts-and-neighbour-search)
+- [Particle–wall collisions](#particlewall-collisions)
+  - [Turning walls on](#turning-walls-on)
+  - [What changed](#what-changed)
   - [Results](#results)
-- [Memory: ppiclF Arrays Sized at Run Time](#memory-ppiclf-arrays-sized-at-run-time)
-  - [The Problem](#the-problem)
-  - [What Changed](#what-changed-1)
-  - [How the Arrays Grow](#how-the-arrays-grow)
-  - [Two Bugs Found on the Way](#two-bugs-found-on-the-way)
-  - [How It Was Checked](#how-it-was-checked)
-  - [What Changes for Users and Developers](#what-changes-for-users-and-developers)
-  - [Field Sizes Set at Run Time](#field-sizes-set-at-run-time)
-- [Particle Properties (rprop)](#particle-properties-rprop)
-  - [Ghosts Carry Only What the Neighbour Search Reads](#ghosts-carry-only-what-the-neighbour-search-reads)
-  - [Particle Output: A List of Named Fields](#particle-output-a-list-of-named-fields)
-  - [Unused Slots Removed, the Rest Grouped by Job](#unused-slots-removed-the-rest-grouped-by-job)
-- [Particle Bins: Number of Bins per Direction](#particle-bins-number-of-bins-per-direction)
-  - [What Went Wrong](#what-went-wrong)
-  - [The New Count](#the-new-count)
-  - [How the New Count Was Checked](#how-the-new-count-was-checked)
-- [MPI and Periodic Boundaries](#mpi-and-periodic-boundaries)
-- [2D Runs](#2d-runs)
-  - [How It Works](#how-it-works)
-  - [Choosing the Thickness](#choosing-the-thickness)
-  - [Two Bugs Found on the Way](#two-bugs-found-on-the-way-1)
-  - [How It Was Checked](#how-it-was-checked-1)
-  - [The Wedge against 3D](#the-wedge-against-3d)
-- [Strong-Shock Numerics: Open Findings](#strong-shock-numerics-open-findings)
-  - [The Test](#the-test)
-  - [Results](#results-1)
-  - [What Is Established](#what-is-established)
-  - [What Is Not Established](#what-is-not-established)
-- [Gradients for Particle Forces](#gradients-for-particle-forces)
-  - [What the Particles Receive](#what-the-particles-receive)
-  - [Why Not the Gas Gradient](#why-not-the-gas-gradient)
-  - [Effect on the Forces](#effect-on-the-forces)
-  - [Why a Quadratic Fit](#why-a-quadratic-fit)
-  - [The Same Shock in MFC](#the-same-shock-in-mfc)
-  - [How It Is Checked](#how-it-is-checked)
+- [Run-time sized ppiclF arrays](#run-time-sized-ppiclf-arrays)
+  - [The problem](#the-problem)
+  - [What changed](#what-changed-1)
+  - [How the arrays grow](#how-the-arrays-grow)
+  - [Two bugs found on the way](#two-bugs-found-on-the-way)
+  - [How it was checked](#how-it-was-checked)
+  - [Recent changes](#recent-changes)
+  - [Field sizes set at run time](#field-sizes-set-at-run-time)
+- [Particle Properties (rprop)](#particle-properties)
+  - [Lighter ghost particles](#lighter-ghost-particles)
+  - [Named particle output fields](#named-particle-output-fields)
+  - [Slot cleanup and grouping](#slot-cleanup-and-grouping)
+- [Bins per direction](#bins-per-direction)
+  - [What went wrong](#what-went-wrong)
+  - [The new count](#the-new-count)
+  - [How the new count was checked](#how-the-new-count-was-checked)
+- [MPI and periodic boundaries](#mpi-and-periodic-boundaries)
+- [Periodicity from the BC file](#periodicity-from-the-bc-file)
+  - [What changed](#what-changed-2)
+  - [How it was checked](#how-it-was-checked-1)
+  - [Walls versus periodicity](#walls-versus-periodicity)
   - [Limits](#limits)
-- [Still Open](#still-open)
-- [Reproducing the Figures](#reproducing-the-figures)
+- [Particles outside the domain](#particles-outside-the-domain)
+  - [The check](#the-check)
+  - [How the check was tested](#how-the-check-was-tested)
+- [2D runs](#2d-runs)
+  - [How it works](#how-it-works)
+  - [Choosing the thickness](#choosing-the-thickness)
+  - [Two bugs found on the way](#two-bugs-found-on-the-way-1)
+  - [How it was checked](#how-it-was-checked-2)
+  - [The wedge against 3D](#the-wedge-against-3d)
+- [Strong-shock open findings](#strong-shock-open-findings)
+  - [The test](#the-test)
+  - [Results](#results-1)
+  - [What is established](#what-is-established)
+  - [What is not established](#what-is-not-established)
+- [Gradients for particle forces](#gradients-for-particle-forces)
+  - [What the particles receive](#what-the-particles-receive)
+  - [Why not the gas gradient](#why-not-the-gas-gradient)
+  - [Effect on the forces](#effect-on-the-forces)
+  - [Why a quadratic fit](#why-a-quadratic-fit)
+  - [The same shock in MFC](#the-same-shock-in-mfc)
+  - [How it is checked](#how-it-is-checked)
+  - [Limits](#limits-1)
+- [Post-processing on many ranks](#post-processing-on-many-ranks)
+  - [The problem](#the-problem-1)
+  - [What changed](#what-changed-3)
+  - [Results](#results-2)
+  - [How it was checked](#how-it-was-checked-3)
+  - [Limits](#limits-2)
+- [Periodic-corner virtual cells](#periodic-corner-virtual-cells)
+  - [The problem](#the-problem-2)
+  - [What changed](#what-changed-4)
+  - [Results](#results-3)
+  - [How it was checked](#how-it-was-checked-4)
+  - [Limits](#limits-3)
+- [Still open](#still-open)
+- [Reproducing the figures](#reproducing-the-figures)
 
 ## Summary
 
@@ -84,6 +105,8 @@ and one unit test.
 | Interpolation | Inverse distance (1/d³) had errors of up to ±18% of the change in density across one cell, even in a linear field, and was discontinuous at cell faces. A particle sheet hit by a planar shock rippled with the cell size (57 µm standard deviation after 250 µs) | Weighted linear least squares, exact for linear fields; the sheet stays flat (0.07 µm) | [89f9661](https://github.com/thierrydaoud/Rocflu/commit/89f9661), [6d00ca4](https://github.com/thierrydaoud/Rocflu/commit/6d00ca4) |
 | Projection | The kernel used one length for every direction, so the spread on stretched cells was wrong | Each direction is scaled by its own cell length | [414ce7f](https://github.com/thierrydaoud/Rocflu/commit/414ce7f) |
 | Projection | Cells just outside the bin domain were dropped, so cloud-edge particles reached 8 cells instead of 27; φ was ~8% too high at the edge | Map those cells to particle bins | [affad85](https://github.com/thierrydaoud/Rocflu/commit/affad85) |
+| Projection | The 27 cells were the physically nearest within 1.5 times the largest cell on the rank, so the deposit depended on the bins and the number of ranks (φ up to 2.3·10⁻⁴ of its max between two layouts), and on stretched cells it skipped neighbours along the long side | The 27 with the smallest scaled distance, each within 1.5 of its own cell length: the cells with the largest weights, the same on any layout | [5ade667](https://github.com/thierrydaoud/Rocflu/commit/5ade667) |
+| Bins | ppiclF gave one rank to every bin, so with a bed filling part of the domain many ranks held empty bins while the busiest held thousands of particles (6,628 at t = 0 on the quarter cylinder, 40% bed, 224 ranks) | Only bins with particles get a rank, on the finest layout whose bins with particles fit the ranks; a particle moving into a bin without a rank makes new bins at once. Busiest bin 4,318, 1.41 times faster per step | [fb0fc60](https://github.com/thierrydaoud/Rocflu/commit/fb0fc60) |
 | Closures | Forces and heat transfer were skipped below 1 mm/s slip, and the old value was kept | Evaluate at any slip; skip only the quasi-steady drag at zero slip | [f0ae123](https://github.com/thierrydaoud/Rocflu/commit/f0ae123) |
 | Quasi-steady drag | Gidaspow's C_D was capped below Re = 0.1 (100% error); Osnes had a spurious Knudsen reduction (25% error) | Correlations match the published ones; QSFORCE renumbered | [94607fd](https://github.com/thierrydaoud/Rocflu/commit/94607fd) |
 | Heat transfer | Gunn's and Sun's Nusselt correlations were evaluated with the particle Reynolds number Re_p instead of the mean slip Reynolds number Re_m = ε_f Re_p they were fitted with: Nu up to 35% too high (Sun) and 62% (Gunn) at ε_s = 0.5 | Both use Re_m; Sun's Nu is within 7.9% of its PR-DNS data on average (20.9% before) | [3c677d9](https://github.com/thierrydaoud/Rocflu/commit/3c677d9) |
@@ -107,9 +130,13 @@ and one unit test.
 | Particle bins | A particle bed stretched along one direction stopped the run with "Error in Createbins": the bin count split the bins with a wrong formula and went on with too many bins when its search failed (12% of bin boxes in a scan) | Bins added one at a time to the direction with the longest bins; valid for every box. Unit test in the suite | [0688f68](https://github.com/thierrydaoud/Rocflu/commit/0688f68), [0887252](https://github.com/thierrydaoud/Rocflu/commit/0887252) |
 | 2D | ppiclF stopped unless it was in 3D, so a 2D case had to run as a thin 3D one | `DIMENS 2` sets `ppiclf_ndim` 2: bins, ghosts, interpolation, projection, neighbour search and walls work in the plane; about 11 times faster on the wedge | [e687f98](https://github.com/thierrydaoud/Rocflu/commit/e687f98) |
 | Time step | Virtual faces counted in the CFL sum, so a thin 2D mesh took more steps (2227 at Δz = 0.1 mm against 403 at 10 mm) | Left out: 385 steps at every thickness, and stricter case checks | [6016d2a](https://github.com/thierrydaoud/Rocflu/commit/6016d2a) |
+| Periodicity | Particle periodicity was set apart from the gas, with `PERIODICX/Y/Z` kept in step with the `.bc` by hand, and a sector of a cylinder could be periodic only for the gas: the particles needed symmetry planes, where the bed ran ahead along the walls | Particle periodicity comes from the `BC_PERIODIC` pairs of the `.bc`. A rotation makes the particles rotationally periodic: they cross the planes, and the interpolation, the projection and the collisions reach across them | [3095a9c](https://github.com/thierrydaoud/Rocflu/commit/3095a9c), [7465182](https://github.com/thierrydaoud/Rocflu/commit/7465182), [8cdbe19](https://github.com/thierrydaoud/Rocflu/commit/8cdbe19), [84d94fd](https://github.com/thierrydaoud/Rocflu/commit/84d94fd) |
+| Linear periodicity | With one direction periodic, a particle was wrapped in all three: one crossing a wall of a z-periodic domain jumped by the domain length, out of the mesh | Wrapped only in the periodic directions | [3aa799c](https://github.com/thierrydaoud/Rocflu/commit/3aa799c) |
+| Particles outside the domain | At start-up only a particle outside the box around the grid gave a warning, and the run went on. A particle that left later (an outflow, a wall without `PARTWALL 1`) was not reported: the run went on to the end, or stopped later with "Singular least-squares interpolation matrix" | The run stops as soon as a particle's centre is outside the fluid domain, at start-up or in any stage, and prints the particle's line in `points.dat`, its position and the patch it crossed | (section "Particles outside the fluid domain") |
 | Particle gradients | The particle forces used the gas solver's WENO-smoothed gradients: at a shock a particle got 58% of the pressure-gradient impulse | A separate least-squares fit with the resolvable second derivatives, without WENO or limiter: the impulse is exact to 0.1%, and no false wall-normal gradient (30% with a linear fit) | [2c93e55](https://github.com/thierrydaoud/Rocflu/commit/2c93e55) |
+| Post-processing | `rflupost` ran on one process: 44 min for a case of 112 regions and 497 steps on Dane, 82–210 s of it checking the dump files one by one | The regions, then the particle steps, are shared among the ranks; complete steps come from one listing of `restart_data/`; `rocflu.sh run` and `rocflu.sh post` use the ranks of the job: 35 s on 112 ranks, byte-identical output | [02f7a2f](https://github.com/thierrydaoud/Rocflu/commit/02f7a2f), [8fb5500](https://github.com/thierrydaoud/Rocflu/commit/8fb5500), [ffe97df](https://github.com/thierrydaoud/Rocflu/commit/ffe97df), [9d65d66](https://github.com/thierrydaoud/Rocflu/commit/9d65d66) |
 
-## Regression Tests
+## Regression tests
 
 Every fix on this branch is guarded by the suite in [Regression Tests](../tests/README.md). It
 runs small cases of the full code (grid, pre-processing, Rocflu and ppiclF) and judges
@@ -120,23 +147,29 @@ decomposition independence), which say whether the result is right. The cases ar
 - **Shock tube** (15 cases): a Mach 1.27 shock over 1, 2 or 4 particles, one- and two-way,
   with each force model switched on in turn (added mass, pressure gradient, viscous
   unsteady, heat transfer, quasi-steady fluctuations, Parmar and Gidaspow drag).
-- **Box** (25 cases): an 8 mm cube, periodic or closed. Momentum and energy exchange,
+- **Box** (26 cases): an 8 mm cube, periodic or closed. Momentum and energy exchange,
   a quiescent cloud, heat exchange at rest, interpolation of a linear field, the
   projection on elongated cells, collisions through ghosts and periodic faces, binary
-  collisions, and particle–wall collisions.
+  collisions, particle–wall collisions, and a Newton's cradle across a periodic face.
 - **Gas only** (6 cases): a pressure jump in a closed, a periodic and a symmetry box,
   testing the flow solver's own conservation.
-- **2D** (21 cases): the coupling, interpolation, projection, collisions, walls and gas
-  conservation with `DIMENS 2` (see [2D Runs](#2d-runs)).
+- **2D** (22 cases): the coupling, interpolation, projection, collisions, walls and gas
+  conservation with `DIMENS 2` (see [2D runs](#2d-runs)), and particles crossing the
+  planes of a 5° wedge.
+- **Sector** (4 cases): rotational periodicity in a quarter cylinder (see
+  [Periodicity from the BC file](#periodicity-from-the-bc-file)).
+- **Stop** (3 cases): runs that must stop, because a particle is outside the fluid
+  domain at start-up or leaves it (see
+  [Particles outside the domain](#particles-outside-the-domain)).
 - **Unit** (1 test): ppiclF's bin count, without MPI (see
-  [Particle Bins](#particle-bins-number-of-bins-per-direction)).
+  [Particle Bins](#bins-per-direction)).
 
 Most cases run on 1, 2 and 4 ranks and must give the same particles on each. To run
 them, from `tests/`:
 
 ```bash
 module purge; module load gcc/14.2.0 openmpi/5.0.7
-./run_tests.py run                     # all 67 cases and the unit test
+./run_tests.py run                     # all 76 cases and the unit test
 ./run_tests.py run -o box/walls        # a subset
 ```
 
@@ -144,7 +177,7 @@ module purge; module load gcc/14.2.0 openmpi/5.0.7
 run on a login node or through Slurm, read a failure and regenerate goldens after an
 intended change.
 
-## Interpolation: Weighted Linear Least Squares
+## Least-squares interpolation
 
 A tracer moves across cells in a gas whose density varies linearly in x. Each cell
 centre holds the exact value, so a correct interpolation returns the straight line.
@@ -158,7 +191,7 @@ round-off, and its value is continuous as the particle crosses a face. Each cell
 enters each bin's stencil only once; before, a two-bin periodic case counted some cells
 twice.
 
-### Choosing the Interpolation Method
+### Which interpolation to use
 
 Rocflu stores each field as one value per cell, at the cell centroid. ppiclF has to turn
 those values into the value at a particle. Four common ways to do it:
@@ -236,7 +269,7 @@ References:
   particle-localization algorithm for unstructured grids," *J. Comput. Phys.* 225,
   2198–2213 (2007).
 
-### Interpolation in Shock-Driven Flows
+### Interpolation across shocks
 
 **Same instant, different places in the cells.** Stationary tracers sit at four fixed x
 positions in a planar shock (Ms 1.27, 1 mm cells): one behind the shock and three inside
@@ -332,9 +365,9 @@ at every cell face, clearest in dp/dx (bottom row), so a particle crossing a fac
 sudden change in its pressure-gradient force. Both methods converge to the same profile
 when the cells are halved.
 
-## Where a Particle Stage Spends Its Time, and a Faster Stencil Search
+## Particle stage cost and search
 
-### Measured Breakdown
+### Measured breakdown
 
 Case: periodic 8 mm box, 32³ cells, 50,653 particles (a 37³ lattice, dp = 100 µm), gas at 50 m/s,
 two-way coupling, 4 ranks on one node, 75 steps (210 RK stages timed). Each phase was timed with
@@ -360,13 +393,15 @@ So most of the time goes into finding the cells around each particle, not into t
 fields: sizing the fields at run time saves about 15% of a QS-only run; the stencil search was
 the larger target.
 
-### A Faster Stencil Search
+### A faster stencil search
 
 For every particle, `SBParticleToCellMap` scans the cells of the 27 subbins around it (about 150
 cells; subbins are 1.8 cell lengths wide). A cell goes into the least-squares stencil if the
 particle is inside its support (at most 64 cells, kept sorted by distance and then offset, so
 the sums do not depend on the order cells arrive in), and into the 27-cell projection list if it
-is within 1.5 cell lengths. Per candidate cell the old code
+is within 1.5 of its own cell length in each direction (see
+[Cells a particle deposits onto](#cells-a-particle-deposits-onto)). Per candidate
+cell the old code
 
 - checked it against every stencil cell found so far (up to 64): same cell, or a copy of it at
   the same offset (a cell received twice in a two-bin periodic box);
@@ -406,7 +441,7 @@ they change the order cells arrive in, which decides between cells at exactly th
 at the edge of the 27-cell projection list, so results could change in the last bits; that is
 left for later.
 
-## Projection: Kernel Width per Direction, and Cloud-Edge Cells
+## Projection kernel width
 
 A single particle is moved along x, and the panels show how its volume fraction φ is
 shared among the cells (left) and the spread σ/Δl of that share (right). The top row uses
@@ -424,7 +459,60 @@ cube cells, the bottom row 2:1:1 cells.
 
 The kernel width is still about 0.46h, so it depends on the mesh.
 
-## Low-Slip Closures
+### Cells a particle deposits onto
+
+A particle deposits onto at most 27 cells, with weights
+
+  w = V_cell · exp(−2.305 · dNSQ),  dNSQ = Σ_l (Δx_l / L_l)²,
+
+normalised to sum to 1. Δx_l is the offset from the particle to the cell centre and L_l the
+cell's own length in direction l, so dNSQ = 1 is one cell length away (weight 0.1) and
+dNSQ = 4 two cell lengths (10⁻⁴).
+
+The weight used each cell's own lengths, but the cells were chosen differently:
+
+| | Before [5ade667](https://github.com/thierrydaoud/Rocflu/commit/5ade667) | Now |
+|---|---|---|
+| Candidates | \|Δx_l\| ≤ 1.5 × the largest cell **on the rank** | \|Δx_l\| ≤ 1.5 × the cell's **own** length L_l |
+| The 27 kept | smallest physical distance Σ Δx_l² | smallest dNSQ, the largest weights |
+
+Two things went wrong with the old choice:
+
+- **It depended on the bins.** The largest cell on a rank depends on which cells its bin
+  holds, so the same particle on the same mesh deposited differently with another bin
+  layout or number of ranks. On `sector/cradle/np4`, 2×2 and 4×4 bins gave φ differing by up
+  to 2.3·10⁻⁴ of its maximum in 69 cells: the finer bins held smaller cells, the box shrank
+  from 1.49 to 1.27 mm, particles lost cells and the weights were renormalised over the rest.
+  Now φ is bit-identical between the two layouts.
+- **It skipped neighbours on stretched cells.** Ranked by physical distance, cells many short
+  lengths away came before the neighbours along the long side. On cells of 1 mm × 0.1 mm the
+  27 kept were a column of 27 cells across the short side (weights down to 10⁻¹⁶⁹), and the
+  neighbours along the long side, with weight 0.1, were left out. Now the 27 are the cells
+  with the largest weights; on that mesh the 3 × 3 block.
+
+On cube cells of one size the two choices are the same, and so are the results: 66 of the
+80 suite cases are byte-identical. The cases with non-cubic cells change (sectors, the wedge
+and `shocktube/one-way/pg-impulse`): particle φ by 0.2–1.4% of its maximum, all physics checks
+pass, and the quarter and full sectors still agree exactly.
+
+On the quarter cylinder with the 5% bed (90,005 particles, 224 ranks, 10 steps):
+
+| | Before | Now |
+|---|---|---|
+| Cells per particle | 27 | 27 |
+| Largest dNSQ kept | 10.3 (weight 5·10⁻¹¹) | 6.2 (weight 7·10⁻⁷) |
+| Cells with φ > 0 | 14,138 | 13,632 |
+| Total φ | 617.631 | 617.595 |
+
+The share of a particle's deposit that goes to other cells has a median of 2.7% and a 99th
+percentile of 20%; the largest local change in φ is 6.1·10⁻³, against a peak φ of 0.083. Runs
+before and after this change differ by that much.
+
+The projection and the least-squares interpolation still use different cells: the
+interpolation takes every cell whose support (1.8 of its own lengths) contains the particle,
+with a weight that goes smoothly to zero at the support's edge, and no cap.
+
+## Low-slip closures
 
 ![Low-slip closures, old vs new](figures/fig_closures.png)
 
@@ -436,7 +524,7 @@ The kernel width is still about 0.46h, so it depends on the mesh.
 - **(c) Fox Nusselt number.** The old code gave Nu = 0 below 1 mm/s and floored Re_p at
   0.1. The new formula tends smoothly to 2.
 
-## Quasi-Steady Drag
+## Quasi-steady drag
 
 Rows 1–2: C_D from each code's Fortran routine at M → 0 and φ = 0, compared with the
 published correlations. Row 3: a particle released at rest in gas at 1 m/s (Re₀ = 1),
@@ -456,7 +544,7 @@ M ≥ 1e-6 floor in Loth's terms. The modified Parmar model was removed.
 > **Input decks:** `QSFORCE` is now 0 none, 1 Gidaspow, 2 Parmar, 3 Osnes.
 > 4 stops with an error. Decks that used `QSFORCE 2` for Osnes must change to `3`.
 
-## Heat Transfer: Reynolds Number in the Gunn and Sun Correlations
+## Reynolds number in Gunn and Sun
 
 The convective heat rate into particle p is
 
@@ -491,7 +579,7 @@ now double.
 The compiled `HTModel_Gunn` and `HTModel_Sun` agree with the published formulas to 4e-16
 and 2e-16.
 
-### Nusselt Number against PR-DNS
+### Nusselt number against PR-DNS
 
 The PR-DNS points (with 95% confidence intervals) are those of Sun et al. (2015) Fig. 5,
 read from the vector paths of the PDF. Read back the same way, the paper's own correlation
@@ -512,7 +600,7 @@ Solid lines: with Re_m (now). Dashed lines: with Re_p (before).
 Sun's 7.9% matches the "about 7%" the paper gives. Gunn's correlation overpredicts this
 PR-DNS by 20–60% even with Re_m (as in Sun's Fig. 4); Re_p added another 10–40%.
 
-### Mean Scaled Fluid Temperature
+### Mean scaled fluid temperature
 
 ![⟨θ⟩ with Re_m and Re_p against PR-DNS](figures/fig_ht_theta.png)
 
@@ -521,7 +609,7 @@ with Re_m (the paper gives 5%) and 5.4% with Re_p; 27 of 30 points lie inside th
 interval. Re only enters ⟨θ⟩ through exp(−Re^0.4 ε_s), so Re_m against Re_p changes it by
 2% at most: almost all of the old error came from Nu.
 
-### Heat Rate in a Run
+### Heat rate in a run
 
 A periodic 8 mm box with 13,824 particles fixed on a lattice (3 × 3 × 3 per cell, so ε_s
 is uniform), held at 394 K with `VELOCITYMODEL 0`, in gas at 294 K moving at Re_m = 50.
@@ -543,7 +631,7 @@ the paper.
 The `shocktube/two-way/heat-transfer` golden (Gunn) was refreshed; its four particles sit
 where ε_f ≈ 1, so it changed by less than 1e-5 of each field's maximum.
 
-## Heat Transfer: Sun's Correlation in Dilute Regions
+## Sun's correlation when dilute
 
 Sun et al. (2015) fitted their correlation for 0.1 ≤ ε_s ≤ 0.5 and 1 ≤ Re_m ≤ 100. Below
 ε_s = 0.1 the code extrapolated it, and it reaches the wrong single-sphere limit.
@@ -573,7 +661,7 @@ the smaller error. Blending into Gunn instead dips 19–26%.
 
 This is a modelling choice: no data fixes Nu between a single sphere and ε_s = 0.1.
 
-### Mean Temperature Decay against PR-DNS
+### Temperature decay vs PR-DNS
 
 Zhou et al. (2024, Fig. 7) give PR-DNS of the axial decay rate λ_m of the mean fluid
 temperature in a fixed bed down to ε_s = 0.01. Their eq. 28 makes λ_m proportional to
@@ -594,9 +682,9 @@ Below 0.1 the new model is still low at Re_m = 1 (0.57–0.82 of the PR-DNS) and
 ε_s ≈ 0.03: eq. 28 uses ε_s, while Zhou's fit uses D₁, which is about twice as large at 0.01.
 So the points check the trend, not the blend's shape.
 
-### Heat Rate in a Dilute Run
+### Heat rate in a dilute run
 
-The lattice box of [Heat Rate in a Run](#heat-rate-in-a-run) with `HEATTRANSFER 5` at
+The lattice box of [Heat rate in a run](#heat-rate-in-a-run) with `HEATTRANSFER 5` at
 Re_m = 50, against N·Q_p from the blended formula:
 
 | ε_s | Run / formula |
@@ -608,7 +696,7 @@ Re_m = 50, against N·Q_p from the blended formula:
 The 0.3% is the same start-up loss as above. The regression case `box/sun-dilute/np1`
 (gas at 5 m/s through 40 particles at 394 K, cell ε_s up to 0.075) covers the blend.
 
-## Random Numbers for the Stochastic Models
+## Random numbers
 
 The quasi-steady force fluctuations (`QSFLUCT`; 1 Lattanzi, 2 Osnes at the time, now 1 Osnes) and pseudo-turbulence
 (`PSEUDOTURB`) add Gaussian noise to each particle (Box–Muller from uniform numbers).
@@ -659,7 +747,7 @@ The advantages:
   (np1 and np2, the cloud above) checks that the noise is on and that both rank counts
   agree; the old generator fails it.
 
-## Particle Collisions
+## Particle collisions
 
 Collisions use a soft-sphere model: overlapping particles push each other apart with a
 spring and a dashpot. The spring stiffness is the softer of two values:
@@ -672,7 +760,7 @@ spring and a dashpot. The spring stiffness is the softer of two values:
 
 The dashpot is set from the chosen stiffness so that a linear contact rebounds with e.
 
-### Contact Stiffness from the Pair's Effective Mass
+### Contact stiffness
 
 Commit: [3afd23a](https://github.com/thierrydaoud/Rocflu/commit/3afd23a).
 
@@ -696,7 +784,7 @@ the approach speed rebounds to e = 0.697 for the head-on pairs (EREST = 0.7). Mo
 conserved to 1e-5 and angular momentum about the centre of mass to 0.5%, including in
 the oblique pair (panel 4), where friction sets both particles spinning.
 
-### Ghost Particles and the Neighbour Search
+### Ghosts and neighbour search
 
 Commits: [f7a3980](https://github.com/thierrydaoud/Rocflu/commit/f7a3980), [0bb2e4b](https://github.com/thierrydaoud/Rocflu/commit/0bb2e4b), [82d4ca4](https://github.com/thierrydaoud/Rocflu/commit/82d4ca4).
 
@@ -723,7 +811,7 @@ momentum is unchanged.
 Two robustness fixes came with this:
 - Sending or receiving more ghosts than `PPICLF_LPART_GP` wrote past the end of the ghost
   arrays. The run now stopped with a message; since [e227f99](https://github.com/thierrydaoud/Rocflu/commit/e227f99) the ghost arrays grow instead
-  (see [Memory](#memory-ppiclf-arrays-sized-at-run-time)). Ghosts no longer carry the projection values,
+  (see [Memory](#run-time-sized-ppiclf-arrays)). Ghosts no longer carry the projection values,
   which shrinks the ghost arrays by 30% (about 520 to 360 MB per rank at LPART = 80000).
 - The subbin contents were dense tables of (subbins × particles) 4-byte integers. A 2 cm
   bin with 0.4 mm subbins has 140,608 subbins, so 50,000 particles requested about 28 GB
@@ -733,16 +821,16 @@ Two robustness fixes came with this:
   grew with the square of the cells per bin; it uses the same lists now. Results are
   byte-identical.
 
-## Particle–Wall Collisions
+## Particle–wall collisions
 
 Commit: [2ff0cd8](https://github.com/thierrydaoud/Rocflu/commit/2ff0cd8).
 
-### Turning Walls On
+### Turning walls on
 
 A slip-wall or no-slip-wall section of the `.bc` file with `PARTWALL 1` makes that patch
 a particle wall:
 
-```
+```inp
 # BC_SLIPW
 PATCH     1 2
 NAME      SlipWall
@@ -762,7 +850,7 @@ them point each way), it had to be kept consistent with the mesh by hand, and wa
 the gas sees are exactly the fluid mesh walls. A deck that used it needs `PARTWALL 1` on
 its wall patches instead.
 
-### What Changed
+### What changed
 
 - **Same force law as pairs.** The pair contact force is now one routine
   (`ppiclf_user_ContactForce`) used by pairs and walls. The wall is a partner of infinite
@@ -779,8 +867,8 @@ its wall patches instead.
 - **A fluid side.** A patch wall pushes a particle back towards the fluid even when the
   particle's centre has crossed the wall. The old wall turned its normal towards whichever
   side the centre was on, so once the centre crossed, the wall pushed it out of the domain.
-  This assumes that the solid behind a `PARTWALL` patch is at least `NEIGHBORWIDTH` thick
-  (at least 4 diameters), which holds for the boundary of the fluid domain.
+  This assumes that the solid behind a `PARTWALL` patch is at least max(4 diameters,
+  `NEIGHBORWIDTH`) thick, which holds for the boundary of the fluid domain.
 - **Search.** Wall triangles are filed into the collision subbins of each rank, so a
   particle only checks the triangles near it. The old code checked every wall for every
   particle.
@@ -827,11 +915,11 @@ fails it: the 300 m/s particle leaves the domain and the run crashes. At an edge
 corner each wall's friction also slows the motion towards the other walls (e ≈ 0.55 at
 the edge, 0.47 in the corner with μ = 0.4), so there the test only checks the rebound.
 
-## Memory: ppiclF Arrays Sized at Run Time
+## Run-time sized ppiclF arrays
 
 Commits: [c1ac692](https://github.com/thierrydaoud/Rocflu/commit/c1ac692), [0d4d86c](https://github.com/thierrydaoud/Rocflu/commit/0d4d86c), [e227f99](https://github.com/thierrydaoud/Rocflu/commit/e227f99), [074d58d](https://github.com/thierrydaoud/Rocflu/commit/074d58d).
 
-### The Problem
+### The problem
 
 ppiclF kept its data in Fortran COMMON blocks whose sizes were fixed when the code was
 compiled, in `libpicl/user_files/PPICLF_USER.h`:
@@ -857,7 +945,7 @@ touched every page:
 - One limit was not checked at all: when a rank's bins overlapped more than `PPICLF_LEE`
   fluid cells, the extra cells were dropped on receive without a message (see below).
 
-### What Changed
+### What changed
 
 The change was made in three steps, each built and run through the whole regression
 suite twice before the next one:
@@ -882,9 +970,9 @@ suite twice before the next one:
 
 The modules and allocatable arrays are standard Fortran 90; the files stay in fixed form
 (72 columns), which gfortran compiles as before. The module files (`.mod`) are written to
-`libpicl/build/`.
+`build/staging/<config>/modules/ppiclF/`.
 
-### How the Arrays Grow
+### How the arrays grow
 
 The number of particles on a rank changes during a run: ppiclF assigns particles to ranks
 by spatial bins, and a cloud that is compressed or swept downstream piles into fewer
@@ -916,7 +1004,7 @@ particles each. It now gives every rank an equal block, ⌈total / ranks⌉, the
 Rocflu uses for `points.dat`; ppiclF then moves the particles to the ranks that own their
 bins, as before. (Restart itself is still unverified; see [Still open](#still-open).)
 
-### Two Bugs Found on the Way
+### Two bugs found on the way
 
 - **Cells dropped without a message (`MapOverlapGrid`).** Only the number of cells a rank
   *sent* was checked against `PPICLF_LEE`; the number it *received* was not. A rank whose
@@ -931,7 +1019,7 @@ bins, as before. (Restart itself is still unverified; see [Still open](#still-op
   and the 2- and 4-rank cases crashed at exit. The position is now read into a local
   variable and copied only for the rank's own particles. Valgrind found this one.
 
-### How It Was Checked
+### How it was checked
 
 - **Regression suite:** 35 PASS, twice, after each of the three steps, with the goldens
   unchanged. Since every capacity starts at 1, every case grows its arrays many times (on
@@ -953,7 +1041,7 @@ Most of the remaining 265 MB is Rocflu and MPI. The fixed-size data of the solve
 executable `rflump` (its `bss` segment) went from 1.8 GB to 0.5 MB. With `VISCOUSUNSTEADY 1` the history is allocated as
 before, per particle (about 12 kB per particle for 50 steps).
 
-### What Changes for Users and Developers
+### Recent changes
 
 - `PPICLF_USER.h` no longer has `PPICLF_LPART`, `PPICLF_LEE`, `PPICLF_LWALL`, `PPICLF_VU` or
   `PPICLF_LRP3`. There is nothing to raise for a larger run.
@@ -970,7 +1058,7 @@ before, per particle (about 12 kB per particle for 50 steps).
 - The number of entries per particle or cell is set at run time too; see the next
   section.
 
-### Field Sizes Set at Run Time
+### Field sizes set at run time
 
 The three steps above size each array's particle, ghost, cell or wall dimension from
 the run. The other dimension, how many entries a particle or a cell carries, was still a
@@ -1012,7 +1100,7 @@ In [074d58d](https://github.com/thierrydaoud/Rocflu/commit/074d58d) the layout i
 (the suite and model variants) every particle and flow file is
 byte-identical to [f4d6486](https://github.com/thierrydaoud/Rocflu/commit/f4d6486); 35 PASS twice.
 
-#### Only the fields the physics needs
+#### Only the fields physics needs
 
 With the sizes set at start-up, `ppiclf_user_Layout` now reads the PICL flags and keeps
 only the fields that a model that is on uses.
@@ -1053,7 +1141,7 @@ without `COLLISIONS` ≥ 2). Dropping them changes slot
 numbers from run to run, which Rocflu, which knows them only as compile-time constants,
 would need to follow.
 
-## Particle Properties (`rprop`)
+## Particle properties
 
 `ppiclf_rprop(:, i)` holds everything about particle `i` that is not in the state
 `y`. It had 59 slots doing four different jobs, in no particular order, and all of them
@@ -1081,7 +1169,7 @@ Planned, one commit at a time:
    particle are interpolated again before every stage. The suite's restart test shows that
    this is enough: a restarted run ends byte-identical to one that never stopped.
 
-### Ghosts Carry Only What the Neighbour Search Reads
+### Lighter ghost particles
 
 Commit: [a7f5748](https://github.com/thierrydaoud/Rocflu/commit/a7f5748).
 
@@ -1144,7 +1232,7 @@ Times are medians of the 3 runs; the ghost exchange varied by up to ±0.6 s betw
 The case and scripts are in `tests/_work/bench` (not tracked): `bench_setup.py` makes the case,
 `bench_run.sh` runs it and `analyze.py` reads the `GHOSTT` lines the timed builds print.
 
-### Particle Output: A List of Named Fields
+### Named particle output fields
 
 Being in `rprop` and being written to the particle files are now separate questions.
 The writer (`ppiclf_io_WriteParticleVTU`) used to write all of `y`, all 59 `rprop`
@@ -1186,14 +1274,14 @@ exists. A new run (no `.rin` file) is unaffected.
 
 **Regression suite.** The template input turns on `PARTICLE_WRT`, `GAS_WRT` and
 `GRADGAS_WRT`, so the goldens keep checking the same quantities (the gradients only where a
-model needs them; see [Only the fields the physics needs](#only-the-fields-the-physics-needs)). The harness and the 32
+model needs them; see [Only the fields physics needs](#only-the-fields-physics-needs)). The harness and the 32
 goldens with particles use the new names; the conversion renamed keys only (8,790
 values compared, none changed) and dropped the superparticle loading, which was 1.0 in
 every golden. Checked: in all cases with particles (the suite and model variants), every named field is bit-identical to the
 field it replaces in the files of [74b8f87](https://github.com/thierrydaoud/Rocflu/commit/74b8f87) (e.g. `rho_g` to `rpro02`), and the flow
 files are byte-identical. The default output alone and `MODEL_WRT` with `QSFLUCT` were also run.
 
-### Unused Slots Removed, the Rest Grouped by Job
+### Slot cleanup and grouping
 
 Six unused `rprop` slots and one interpolated field were removed. The `PPICLF_R_*` names
 are unchanged; only their numbers moved, so each job is one block (`PPICLF_USER.h`):
@@ -1232,7 +1320,7 @@ Checked: 35 PASS twice; in all cases with particles (the suite and model variant
 bit-identical to the old field it replaces in the files of [74b8f87](https://github.com/thierrydaoud/Rocflu/commit/74b8f87), and the flow files
 are byte-identical.
 
-## Particle Bins: Number of Bins per Direction
+## Bins per direction
 
 ppiclF splits the box around the particles into bins, at most one per MPI rank, and each
 rank holds the particles in its bin. Particles within a filter width of a bin face are
@@ -1241,11 +1329,11 @@ in every direction (the larger of the projection filter width and the neighbour-
 width), and there can be no more bins than ranks. The bins are recomputed when a particle
 leaves the previous bin box.
 
-### What Went Wrong
+### What went wrong
 
 A particle bed that stretched along one direction stopped the run:
 
-```
+```text
  correct bin combination not found
  binERROR: Num Bins > NumProcessors          35          32          32
 PPICLF: ERROR (rank     0) Error in Createbins
@@ -1271,7 +1359,7 @@ Compiled on its own and run over 61,705 bin boxes on 8 to 128 ranks, this count 
 7,713 (12%): 4,686 stuck in its iteration ("CreateBin stuck in infinite loop") and 3,027
 as above. With the formula corrected, 4,261 still failed.
 
-### The New Count
+### The new count
 
 `ppiclf_comm_BinCounts` (`libpicl/source/ppiclf_bincounts.f`, [0688f68](https://github.com/thierrydaoud/Rocflu/commit/0688f68)) starts from one
 bin and keeps adding a bin to the direction whose bins are longest, among the directions
@@ -1298,10 +1386,10 @@ committed, the April 2025 count stops on the wedge bed at the crash.
 Unchanged: the bin box (the particles' extent plus a buffer, snapped to the walls),
 `BinMinLen`, and keeping the bins while every particle stays inside the previous bin box.
 
-### How the New Count Was Checked
+### How the new count was checked
 
 - Over 222,138 bin boxes on 8 to 256 ranks, the new count gives no invalid layout.
-- `unit/bin-counts` in [Regression Tests](../tests/README.md#unit-test) ([0887252](https://github.com/thierrydaoud/Rocflu/commit/0887252)) checks 10
+- `unit/bin-counts` in [Regression tests](../tests/README.md#unit-test) ([0887252](https://github.com/thierrydaoud/Rocflu/commit/0887252)) checks 10
   bin boxes against fixed counts and 333,207 layouts for validity. A copy of the count
   with the rank limit doubled fails it.
 - The wedge case (slip walls, 32 ranks) runs to 20 µs, where it stopped just after 12 µs. The
@@ -1309,7 +1397,7 @@ Unchanged: the bin box (the particles' extent plus a buffer, snapped to the wall
   64.8 × 6.9 × 1.4 mm.
 - The 38 regression cases pass.
 
-## MPI and Periodic Boundaries
+## MPI and periodic boundaries
 
 Each fix is checked by a regression case that compares 1, 2 and 4 ranks and checks the
 conservation budgets. The figures compare the commit before each fix with the current code,
@@ -1342,13 +1430,183 @@ on 1, 2 and 4 ranks.
 - **Uninitialized reads ([b10c5f1](https://github.com/thierrydaoud/Rocflu/commit/b10c5f1)).** The NSCBC patch `dv` is set at initialization, and an
   out-of-bounds read of `dv(4)` is fixed.
 
-## 2D Runs
+## Periodicity from the BC file
+
+Particle periodicity used to be an input of its own (`PERIODICX/Y/Z` in `# PICL`) that had
+to agree with the periodic patches of the gas. Rotational periodicity existed only for the
+gas: the old angular routines of ppiclF were commented out, so a quarter cylinder ran with
+symmetry planes, and in a radial blast the particle bed ran ahead along them. The
+particles now take their periodicity from the `BC_PERIODIC` pairs of `<case>.bc`, linear
+or rotational ([Boundary Conditions](BoundaryConditions.md#periodic-patches)).
+
+### What changed
+
+- **Read from the `.bc` ([3095a9c](https://github.com/thierrydaoud/Rocflu/commit/3095a9c)).** `PICL_SetPeriodicity` classifies each
+  pair: a translation makes the particles periodic along x, y or z (it must be the length
+  of the domain), anything else is a rotation about `AXIS` by `ANGLE`. The case validator
+  rejects `PERIODICX/Y/Z` and the old angular keys, pointing to the `.bc`.
+- **Crossing a plane ([7465182](https://github.com/thierrydaoud/Rocflu/commit/7465182)).** A particle that leaves through one plane
+  re-enters through the other, its position and every vector it carries rotated (the
+  `vec` lines of `ppiclf_slots.txt`, [e7d6aa1](https://github.com/thierrydaoud/Rocflu/commit/e7d6aa1)).
+- **Interpolation and projection ([8cdbe19](https://github.com/thierrydaoud/Rocflu/commit/8cdbe19)).** ppiclF also maps rotated images
+  of the cells near the planes, so the gas fit and the volume-fraction projection see the
+  cells on the other side. Vector fields are rotated before they are sent, and deposits are
+  rotated back.
+- **Collisions ([84d94fd](https://github.com/thierrydaoud/Rocflu/commit/84d94fd)).** Rotated ghost particles let a particle collide with
+  one on the other side of a plane.
+- **Linear periodicity ([3aa799c](https://github.com/thierrydaoud/Rocflu/commit/3aa799c)).** A particle was wrapped in all three
+  directions as soon as one was periodic; it is now wrapped only in the periodic ones.
+
+### How it was checked
+
+Six regression cases ([Regression tests](../tests/README.md#sector-cases)):
+
+- **Newton's cradle across a plane.** A chain of touching particles hit across the plane
+  y = 0 of a quarter cylinder, against the same chain rotated 45° into the sector. With
+  collisions as the only force any rotation is exact, so both must end the same, to
+  1e-10 m (`points.dat` holds 10 digits). The same test across a periodic face of a box
+  checks linear periodicity.
+- **Straight paths.** Particles without forces cross the planes of a 5° wedge several
+  times, and the planes and the z faces of a 3D quarter cylinder periodic in z: each ends
+  on its straight path, rotated or shifted back, to 1e-11 m. The 3D case found the linear
+  periodicity bug.
+- **Quarter against full cylinder.** A radial blast over frozen particles in a quarter
+  cylinder, against a full cylinder made of four copies of the quarter mesh: the gas at the
+  particles and their volume fraction agree to 3e-15.
+- **Existing cases.** The other 68 cases keep their goldens.
+
+A denser test, not in the suite: 150 particles at random positions in a quarter cylinder,
+with random velocities of about 10 m/s and collisions as the only force, against a full
+cylinder holding the same particles and their three rotated copies. In the animation the
+particles of the first quadrant are white in both panels and the others grey; in the
+quarter the grey ones are its rotated copies, drawn to show the full circle. Red marks a
+particle of the quarter more than dp/2 from its match in the full cylinder. The last view
+pairs every particle of the quarter with its match.
+
+![Collision cloud, quarter against full cylinder](figures/anim_rotper_cloud.gif)
+
+Up to 140 µs every particle of the quarter is within 0.06 dp of its match. At 200 µs, 7 of
+the 150 are more than dp/2 off (0.6 to 2.5 dp), all near the planes. The difference starts
+at round-off (1e-7 dp at 14 µs) and grows about tenfold every 25–30 µs: in a dense cloud
+each contact amplifies the difference left by the previous one, so no two runs that add in
+a different order can stay together. The same full cylinder on 16 and on 4 ranks drifts
+apart faster (416 of the 600 particles more than dp/2 off at 200 µs). This is why the
+suite tests periodicity with exact cases (cradle, straight paths, frozen particles).
+
+### Walls versus periodicity
+
+A radial blast over a particle bed in a 2D quarter cylinder (gas at the post-shock state
+for r < 6 mm; bed between r = 6.3 and 12.5 mm at φ = 0.40, dp = 100 µm; two-way coupling
+and collisions), on one mesh, with the two planes either slip walls that are also particle
+walls or a rotationally periodic pair. The wall run's bed (6978 particles) keeps 50 µm off
+the planes; the periodic bed (7122) is packed periodically across them. The wall run used
+[7ffe490](https://github.com/thierrydaoud/Rocflu/commit/7ffe490), before particle
+periodicity, and ended at 583 µs; the periodic run used
+[84d94fd](https://github.com/thierrydaoud/Rocflu/commit/84d94fd), which also counts
+periodic and symmetry faces once in the time step
+([473cb3d](https://github.com/thierrydaoud/Rocflu/commit/473cb3d)).
+
+![Bed shape, slip-wall against periodic planes](figures/fig_rotper_walls_bed.png)
+
+With slip walls the bed runs ahead along both planes; with periodic planes it does not, and
+away from the planes the two beds expand alike. Outer edge (95th percentile of r) within
+9° of a plane minus the outer edge between 20° and 70°:
+
+| t (µs) | Slip wall planes | Rotationally periodic planes |
+|---|---|---|
+| 100 | +0.1 mm | 0.0 mm |
+| 200 | +1.0 mm | −0.1 mm |
+| 300 | +2.9 mm | −0.2 mm |
+| 400 | +4.9 mm | −0.2 mm |
+| 580 | +8.7 mm | −0.3 mm |
+
+At 580 µs the outer edge between 20° and 70° is 34.1 mm with walls and 34.9 mm with
+periodic planes.
+
+The gas shows the same: with walls a jet runs along y = 0 (about 55 mm by 300 µs) and a
+smaller one along x = 0; with periodic planes the fronts stay close to circular. The thin
+dark line along y = 0 in both runs appears already at 50 µs, ahead of the blast, and is
+likely an edge artefact of the maps.
+
+![Numerical schlieren with particles](figures/fig_rotper_walls_schlieren.png)
+
+![Gas density with particles](figures/fig_rotper_walls_rho.png)
+
+![Pressure with particles](figures/fig_rotper_walls_p.png)
+
+### Limits
+
+- Thin wedges have no exact reference: only the straight paths are tested on the 5°
+  wedge.
+- Particle centres must start inside the domain, not past a periodic face; the sphere
+  may overlap the face. In a box, a centre past a periodic face stops the run at start-up
+  in ppiclF's bin set-up ("NumIncoming: invalid receiving rank"). In a sector it is moved
+  in at the first stage.
+
+## Particles outside the domain
+
+A particle outside the fluid mesh has no gas to interpolate. At start-up, Rocflu warned
+only when a particle was outside the box around the grid, so a particle outside a
+cylinder but inside its box went unnoticed. During a run, a particle that left through an
+outflow, or through a wall without `PARTWALL 1`, was not reported: the run went on to the
+end, or stopped later with "Singular least-squares interpolation matrix" (a
+quarter-cylinder blast at 0.99 ms). The run now stops as soon as a particle's centre is
+outside the domain, at start-up or in any stage, and names the particle:
+
+```text
+PPICLF: particle 2 (line of points.dat) is outside the fluid domain
+  t =  1.245105E-06 s, x y z =  2.000159E-02  1.047290E-04  5.000000E-05
+  beyond patch 3 by   3.300E-06 m
+PPICLF: ERROR (rank      0) Particles outside the fluid domain:   1.245105E-06         1
+```
+
+Each rank prints up to 20 of its particles; the last line gives the time and the total
+count.
+
+### The check
+
+- At start-up Rocflu gives ppiclF the boundary faces of each cell: the outward normal, the
+  face centre and the patch number. Periodic and virtual patches are not boundaries for
+  the particles and are left out. Each cell's data grows from 7 to
+  8 + 7 × (the most boundary faces of any cell) values: 15 for a 2D quarter cylinder.
+- ppiclF already finds the cells around each particle in every stage, for the
+  interpolation. Among those cells it takes the boundary face closest to the particle.
+  The particle is outside if it is on the outer side of that face's plane, by more than
+  1e-6 of the cell length. The rotated images of cells near a rotational plane carry
+  rotated faces.
+- A particle wall (`PARTWALL 1`) pushes particles back, so a particle may be up to one
+  cell length behind it before the run stops.
+- Only the centre is tested: a particle overlapping a boundary is inside.
+- The bounding-box warning is gone. The case validator still checks the box before the
+  run.
+
+The cost is a short loop over the faces of each particle's cells in every stage. The face
+data moves between ranks only when the bins change, not in every stage.
+
+### How the check was tested
+
+Three cases must stop, naming the expected particle and patch
+([Regression tests](../tests/README.md#stop-cases)):
+
+- a particle 0.1 mm outside the outer arc of a quarter cylinder, inside its bounding box:
+  the run stops at t = 0;
+- a particle leaving through the outflow 0.3° from a periodic plane, where the cells are
+  rotated images: the run stops at 1.245 µs, 3.3 µm past the arc;
+- a particle reaching a slip wall of a closed box without `PARTWALL`: the run stops
+  10.7 µm past the wall.
+
+All three fail with the build before the change. The first and the third ran to the end
+without a message. Particles at rest 7 µm inside the outer arc, and centres 50 µm past
+the periodic planes of a quarter cylinder, run to the end. The other cases keep their
+goldens.
+
+## 2D runs
 
 `DIMENS 2` now runs the gas and the particles in 2D. ppiclF used to stop unless it was in
 3D, and a 2D case had to be run as a thin 3D one. How to set a case up is in
-[Running a Simulation](Running.md#running-in-2d).
+[Running a simulation](Running.md#running-in-2d).
 
-### How It Works
+### How it works
 
 `DIMENS` in the `.inp` sets `ppiclf_ndim`; there is no separate switch. The z direction
 is inactive, not removed: `PPICLF_JZ`, `PPICLF_JVZ` and the rest keep their slots, so array
@@ -1365,7 +1623,7 @@ patches. The particles remain spheres in a slab of depth Δz, because the drag a
 closures are for spheres. Δz is therefore the depth that sets the volume fraction, and
 no separate characteristic width is needed.
 
-### Choosing the Thickness
+### Choosing the thickness
 
 For a target volume fraction φ, in-plane area A, particle diameter d and particle volume V_p:
 
@@ -1380,7 +1638,7 @@ d = 100 µm, 1 mm cells, three beds at each Δz), mean particle velocity stayed 
 and gas differences equalled the scatter between beds. Holding N fixed instead halved φ and
 moved the velocity by 4%.
 
-### Two Bugs Found on the Way
+### Two bugs found on the way
 
 - **Collisions and walls were silently off in 2D.** Old branches in
   `ppiclf_user_subbinMap.f` set no subbins in z, while the neighbour search and wall lookup
@@ -1389,16 +1647,16 @@ moved the velocity by 4%.
   CFL sum: 403, 569 and 2227 steps at Δz = 10, 1 and 0.1 mm. They are now left out: 385 steps
   at all three, with gas fields equal to 4e-15.
 
-### How It Was Checked
+### How it was checked
 
-- **Regression suite:** 21 cases under `2d/` ([Regression Tests](../tests/README.md))
+- **Regression suite:** 22 cases under `2d/` ([Regression Tests](../tests/README.md))
   repeat the 3D coupling, interpolation, projection, collision, wall and gas-conservation
   tests in the plane, and check that nothing leaves the plane.
 - **3D results:** dumps stayed byte-identical to the commit before the 2D work (502 files).
 - **Case validator:** rejects a mesh more than one cell thick, virtual patches that are not
-  the z faces, particles off the mid-plane, nonzero v_z, and `PERIODICZ 1`.
+  the z faces, particles off the mid-plane, and nonzero v_z.
 
-### The Wedge against 3D
+### The wedge against 3D
 
 The first use is a 1° wedge: a Mach 41 shock into a thin bed of 40 µm particles, 20 µs,
 with AUSM+UP at second order and slip sides. The 2D case uses the first layer of the 3D
@@ -1429,13 +1687,13 @@ between beds.
 Matching 3D's time step (CFL 0.37, 9992 steps) leaves the shock difference unchanged, and it
 is still there with no particles. It comes from the gas numerics, described next.
 
-## Strong-Shock Numerics: Open Findings
+## Strong-shock open findings
 
 **These results are under validation.** They describe the current behaviour of the gas
 solver at one very strong shock. The mechanism has not been measured, and no solver code
 was changed because of them. All runs are gas only.
 
-### The Test
+### The test
 
 The wedge's initial states (ρ 7.2076, u 11,833 m/s, p 2.0265e8 Pa into ρ 1.2048,
 p 101,325 Pa, γ 1.4) form a single shock at 14,207.9 m/s, with an exact solution. The wedge
@@ -1481,7 +1739,7 @@ On the wedge itself, the 2D grid was refined in plane:
 The wedge's tangential velocity is not zero even in a clean run, because the initial flow
 points along x rather than along r.
 
-### What Is Established
+### What is established
 
 - Transverse velocity grows from zero behind this shock and the front runs ahead of exact, in
   2D and 3D, at both orders. Reconstruction is not the root cause.
@@ -1491,7 +1749,7 @@ points along x rather than along r.
 - Which of 2D and 3D is closer to exact varies by case.
 - On the wedge, refinement does not remove AUSM+UP's growth in tangential velocity.
 
-### What Is Not Established
+### What is not established
 
 - The mechanism. A carbuncle-type shock instability fits the symptoms but has not been tested
   directly.
@@ -1503,7 +1761,7 @@ points along x rather than along r.
 Until this is settled, treat shock position at this strength as dependent on the scheme,
 and check it on the mesh in use. AUSM+ is not a general fix.
 
-## Gradients for Particle Forces
+## Gradients for particle forces
 
 The particle models read gas gradients at each particle. Before, these were the gas
 solver's own cell gradients (`gradCell`), which are smoothed by WENO and limited so that the
@@ -1511,7 +1769,7 @@ flux reconstruction stays stable. At a shock, that smoothing gave a particle 58%
 pressure-gradient impulse. The particles now get their own least-squares gradients, without
 smoothing, and receive the full impulse. The gas solver is unchanged.
 
-### What the Particles Receive
+### What the particles receive
 
 | Gradient | Used by | Computed when |
 |---|---|---|
@@ -1526,7 +1784,7 @@ flow. A case with drag only computes none of these gradients. Before, ∇ρ_g wa
 every stage. The conditions are in `PICL_GradientNeeds` (`rocpicl/PICL_ModGradients.F90`) and
 match the fields `ppiclf_user_Layout` interpolates, so the two must be changed together.
 
-### Why Not the Gas Gradient
+### Why not the gas gradient
 
 The test is a Riemann problem: 4.0 kg/m³ at 6.0e5 Pa against the pre-shock state of the
 planar curtain (0.972 kg/m³, 82.7 kPa). It runs on 0.25 mm cells with HLLC and `RECONST 2`,
@@ -1559,7 +1817,7 @@ jumps:
 
 ![Plane averages through the curtain](figures/fig_grad_curtain.png)
 
-### Effect on the Forces
+### Effect on the forces
 
 Six particles are held fixed in the same tube, one-way, with `PGFORCE 1` and `AMFORCE 1`.
 The gas is the same in both runs, so only the gradients differ. For a fixed particle the
@@ -1577,14 +1835,14 @@ The added-mass force uses ∇ρ_g through u·∇ρ_g. That term opposes the rest
 it lowers the impulse by about 10% at the shock. There is no exact reference for the
 added mass yet.
 
-### Why a Quadratic Fit
+### Why a quadratic fit
 
 A linear least-squares fit is exact for a linear field. It needs a stencil with neighbours on
 all sides. Some cells don't have one:
 
 - **Next to a wall, an inflow or an outflow:** the neighbours are all on one side.
 - **Where two periodic directions meet:** three neighbours are missing (see
-  [Still Open](#still-open)).
+  [Still open](#still-open)).
 
 In those cells the fit turns curvature along the flow into a transverse gradient of order
 Δx ∂²p/∂x². At a shock that is large.
@@ -1603,13 +1861,16 @@ are 1/|d|², as in Rocflu's linear fit, and are computed once per region. No wal
 | Periodic (4 × 4 cells of 0.25 mm), corners | 0.061 | 7e-12 |
 | Periodic, other cells | 3e-12 | 7e-12 |
 
+The periodic-corner row was measured before the missing corner cells were added (see
+[Periodic-corner virtual cells](#periodic-corner-virtual-cells)).
+
 What is left next to the walls is in the flow itself. Between the slip walls the pressure
 varies by 2.8 Pa across the 8 mm section without feedback and by 4.9 Pa with it, which is
 1.6–2.7e-4 of ∂p/∂x times Δx. The streamwise gradient is the same in both fits to four
 digits everywhere. The tube, curtain and force results above were measured with the linear
 fit for that reason.
 
-### The Same Shock in MFC
+### The same shock in MFC
 
 MFC (`master` 7b16d32f) was run on the same problem and grid, with the numerics of its
 `2D_particle_curtain` example (WENO5 mapped, HLLC, RK3). Its particles get
@@ -1631,7 +1892,7 @@ higher. Its particle gradient also loses part of the jump. Because its gas sourc
 whole jump, the two halves of the two-way exchange do not match at a shock. This was read
 from the code and not measured.
 
-### How It Is Checked
+### How it is checked
 
 - `shocktube/one-way/pg-impulse` (new): the pressure-gradient force alone on two particles,
   which must gain the exact impulse within 2%. They are 0.9% and 1.4% low on its 1 mm cells.
@@ -1654,18 +1915,155 @@ from the code and not measured.
 - **∇F is unchanged.** The gradient of the projected feedback force, used in the torque, still
   uses least squares with WENO. It is a particle field, not a gas field.
 
-## Still Open
+## Post-processing on many ranks
+
+### The problem
+
+`rflupost` converts the dumps in `restart_data/` into the ParaView files in `post/` (see
+[Running a simulation](Running.md#post-process)). It ran on one process, and `rocflu.sh run`
+started it with `srun -n 1` at the end of the job, so the job's other ranks waited (and on
+several nodes `srun` warned about it). A case of 112 regions and 497 dump steps on Dane
+(56,161 dumps on Lustre) took 44 min. Timed on that case, checking that every dump of a step
+exists, one `INQUIRE` per file, took 82–210 s by itself, while listing the same directory takes
+0.6 s; the rest was the conversion, one region and one step after another.
+
+### What changed
+
+- `rflupost` runs on any number of ranks. Rank 0 chooses the steps (`-s`) and sends them to the
+  others. The regions are dealt round-robin (region k to rank (k − 1) mod N): each rank writes
+  every step of its regions. Then the particle steps are dealt the same way, and rank 0 writes
+  the `.pvd` files. A barrier between the phases keeps `-s new` working: a step's `.vtm` is
+  written only when all of its fluid files exist.
+- The steps with every dump are found from one listing of `restart_data/` instead of one
+  `INQUIRE` per file.
+- The `post/` directories are created with one command instead of one per region.
+- `rocflu.sh run` converts on all the ranks of the job. `rocflu.sh post` runs `here` (one
+  process), `interactive` (on all the ranks of an allocation) or `batch` (a job with one rank
+  per region by default, or `-N` x `-n`).
+
+### Results
+
+The case above (112 regions, 497 steps) on Dane, 2 nodes:
+
+| | Time |
+|---|---|
+| One rank (before) | 44 min |
+| 112 ranks, regions and particle steps shared | 252 s |
+| + complete steps from one listing | 41.8 s |
+| + one `mkdir` | 34.6 s |
+
+Of the remaining 35 s, about 24 s is the fluid conversion (one region per rank), 5 s starting
+MPI, 4 s the particle steps and 4 s the `.pvd` files.
+
+### How it was checked
+
+The output is compared byte by byte with `rflupost` of
+[0a5fe71](https://github.com/thierrydaoud/Rocflu/commit/0a5fe71) on one rank:
+
+- the case above, all 497 steps (57,159 files);
+- 11 of its steps on 1, 3, 56 and 112 ranks, and through `rocflu.sh post -e batch` (112 ranks)
+  and `-e interactive` (56 ranks);
+- a copy with a fluid dump and a particle dump removed, a `.tmp` file and a dump of a region not
+  in the case, on 4 ranks: the same 9 of 11 steps are converted;
+- a single-region case (`shocktube/one-way/4-particles/np1`, dumps `fluid_<step>_00000.dat`)
+  on 1, 2, 4 and 8 ranks, so some ranks have no region and, on 8, no particle step either.
+
+### Limits
+
+- The fluid conversion uses at most one rank per region: more ranks speed up only the particle
+  steps.
+- A restart from the latest dump (`START_STEP -1`) still checks the dumps one `INQUIRE` at a
+  time, which is slow with many dumps on Lustre.
+
+## Periodic-corner virtual cells
+
+### The problem
+
+`rflupart` adds virtual cells behind every periodic and symmetry patch, one patch at a
+time. A cell next to two such patches (a periodic edge of a box, or where a rotationally
+periodic plane meets periodic z faces) also needs the cells across both patches at once: a
+copy of a copy. They were never built, because each patch only copied actual cells. Such a
+cell had 23 stencil members instead of 26, all missing on one side, so a field that varies
+in x only got a false gradient in y and z. In the 3D Sod slab of the validation tests
+(n × 8 × 8 cells, periodic in y and z), at the initial jump:
+
+| Corner cell | ∂ρ/∂x | ∂ρ/∂y, ∂ρ/∂z | ∂p/∂y |
+|---|---|---|---|
+| Before | −87.5 | −9.21 | −9.5e5 |
+| Now | −87.5 | 3e-13 | 3e-8 |
+
+WENO (`RECONST 1, 2`) mostly hid this. The Barth–Jespersen limiter (`RECONST 10`) applies
+one factor to the whole gradient and checks it on every face, so on the y and z faces,
+where the flow is uniform, the false slope reduced the limiter of the corner cells only.
+The slab then developed a transverse velocity along the diagonal of the cross section
+(v = w, largest in the four corner columns), 1e-4 of the sound speed, and its 2D and 3D
+results differed by up to 27%.
+
+### What changed
+
+- **Copies of copies.** After a patch's sources are found, the virtual cells of earlier
+  patches that share a vertex with them are copied as well (`RFLU_SYPE_AddVirtualCellsInv2`),
+  except those of the same periodic pair, whose copy would land inside the domain. This uses
+  the cell-to-vertex lists only: the new virtual cells have no geometry yet at that point.
+- **Their faces on other patches.** A virtual source's faces on other patches (the z faces
+  in 2D, walls) are found among that patch's virtual faces, the face whose vertices all
+  belong to the source (`RFLU_SYPE_AugmentCellLists`).
+- **Filled from one actual cell.** `RFLU_SYPE_GetActualSerialCell` follows a copy of a copy
+  back to the actual cell, so every virtual cell is filled in one exchange, as before.
+- **Both transforms.** A cell across two patches is in both patches' lists of virtual cells,
+  so a rotation is applied to its vectors and gradients when one of the patches is
+  rotationally periodic (`RFLU_SYPE_BuildP2VCListSerial`, `RFLU_SYPE_BuildP2VCList`).
+- **Room for them.** `rflupart` now calls `RFLU_SYPE_SetSyPePatchesFlag` before reading the
+  grid, so the reader leaves the room meant for these cells (the call had been lost, and the
+  limits were then set below the allocated size).
+
+### Results
+
+| | Before | Now |
+|---|---|---|
+| Corner stencil (3D Sod slab, 1 and 4 ranks) | 23 members | 26 |
+| Rung 1, 3D, `RECONST 10`: transverse velocity / sound speed | 3e-5 to 2e-4 | 1e-12 to 4e-7 |
+| Rung 1, 2D against 3D, L1(ρ) at n = 800 | 5e-4 to 0.27 | 2e-4 to 7e-4 |
+| Rung 1, Lax, HLLC, 3D, L1(ρ) rate 400–800 | 0.46 | 0.74 (2D: 0.74) |
+| Quarter annulus periodic in z (4 layers), spread of u_θ over z / max u_r | 5e-5 | 3e-16 |
+| `rflupart`, quarter cylinder 2.56 M cells, 224 regions: memory, time | 2.96 GB, 6:54 | 3.04 GB, 7:27 |
+
+The new cells are exactly the expected ones: in the slab (200 × 8 × 8) 3,200 more virtual
+cells, four periodic edges × 2 × 2 layers × 200; in a 40 × 4 × 4 tube 640.
+
+### How it was checked
+
+- Stencil members and gradients of a corner and an interior cell printed at the first step,
+  on 1 and 4 ranks.
+- Rung 1 (Sod and Lax, HLLC, AUSM+, AUSM+UP, 2D and 3D, n = 200–800) with `RECONST 10`,
+  against the same runs before the change and with `RECONST 2`.
+- The radial blast in a quarter annulus periodic in z must not depend on z. With the cells
+  but without the second transform, the new cells next to the rotational planes had an
+  unrotated velocity (u_θ spread 1e-5).
+- Results of the Sod and Lax slabs (linear periodicity only) are identical with and without
+  the second transform.
+- Regression suite: 47 of 81 goldens regenerated, all cases with two or more periodic or
+  symmetry directions. 28 changed values only, 6 the partition only (below), 13 both. The
+  physics and cross-rank checks pass before and after; `box/lattice-torque/np1` (uniform gas,
+  zero gradients) is unchanged.
+
+### Limits
+
+- **Partitions change.** METIS partitions a graph that includes the virtual cells, so the
+  new cells change it, and a case with corner cells can get a different decomposition. Its
+  dumps from before cannot be used for a restart after running `rflupart` again: start new
+  runs from step 0.
+- **Symmetry against rotational periodicity.** A cell across a symmetry patch and a
+  rotationally periodic patch would need the reflection and the rotation in a fixed order;
+  `rflupart` stops with a message instead.
+- Only the inviscid second-order layers (`AddVirtualCellsInv2`) copy earlier virtual cells;
+  first-order runs need only face neighbours.
+
+## Still open
 
 Gas numerics:
 - **Instability behind very strong shocks.** See
-  [Strong-Shock Numerics](#strong-shock-numerics-open-findings).
-- **Missing virtual cells where two periodic directions meet.** Cells there have 23 stencil
-  members instead of 26. The three cells across both periodic patches at once are never
-  built, because `RFLU_SYPE_AddVirtualCells` handles one patch at a time, and a later patch
-  does not see the earlier one's virtual cells. A linear field is still fitted exactly. A
-  curved one gets a false transverse gradient, 6% of ∂p/∂x at a shock, in the gas
-  reconstruction (partly hidden by WENO). The particle gradients are not affected (see
-  [Why a Quadratic Fit](#why-a-quadratic-fit)).
+  [Strong-Shock Numerics](#strong-shock-open-findings).
 
 Collision model:
 - **The normal force turns attractive at the end of a contact.** The normal force is
@@ -1699,10 +2097,10 @@ Known limitations:
   ranks by about 0.2% of a 4e-4 m/s flow (driven by φ with `FEEDBACK 0`). The particles
   agree; the gas difference is not explained yet.
 - Ghost particles are created and sent in every RK stage, even when nothing uses them.
-- The subbin start index in `ppiclf_user_SetYdot` is declared for every subbin even when
-  no neighbour search runs. Subbins are `NEIGHBORWIDTH` (at least 4 dp) wide, so very small
-  particles with `NEIGHBORWIDTH 0` give a huge count (about 40 GB of address space for
-  1 µm tracers in a 4 cm tube; it is never touched).
+- The subbin start index of the neighbour search has one entry per subbin, (bin length /
+  `NEIGHBORWIDTH`)³ per bin. It is allocated only when a search runs (collisions, `AMFORCE 2`
+  or `QSFLUCT`), but very small particles with collisions in a large bin still give a huge
+  count.
 - The quasi-steady fluctuation mean (`QSFLUCT`) only sees neighbours within
   `NEIGHBORWIDTH`, not the filter width it is meant to average over.
 - Feedback lags one RK stage, because particles are projected before `ppiclf_user_SetYdot`.
@@ -1712,14 +2110,19 @@ Known limitations:
 - `FEEDBACK 0` (one-way) still changes the gas through φ in the pressure.
 - PICL supports only one region per MPI rank, and there is no check for this.
 
-## Reproducing the Figures
+## Reproducing the figures
 
 The particle-gradient figures are drawn by `figures/src/particle_gradients/plot.py` from
 `data.json` next to it. `extract.py` wrote that file from the runs behind
-[Gradients for Particle Forces](#gradients-for-particle-forces). Those runs used a
+[Gradients for particle forces](#gradients-for-particle-forces). Those runs used a
 diagnostic build of [e7f0952](https://github.com/thierrydaoud/Rocflu/commit/e7f0952)
 (each gradient variant written on the same flow state, a particle force log) and MFC
 `master` 7b16d32f with its face states written out. They are not part of the repository.
+
+The rotational-periodicity figures come from the two quarter-cylinder runs and the cloud
+runs described in [Walls versus periodicity](#walls-versus-periodicity) and
+[How it was checked](#how-it-was-checked-1); the runs and their scripts are not part of the
+repository either.
 
 Each figure compares the commit before a fix with the commit after it. The run and plot
 scripts (`sweeps.py`, `make_plots.py`, `qs_driver.F`) are kept locally under the

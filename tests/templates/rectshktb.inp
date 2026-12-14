@@ -31,15 +31,10 @@ CRECONSTC  1    ! Constrained reconstruction to compute cell gradients (0 - OFF 
 FLOWTYPE   1        ! 0=steady flow, 1=unsteady flow 
 SOLVERTYPE 1        ! 1-dissipative, 3-nondissipative 
 MAXTIME    5.0E-04  ! time [s] at which computation is stopped, relevant if FLOWTYPE=1 
-RUNTIME    5.0E-04  ! Simulation runtime 
 WRITIME    5.0E-06  ! Offset time [s] at which flow files are written, relevant if FLOWTYPE=1
 PRNTIME    5.0E-06  ! time offset [s] to print convergence 
-FOMWRITIME 1.0E-05  ! time offset [s] to store fom solution 
 TIMESTEP   1.0E-09  ! max. time step for computation [s], relevant if FLOWTYPE=1
 DTMINLIMIT 2.0E-10  ! sets smallest dt that overrides CFL limit
-STARTTIME  0.0E-00  ! time from which computation to be started, relevant if FLOWTYPE=1 
-WALLTIME   432000   ! 11:59:00 in seconds 
-SAFEWRTIME 360      ! to dump 1 hr before walltime 
 RKSCHEME    2       ! 1-RK4 2-RK3
 START_STEP  0       ! 0 new run; -1 latest dump; N the dump of step N
 # 
@@ -111,9 +106,6 @@ SPECIFICHEAT     840.0  ! particle specific heat [J/(kg K)]
 NEIGHBORWIDTH    0.0 ! Actual neighbor width = max(4*dp_max, neighborwidth)
 KSP              10    ! a contact lasts KSP time steps (collisions only)
 EREST            0.7    ! Coefficient of restitution
-PERIODICX        0      ! 0 = turn off ; 1 = turn on
-PERIODICY        1      ! 0 = turn off ; 1 = turn on
-PERIODICZ        1      ! 0 = turn off ; 1 = turn on
 SUBBIN           0 ! 0 = Zwick subbin; 1 = Avery subbin
 PARTICLE_WRT      1 ! particle files: also Tp, spin, rhop, volp
 GAS_WRT           1 ! particle files: also gas density, velocity, sound speed, T at the particle

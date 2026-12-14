@@ -9,6 +9,7 @@ errors the validator reports.
 """
 
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -30,15 +31,16 @@ with open(os.path.join(TESTS_DIR, "templates", "rectshktb.bc")) as f:
 POINTS = "! test\n2\n0.001 0.002 0.003 0 0 0 1e-4\n0.004 0.005 0.006 1.0 0.0 0.0 1e-4\n"
 
 
-def write_box_grid(path, lo, hi):
-    """The vertex part of a CENTAUR ASCII grid: the 8 corners of a box."""
+def write_box_grid(path, lo, hi, fmt="%16.9E"):
+    """The vertex part of a CENTAUR ASCII grid: the 8 corners of a box,
+    coordinates written with fmt."""
     corners = [(x, y, z) for x in (lo, hi) for y in (lo, hi) for z in (lo, hi)]
     with open(path, "w") as f:
         f.write("box\n%16d\n" % len(corners))
         for axis in range(3):
             values = [c[axis] for c in corners]
             for i in range(0, len(values), 5):
-                f.write("".join("%16.9E" % v for v in values[i:i + 5]) + "\n")
+                f.write("".join(fmt % v for v in values[i:i + 5]) + "\n")
 
 
 def write_patch_grid(path, faces):
@@ -102,7 +104,7 @@ class CaseValidatorTest(unittest.TestCase):
         shutil.rmtree(self.dir)
 
     def errors(self, overrides=None, text=None, files=("points.dat",), points=POINTS,
-               grid=None, bc=TEMPLATE_BC, patches=None):
+               grid=None, grid_format="%16.9E", bc=TEMPLATE_BC, patches=None):
         """Errors for the template with {(SECTION, KEY): value} changes, or
         for the given input text, with the given files in the case directory
         (points.dat holds `points`; a grid file is written when grid is a
@@ -122,7 +124,7 @@ class CaseValidatorTest(unittest.TestCase):
             with open(os.path.join(self.dir, name), "w") as f:
                 f.write(points if name == "points.dat" else "")
         if grid:
-            write_box_grid(os.path.join(self.dir, "case.hyb.asc"), *grid)
+            write_box_grid(os.path.join(self.dir, "case.hyb.asc"), *grid, fmt=grid_format)
         return case_validator.validate(inp)
 
     def assertError(self, errors, *words):
@@ -157,7 +159,8 @@ class CaseValidatorTest(unittest.TestCase):
         for key, words in (("FILTERWIDTH 0.002", ("FILTERWIDTH", "remove")),
                            ("STATIONARY 1", ("VELOCITYMODEL 0",)),
                            ("REACTIVE 0", ("burn-rate",)),
-                           ("ANGULARPERIODIC 0", ("angular",)),
+                           ("ANGULARPERIODIC 0", ("periodic patches", ".bc")),
+                           ("PERIODICX 1", ("PERIODICX", "periodic patches")),
                            ("OUTGAS 1", ("GAS_WRT",))):
             text = TEMPLATE.replace("# PICL\n", "# PICL\n%s\n" % key)
             self.assertError(self.errors(text=text), *words)
@@ -245,9 +248,9 @@ class CaseValidatorTest(unittest.TestCase):
 
     def test_binary_added_mass_not_validated(self):
         self.assertError(self.errors({("PICL", "AMFORCE"): 2}), "AMFORCE 2")
-        self.assertError(self.errors({("PICL", "QSFLUCT"): 2, ("PICL", "QSFLUCTFILT"): 1}),
+        self.assertError(self.errors({("PICL", "QSFLUCT"): 1, ("PICL", "QSFLUCTFILT"): 1}),
                          "QSFLUCTFILT 1", "not validated")
-        self.assertEqual(self.errors({("PICL", "QSFLUCT"): 2, ("PICL", "QSFLUCTFILT"): 0}), [])
+        self.assertEqual(self.errors({("PICL", "QSFLUCT"): 1, ("PICL", "QSFLUCTFILT"): 0}), [])
 
     # -- other sections and files -------------------------------------------------------
 
@@ -283,6 +286,15 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertError(self.errors(grid=(0.0, 0.005)), "points.dat:4",
                          "outside the fluid domain")
 
+    def test_grid_field_width(self):
+        # E16.9 (negative values fill the field) and full-precision E24.16
+        for fmt in ("%16.9E", "%24.16E"):
+            self.assertEqual(self.errors(grid=(-0.01, 0.01), grid_format=fmt), [])
+            self.assertError(self.errors(grid=(-0.01, 0.005), grid_format=fmt),
+                             "points.dat:4", "outside the fluid domain")
+        self.assertError(self.errors(grid=(-0.01, 0.01), grid_format="%20.12E"),
+                         "case.hyb.asc", "16 or 24 characters", "has 100 characters")
+
     def test_species_and_mixtures_disabled(self):
         self.assertError(self.errors({("SPECIES", "USED"): 1}), "species transport is disabled")
         self.assertError(self.errors({("MIXTURE", "GASMODEL"): 7}), "GASMODEL 7")
@@ -314,6 +326,34 @@ class CaseValidatorTest(unittest.TestCase):
     def test_end_of_run_and_start_step(self):
         text = TEMPLATE.replace("# TIMESTEP", "# TIMESTEP\nPRNTENDTIME 2", 1)
         self.assertError(self.errors(text=text), "PRNTENDTIME", "removed")
+        text = TEMPLATE.replace("# TIMESTEP", "# TIMESTEP\nSTARTTIME 0.0", 1)
+        self.assertError(self.errors(text=text), "STARTTIME", "removed")
+        for key in ("WALLTIME", "SAFEWRTIME", "RUNTIME"):
+            text = TEMPLATE.replace("# TIMESTEP", "# TIMESTEP\n%s 3600" % key, 1)
+            self.assertError(self.errors(text=text), key, "removed")
+        text = TEMPLATE.replace("# TIMESTEP", "# TIMESTEP\nFOMWRITIME 1.0E-05", 1)
+        self.assertError(self.errors(text=text), "FOMWRITIME", "not used")
+        for key in ("MAXTIME", "WRITIME"):
+            text = re.sub(r"(?m)^%s .*\n" % key, "", TEMPLATE)
+            self.assertError(self.errors(text=text), key, "must be given")
+
+    def test_venkatakrishnan_disabled(self):
+        text = re.sub(r"(?m)^RECONST .*$", "RECONST 11", TEMPLATE)
+        self.assertError(self.errors(text=text), "RECONST 11", "disabled")
+        text = re.sub(r"(?m)^RECONST .*$", "RECONST 10", TEMPLATE)
+        self.assertFalse(any("RECONST" in e for e in self.errors(text=text)))
+
+    def test_forces_and_moving_frame_disabled(self):
+        # the template has # FORCES with FLAG commented out, and no # MVFRAME
+        for flag in (1, 0):
+            forces = TEMPLATE.replace("!FLAG       0", "FLAG %d" % flag, 1)
+            frame = TEMPLATE + "\n# MVFRAME\nFLAG %d\n#\n" % flag
+            for section, text in (("FORCES", forces), ("MVFRAME", frame)):
+                errors = self.errors(text=text)
+                if flag:
+                    self.assertError(errors, "# %s FLAG 1" % section, "disabled")
+                else:
+                    self.assertFalse(any(section in e for e in errors))
         self.assertEqual(self.errors({("TIMESTEP", "START_STEP"): 0}), [])
         self.assertEqual(self.errors({("TIMESTEP", "START_STEP"): -1}), [])
         self.assertError(self.errors({("TIMESTEP", "START_STEP"): -2}), "START_STEP")
@@ -343,7 +383,7 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertError(self.bc_errors("PATCH      2 2", "PATCH      2 1"), "first <= last")
 
     def test_dimens(self):
-        d2 = {("NUMERICS", "DIMENS"): 2, ("PICL", "PERIODICZ"): 0}
+        d2 = {("NUMERICS", "DIMENS"): 2}
         virtual = TEMPLATE_BC[:TEMPLATE_BC.index("# BC_PERIODIC\nPATCH    5 5")] + (
             "# BC_VIRTUAL\nPATCH      5 6\nNAME       Z\n#\n\n# END\n")
         # The patch grid is empty, so only the .bc side is checked here
@@ -352,8 +392,6 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertError(self.errors(d2, patches=[1] * 6), "DIMENS 2", "2 # BC_VIRTUAL")
         self.assertError(self.errors({("NUMERICS", "DIMENS"): 3}, bc=virtual, patches=[1] * 6),
                          "DIMENS 3", "0 # BC_VIRTUAL")
-        self.assertError(self.errors({("NUMERICS", "DIMENS"): 2, ("PICL", "PERIODICZ"): 1},
-                                     bc=virtual, patches=[1] * 6), "PERIODICZ 1", "DIMENS 2")
         self.assertError(self.errors({("NUMERICS", "DIMENS"): 1}), "particles need DIMENS")
         # Particles on the mid-plane, at rest in z
         def points_errors(line):
@@ -367,7 +405,7 @@ class CaseValidatorTest(unittest.TestCase):
     def dimens_errors(self, dimens, nz, bc):
         """Errors about the dimension of a real one-column grid."""
         write = lambda: write_hex_grid(os.path.join(self.dir, "case.hyb.asc"), nz)
-        overrides = {("PICL", "PERIODICZ"): 0}
+        overrides = {}
         if dimens is not None:
             overrides[("NUMERICS", "DIMENS")] = dimens
         text = edit_inp(TEMPLATE, overrides)
@@ -428,6 +466,14 @@ class CaseValidatorTest(unittest.TestCase):
         # ... unless the values come from a file
         self.assertEqual(self.bc_errors("TEMP            348", "DISTRIB 1\n!TEMP 348"), [])
 
+    def test_bc_inflow_normal(self):
+        veltemp = TEMPLATE_BC[:TEMPLATE_BC.index("ORDER       2")]
+        totang = "# BC_INFLOW_TOTANG\nPATCH 1 1\nNAME Inflow\nTYPE 1\nFIXED 1\nPTOT 2.0E5\nTTOT 364.0\n"
+        self.assertError(self.bc_errors(veltemp, totang), "BC_INFLOW_TOTANG needs BETAH")
+        # Inflow along the face normal needs no angles
+        self.assertEqual(self.bc_errors(veltemp, totang + "NORMAL 1\n"), [])
+        self.assertError(self.bc_errors(veltemp, totang + "NORMAL 2\n"), "NORMAL 2")
+
     def test_bc_sections(self):
         self.assertError(self.bc_errors("# BC_OUTFLOW", "# BC_OUTFLO"),
                          "unknown section # BC_OUTFLO", "BC_OUTFLOW")
@@ -437,6 +483,11 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertError(self.bc_errors("# END", ""), "no '# END'")
         self.assertError(self.bc_errors("# BC_OUTFLOW", "PATCH 2 2\n# BC_OUTFLOW"),
                          "outside any section")
+
+    def test_bc_tbc_piecewise(self):
+        tbc = ("# TBC_PIECEWISE\nINFLOW_TOTANG PTOT\nPATCH 1 1\nORDER 1\nNJUMPS 2\n#\n"
+               "FRAC 0.5\nTIME 0.0\nFRAC 1.0\nTIME 1.0E-03\n#\n# END")
+        self.assertEqual(self.bc_errors("# END", tbc), [])
 
     def test_section_not_closed(self):
         # The header of the next section closes the one above, which is skipped

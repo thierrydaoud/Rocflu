@@ -77,7 +77,7 @@ SUBROUTINE PICL_ReadPiclSection( global )
   USE ModError
   USE ModParameters
   
-  USE ModInterfaces, ONLY: ReadSection  
+  USE ModInterfaces, ONLY: ReadBothSection
   
   IMPLICIT NONE
 
@@ -85,11 +85,12 @@ SUBROUTINE PICL_ReadPiclSection( global )
   INTEGER :: nVals
 
   INTEGER :: iReg
-  INTEGER, PARAMETER :: NVALS_MAX = 29
+  INTEGER, PARAMETER :: NVALS_MAX = 26, NSTRVALS_MAX = 1
 
-  CHARACTER(20) :: keys(NVALS_MAX)
+  CHARACTER(20) :: keys(NVALS_MAX), strKeys(NSTRVALS_MAX)
+  CHARACTER(256) :: strVals(NSTRVALS_MAX)
 
-  LOGICAL :: defined(NVALS_MAX)
+  LOGICAL :: defined(NVALS_MAX), strDefined(NSTRVALS_MAX)
 
   REAL(RFREAL) :: vals(NVALS_MAX)
 
@@ -120,24 +121,23 @@ SUBROUTINE PICL_ReadPiclSection( global )
   keys(15)  = 'QSFLUCTFILT'
   keys(16)  = 'QSFLUCTFILTADAPT'
   keys(17)  = 'VISCOUSUNSTEADY'
-  keys(18)  = 'PERIODICX'
-  keys(19)  = 'PERIODICY'
-  keys(20)  = 'PERIODICZ'
-  keys(21)  = 'SUBBIN'
-  keys(22)  = 'PSEUDOTURB'
-  keys(23)  = 'VUSTEPS'
+  keys(18)  = 'SUBBIN'
+  keys(19)  = 'VUSTEPS'
 ! Optional groups of fields in the particle files (ppiclf_user_OutputFields).
 ! No key may be the start of another: ReadSection matches the start of a line.
-  keys(24)  = 'PARTICLE_WRT'
-  keys(25)  = 'GAS_WRT'
-  keys(26)  = 'GRADGAS_WRT'
-  keys(27)  = 'MODEL_WRT'
+  keys(20)  = 'PARTICLE_WRT'
+  keys(21)  = 'GAS_WRT'
+  keys(22)  = 'GRADGAS_WRT'
+  keys(23)  = 'MODEL_WRT'
 ! Particle material, the same for every particle
-  keys(28)  = 'DENSITY'
-  keys(29)  = 'SPECIFICHEAT'
- 
-  CALL ReadSection( global,IF_INPUT,nVals,keys(1:nVals),vals(1:nVals), & 
-                    defined(1:nVals) ) 
+  keys(24)  = 'DENSITY'
+  keys(25)  = 'SPECIFICHEAT'
+  keys(26)  = 'PSEUDOTURB'
+! Particle material: sets DENSITY, EREST and the contact properties
+  strKeys(1) = 'MATERIAL'
+
+  CALL ReadBothSection( global,IF_INPUT,nVals,NSTRVALS_MAX,keys,strKeys, &
+                        vals,strVals,defined,strDefined )
   
   IF ( defined(1) .EQV. .TRUE. ) THEN
     global%piclQsFlag = NINT(vals(1))
@@ -211,35 +211,63 @@ SUBROUTINE PICL_ReadPiclSection( global )
   END IF
 
   IF (defined(18) .EQV. .TRUE. ) THEN
-    global%piclPeriodicXFlag = NINT(vals(18))
+    global%piclSBNearFlag = vals(18)
   END IF
-  
+
   IF (defined(19) .EQV. .TRUE. ) THEN
-    global%piclPeriodicYFlag = NINT(vals(19))
-  END IF
-  
-  IF (defined(20) .EQV. .TRUE. ) THEN
-    global%piclPeriodicZFlag = NINT(vals(20))
+    global%piclVUSteps = NINT(vals(19))
   END IF
 
-  IF (defined(21) .EQV. .TRUE. ) THEN
-    global%piclSBNearFlag = vals(21)
+  IF (defined(20) .EQV. .TRUE. ) global%piclOutParticle = NINT(vals(20))
+  IF (defined(21) .EQV. .TRUE. ) global%piclOutGas      = NINT(vals(21))
+  IF (defined(22) .EQV. .TRUE. ) global%piclOutGradGas  = NINT(vals(22))
+  IF (defined(23) .EQV. .TRUE. ) global%piclOutModel    = NINT(vals(23))
+  IF (defined(24) .EQV. .TRUE. ) global%piclDensity      = vals(24)
+  IF (defined(25) .EQV. .TRUE. ) global%piclSpecificHeat = vals(25)
+
+  IF (defined(26) .EQV. .TRUE. ) THEN
+    global%piclPseudoTurbFlag = NINT(vals(26))
   END IF
 
-  IF (defined(22) .EQV. .TRUE. ) THEN
-    global%piclPseudoTurbFlag = NINT(vals(22))
-  END IF
-
-  IF (defined(23) .EQV. .TRUE. ) THEN
-    global%piclVUSteps = NINT(vals(23))
-  END IF
-
-  IF (defined(24) .EQV. .TRUE. ) global%piclOutParticle = NINT(vals(24))
-  IF (defined(25) .EQV. .TRUE. ) global%piclOutGas      = NINT(vals(25))
-  IF (defined(26) .EQV. .TRUE. ) global%piclOutGradGas  = NINT(vals(26))
-  IF (defined(27) .EQV. .TRUE. ) global%piclOutModel    = NINT(vals(27))
-  IF (defined(28) .EQV. .TRUE. ) global%piclDensity      = vals(28)
-  IF (defined(29) .EQV. .TRUE. ) global%piclSpecificHeat = vals(29)
+  IF ( strDefined(1) .EQV. .TRUE. ) THEN
+    IF ( defined(14) .OR. defined(24) ) THEN
+      CALL ErrorStop(global,ERR_ILLEGAL_VALUE,__LINE__, &
+                     'MATERIAL sets DENSITY and EREST: remove them from # PICL')
+    END IF ! defined
+    global%piclMaterial = TRIM(strVals(1))
+    SELECT CASE ( TRIM(global%piclMaterial) )
+! Soda-lime glass, binary collisions (Foerster et al. 1994, Phys. Fluids 6,
+! 1108); no rolling friction (Finn et al. 2016, J. Fluid Mech. 796, 340)
+      CASE ('glass')
+        global%piclDensity   = 2500.0_RFREAL
+        global%piclYoungs    = 7.1E+10_RFREAL
+        global%piclPoisson   = 0.22_RFREAL
+        global%piclERest     = 0.97_RFREAL
+        global%piclMuSlide   = 0.092_RFREAL
+        global%piclThetaRoll = 0.0_RFREAL
+! Polystyrene: rho of Rodriguez et al. 2013 (Phys. Rev. E 88, 063011), e and mu of
+! PS-PS impacts (Lorenz and Louge, Cornell report), E and nu handbook values
+      CASE ('polystyrene')
+        global%piclDensity   = 1050.0_RFREAL
+        global%piclYoungs    = 3.2E+09_RFREAL
+        global%piclPoisson   = 0.40_RFREAL
+        global%piclERest     = 0.95_RFREAL
+        global%piclMuSlide   = 0.18_RFREAL
+        global%piclThetaRoll = 0.0_RFREAL
+! Flour: rho of Rodriguez et al. 2013, E of dry native starch granules (AFM), nu assumed,
+! e as Koneru et al. 2020, mu mid-range of wheat-flour DEM calibrations; no cohesion
+      CASE ('flour')
+        global%piclDensity   = 1530.0_RFREAL
+        global%piclYoungs    = 2.0E+09_RFREAL
+        global%piclPoisson   = 0.30_RFREAL
+        global%piclERest     = 0.70_RFREAL
+        global%piclMuSlide   = 0.50_RFREAL
+        global%piclThetaRoll = 0.0_RFREAL
+      CASE DEFAULT
+        CALL ErrorStop(global,ERR_UNKNOWN_OPTION,__LINE__, &
+                       'MATERIAL '//TRIM(global%piclMaterial)//': known materials: glass, polystyrene, flour')
+    END SELECT ! global%piclMaterial
+  END IF ! strDefined
 
 ! Values and combinations are checked before the run by
 ! utilities/scripts/case_validator.py (./rocflu.sh validate)

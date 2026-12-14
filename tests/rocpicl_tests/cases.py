@@ -4,6 +4,9 @@ Particles never start on a cell face (faces sit on whole millimetres here),
 so round-off cannot decide which cell or rank a particle starts in.
 """
 
+import math
+import re
+
 from .case import Case, Grid
 
 # ---------------------------------------------------------------------------
@@ -14,7 +17,6 @@ from .case import Case, Grid
 # particles at rest. Dumps at ~10 and ~20 us; compared at the last one.
 SHOCKTUBE = {
     ("TIMESTEP", "MAXTIME"): "2.05E-05",
-    ("TIMESTEP", "RUNTIME"): "2.05E-05",
     ("TIMESTEP", "WRITIME"): "1.0E-05",
     ("TIMESTEP", "PRNTIME"): "1.0E-05",
 }
@@ -42,11 +44,7 @@ def uniform_gas(u):
         ("INITFLOW", "RVAL4"): "101325.0",
         ("INITFLOW", "RVAL5"): "1.2",
         ("INITFLOW", "RVAL6"): "101325.0",
-        ("PICL", "PERIODICX"): 1,
-        ("PICL", "PERIODICY"): 1,
-        ("PICL", "PERIODICZ"): 1,
         ("TIMESTEP", "MAXTIME"): "1.05E-04",
-        ("TIMESTEP", "RUNTIME"): "1.05E-04",
         ("TIMESTEP", "WRITIME"): "5.0E-05",
         ("TIMESTEP", "PRNTIME"): "5.0E-05",
     }
@@ -100,8 +98,7 @@ SHOCK_STATE = {("INITFLOW", "RVAL2"): "1.4190765531700", ("INITFLOW", "RVAL3"): 
 add(name="shocktube/one-way/pg-impulse/np2",
     description="Pressure-gradient force alone on two particles the shock passes",
     nranks=2, inp={**SHOCKTUBE, **ONE_WAY, **SHOCK_STATE, ("PICL", "QSFORCE"): 0,
-                   ("PICL", "PGFORCE"): 1, ("TIMESTEP", "MAXTIME"): "4.05E-05",
-                   ("TIMESTEP", "RUNTIME"): "4.05E-05"},
+                   ("PICL", "PGFORCE"): 1, ("TIMESTEP", "MAXTIME"): "4.05E-05"},
     particles=[(-0.0030, 0.00163, 0.00137, 1.0e-4), (-0.0010, 0.00241, 0.00263, 1.0e-4)],
     checks=["pg_impulse"])
 
@@ -133,6 +130,34 @@ for force, opts in FORCES.items():
         # history of past steps and the NSCBC outflow must survive a restart
         restart_test=(force == "viscous-unsteady"))
 
+# -- Shock tube, added mass in a dense slab ----------------------------------
+# 288 particles of 0.4 mm fill x in [-5, -3] mm (phi_p ~0.3 in 32 cells). Added
+# mass reads the gas Du/Dt, whose pressure part must be -grad(p)/rho_g; taken
+# from the residual alone it is -grad(p)/(phi_g rho_g), 1.4x larger here.
+def slab(n, dp, x=(-0.0049, -0.0031), yz=(0.0001, 0.0039), seed=2024):
+    """n particles in x[0..1] by yz[0..1]^2, off cell faces (whole mm), reproducible."""
+    pts = []
+    state = seed
+    while len(pts) < n:
+        xyz = []
+        for lo, hi in (x, yz, yz):
+            state = (1103515245 * state + 12345) % 2 ** 31
+            xyz.append(lo + (hi - lo) * state / 2 ** 31)
+        if all(0.1 < (v * 1e3) % 1.0 < 0.9 for v in xyz):
+            pts.append(tuple(round(v, 7) for v in xyz) + (dp,))
+    return pts
+
+
+add(name="shocktube/two-way/added-mass-dense/np2",
+    description="Shock through a dense slab (phi_p ~0.3) with PGFORCE 1 and AMFORCE 1 "
+                "(Parmar); added mass sees the undisturbed Du/Dt",
+    nranks=2, inp={**SHOCKTUBE, **TWO_WAY, ("PICL", "PGFORCE"): 1, ("PICL", "AMFORCE"): 1,
+                   ("POST", "GRADRHO_WRT"): 0},
+    particles=slab(288, 4.0e-4), checks=["particles_moved"],
+    # added mass reads grad(rho_g); with GRADRHO_WRT 0 (the default) the dumps
+    # do not hold it and the restart must recompute it
+    restart_test=True)
+
 # -- Shock tube with slip side walls: constrained reconstruction --------------
 # 8 x 8 cells across, so nearly every cell is within the three layers next to a
 # wall where CRECONSTC 1 refits gradients. It used to zero the gradients of
@@ -145,8 +170,8 @@ for cr in (0, 1):
         description="Shock over four particles between slip walls, PGFORCE 1, "
                     "CRECONSTC %d; the shock must stay planar" % cr,
         nranks=2, grid=SLIPWALL_TUBE, bc="shocktube-walls",
-        inp={**SHOCKTUBE, **TWO_WAY, ("PICL", "PGFORCE"): 1, ("PICL", "PERIODICY"): 0,
-             ("PICL", "PERIODICZ"): 0, ("NUMERICS", "CRECONSTC"): cr},
+        inp={**SHOCKTUBE, **TWO_WAY, ("PICL", "PGFORCE"): 1,
+             ("NUMERICS", "CRECONSTC"): cr},
         particles=FOUR_PARTICLES, checks=["particles_moved", "planar"],
         same_as=None if cr == 0 else "shocktube/slip-walls/creconst0/np2",
         same_as_fields=("x", "vp_x"))
@@ -239,8 +264,7 @@ add(name="box/resting-heat-exchange/np1",
 # density change across a cell, depending on where the particle sat in it.
 LINEAR_RHO = {("INITFLOW", "IVAL1"): 1, ("INITFLOW", "RVAL7"): "25.0",
               ("INITFLOW", "RVAL8"): "-15.0", ("INITFLOW", "RVAL9"): "10.0",
-              ("PICL", "PERIODICX"): 0, ("PICL", "PERIODICY"): 0,
-              ("PICL", "PERIODICZ"): 0, ("PICL", "VELOCITYMODEL"): 0}
+              ("PICL", "VELOCITYMODEL"): 0}
 for n in (1, 2, 4):
     add(name="box/linear-interp/np%d" % n,
         description="Gas density linear in x, y, z at rest in a slip-wall box; "
@@ -262,8 +286,7 @@ for n in (1, 2):
         description="One particle at rest in 2:1:1 cells; its volume fraction must be "
                     "centred on it and spread ~0.44 cell lengths in every direction",
         nranks=n, grid=ELONGATED, bc="closed",
-        inp={**uniform_gas(0.0), **ONE_WAY, ("PICL", "PERIODICX"): 0,
-             ("PICL", "PERIODICY"): 0, ("PICL", "PERIODICZ"): 0,
+        inp={**uniform_gas(0.0), **ONE_WAY,
              ("PICL", "VELOCITYMODEL"): 0},
         particles=[(0.0066, 0.0044, 0.0037, 1.0e-4)],
         checks=["projection_shape", "mass"])
@@ -302,7 +325,7 @@ def collision_pairs():
 
 
 COLLISIONS_ONLY = {("PICL", "QSFORCE"): 0, ("PICL", "COLLISIONS"): 1,
-                   ("TIMESTEP", "MAXTIME"): "2.05E-05", ("TIMESTEP", "RUNTIME"): "2.05E-05",
+                   ("TIMESTEP", "MAXTIME"): "2.05E-05",
                    ("TIMESTEP", "WRITIME"): "1.0E-05", ("TIMESTEP", "PRNTIME"): "1.0E-05"}
 for n in (1, 2, 4):
     add(name="box/ghost-collisions/np%d" % n,
@@ -357,6 +380,31 @@ for n in (1, 2, 4):
         checks=["particles_moved", "binary_collisions"],
         same_as=None if n == 1 else "box/binary-collisions/np1",
         restart_test=(n == 2))
+add(name="box/binary-collisions-glass/np2",
+    description="The binary-collision pairs with MATERIAL glass: density, restitution and "
+                "contact properties from the material table; restarts with the same density",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ONLY, ("PICL", "COLLISIONS"): 2,
+         ("PICL", "MATERIAL"): "glass", ("PICL", "EREST"): None, ("PICL", "DENSITY"): None},
+    particles=BINARY_COLLISIONS,
+    checks=["particles_moved", "binary_collisions"],
+    restart_test=True)
+add(name="box/binary-collisions-polystyrene/np2",
+    description="The binary-collision pairs with MATERIAL polystyrene: density, restitution and "
+                "contact properties from the material table",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ONLY, ("PICL", "COLLISIONS"): 2,
+         ("PICL", "MATERIAL"): "polystyrene", ("PICL", "EREST"): None, ("PICL", "DENSITY"): None},
+    particles=BINARY_COLLISIONS,
+    checks=["particles_moved", "binary_collisions"])
+add(name="box/binary-collisions-flour/np2",
+    description="The binary-collision pairs with MATERIAL flour: density, restitution and "
+                "contact properties from the material table",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ONLY, ("PICL", "COLLISIONS"): 2,
+         ("PICL", "MATERIAL"): "flour", ("PICL", "EREST"): None, ("PICL", "DENSITY"): None},
+    particles=BINARY_COLLISIONS,
+    checks=["particles_moved", "binary_collisions"])
 
 # -- Closed box: particle-wall collisions --------------------------------------
 # The six slip walls are particle walls (PARTWALL 1 in the .bc file). Each
@@ -406,8 +454,7 @@ for n in (1, 2, 4):
                     "the input restitution and ends inside the box",
         nranks=n, grid=BOX, bc="partwall",
         inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ONLY, ("PICL", "COLLISIONS"): 2,
-             ("PICL", "PERIODICX"): 0, ("PICL", "PERIODICY"): 0, ("PICL", "PERIODICZ"): 0,
-             ("TIMESTEP", "MAXTIME"): "8.05E-06", ("TIMESTEP", "RUNTIME"): "8.05E-06",
+             ("TIMESTEP", "MAXTIME"): "8.05E-06",
              ("TIMESTEP", "WRITIME"): "4.0E-06", ("TIMESTEP", "PRNTIME"): "4.0E-06"},
         particles=wall_shots(),
         checks=["particles_moved", "wall_collisions"],
@@ -457,7 +504,7 @@ for n in (1, 2):
 PT_LATTICE = [(0.0005 + i * 1.0e-3, 0.0005 + j * 1.0e-3, 0.0005 + k * 1.0e-3, 7.26e-4)
               for i in range(8) for j in range(8) for k in range(8)]
 PT_LATTICE_INP = {**uniform_gas(50.0), **TWO_WAY,
-                  ("TIMESTEP", "MAXTIME"): "2.0E-06", ("TIMESTEP", "RUNTIME"): "2.0E-06",
+                  ("TIMESTEP", "MAXTIME"): "2.0E-06",
                   ("TIMESTEP", "WRITIME"): "1.0E-06", ("TIMESTEP", "PRNTIME"): "1.0E-06",
                   ("PICL", "VELOCITYMODEL"): 0, ("PICL", "QSFORCE"): 3, ("PICL", "QSFLUCT"): 1,
                   ("PICL", "HEATTRANSFER"): 5, ("PICL", "NEIGHBORWIDTH"): "3.0e-3"}
@@ -495,7 +542,7 @@ for n in (1, 2, 4):
                     "of the feedback force; the gas must stay uniform from cell to cell",
         nranks=n, grid=BOX, bc="periodic",
         inp={**uniform_gas(50.0), **TWO_WAY,
-             ("TIMESTEP", "MAXTIME"): "2.0E-06", ("TIMESTEP", "RUNTIME"): "2.0E-06",
+             ("TIMESTEP", "MAXTIME"): "2.0E-06",
              ("TIMESTEP", "WRITIME"): "1.0E-06", ("TIMESTEP", "PRNTIME"): "1.0E-06",
              ("PICL", "QSFORCE"): 3, ("PICL", "COLLISIONS"): 2,
              ("PICL", "NEIGHBORWIDTH"): "3.0e-3"},
@@ -506,7 +553,7 @@ for n in (1, 2, 4):
 # -- 2D: DIMENS 2, one cell thick in z, BC_VIRTUAL z patches -------------------
 # Particles on the mid-plane. Each case mirrors a 3D one above in x and y; in_plane
 # requires that z stays inactive.
-TWO_D = {("NUMERICS", "DIMENS"): 2, ("PICL", "PERIODICZ"): 0}
+TWO_D = {("NUMERICS", "DIMENS"): 2}
 TWO_D_TUBE = Grid(lx=0.04, ly=0.004, lz=0.001, x0=-0.02, y0=0.0, z0=0.0, nx=40, ny=4, nz=1)
 TWO_D_BOX = Grid(lx=0.008, ly=0.008, lz=0.001, x0=0.0, y0=0.0, z0=0.0, nx=8, ny=8, nz=1)
 TWO_D_THIN = Grid(lx=0.008, ly=0.008, lz=0.0001, x0=0.0, y0=0.0, z0=0.0, nx=8, ny=8, nz=1)
@@ -637,3 +684,292 @@ for _case in CASES:
 
 def by_name():
     return {c.name: c for c in CASES}
+
+
+# -- Periodicity: Newton's cradles and sectors of a cylinder -------------------
+# Sector meshes come from utilities/mesh/sector_mesh.py (bc "sector": its .bc,
+# the two planes a rotational periodic pair). Gas at rest, no gas forces:
+# particles move by collisions only, or not at all, so the reference is exact.
+from .case import SectorGrid  # noqa: E402
+
+COLLISIONS_ELASTIC = {("PICL", "QSFORCE"): 0, ("PICL", "COLLISIONS"): 1,
+                      ("PICL", "KSP"): 10, ("PICL", "EREST"): "1.0",
+                      ("TIMESTEP", "MAXTIME"): "3.0E-05",
+                      ("TIMESTEP", "WRITIME"): "1.5E-05", ("TIMESTEP", "PRNTIME"): "1.5E-05"}
+NO_FORCES = {("PICL", "QSFORCE"): 0, ("PICL", "AMFORCE"): 0, ("PICL", "PGFORCE"): 0,
+             ("PICL", "COLLISIONS"): 0,
+             ("TIMESTEP", "MAXTIME"): "2.0E-05",
+             ("TIMESTEP", "WRITIME"): "1.0E-05", ("TIMESTEP", "PRNTIME"): "1.0E-05"}
+
+
+def cradle(axis_pos, normal, along, dp, n=5, gap=1.0e-3, speed=10.0, z=None):
+    """A resting chain of n touching particles centred on axis_pos along
+    `along` (unit vector), and one particle hitting it from the + side at
+    `speed`. Returns (x, y, z, dp, u, v, w) tuples."""
+    pitch = dp * (1.0 + gap)
+    out = []
+    for k in range(n + 1):
+        s = (k - (n - 1) / 2.0) * pitch + 0.37 * gap * dp
+        if k == n:
+            s += 0.5 * dp
+        p = [axis_pos[i] + s * along[i] for i in range(3)]
+        if z is not None:
+            p[2] = z
+        v = [-speed * along[i] if k == n else 0.0 for i in range(3)]
+        out.append(tuple(p) + (dp,) + tuple(v))
+    return out
+
+
+def _rot_z_point(p, deg):
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return (c * p[0] - s * p[1], s * p[0] + c * p[1]) + tuple(p[2:3])
+
+
+def rotated(particles, deg):
+    out = []
+    for p in particles:
+        x = _rot_z_point(p[:3], deg)
+        v = _rot_z_point(p[4:7], deg)
+        out.append(x + (p[3],) + v)
+    return out
+
+
+def wrap_quarter(particles):
+    """Particles below y = 0 moved to their periodic image near x = 0."""
+    return [rotated([p], 90.0)[0] if p[1] < 0.0 else p for p in particles]
+
+
+QUARTER = SectorGrid(angle=90.0, r_out=0.02, ntheta=48, core=(0.002, 0.004))
+_chain = cradle((0.015, 0.0, 0.0), None, (0.0, 1.0, 0.0), 1.0e-4, z=5.0e-5)
+add(name="sector/cradle/np4",
+    description="Newton's cradle across a rotational periodic plane (y = 0) of a quarter "
+                "cylinder, and its twin rotated 45 degrees into the sector: the momentum "
+                "must cross the plane (rotated ghosts) exactly as in the twin",
+    nranks=4, grid=QUARTER, bc="sector",
+    inp={**uniform_gas(0.0), **ONE_WAY, **TWO_D, **COLLISIONS_ELASTIC},
+    particles=wrap_quarter(_chain) + rotated(_chain, 45.0),
+    checks=["particles_moved", "cradle_twin", "in_plane"],
+    twin=("rotate", 45.0, 90.0))
+
+_lchain = cradle((0.0, 0.00237, 0.00263), None, (1.0, 0.0, 0.0), 1.0e-4)
+_lchain_in = [((p[0] + 0.008) if p[0] < 0.0 else p[0],) + p[1:] for p in _lchain]
+_lshift = (0.004, 0.003, 0.0)
+add(name="box/cradle-linear/np2",
+    description="Newton's cradle across the periodic face x = 0 of a box, and its twin "
+                "shifted into the box: the momentum must cross the face exactly as in "
+                "the twin",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ELASTIC},
+    particles=_lchain_in + [(p[0] + _lshift[0], p[1] + _lshift[1], p[2] + _lshift[2]) + p[3:]
+                            for p in _lchain],
+    checks=["particles_moved", "cradle_twin"],
+    twin=("shift", _lshift, (0.008, 0.008, 0.008)))
+
+
+# Two clusters with an empty bin between them (bins 3 x 1 x 1, the x
+# period whole, 2.1 mm minimum length); one particle flies into the empty
+# bin, which has no rank: the bins must be made again
+_cluster = [(0.0016, 0.0044, 0.0044), (0.0014, 0.0046, 0.0043), (0.0018, 0.0043, 0.0046),
+            (0.0013, 0.0045, 0.0047), (0.0017, 0.0047, 0.0045)]
+_crossing = ([p + (1.0e-4, 0.0, 0.0, 0.0) for p in _cluster]
+             + [(p[0] + 0.005,) + p[1:] + (1.0e-4, 0.0, 0.0, 0.0) for p in _cluster]
+             + [(0.0024, 0.00445, 0.00455, 1.0e-4, 100.0, 0.0, 0.0)])
+add(name="box/active-bins-crossing/np4",
+    description="Two clusters without forces and one particle flying into "
+                "the empty bin between them; the bins are made again, every particle "
+                "keeps its straight path",
+    nranks=4, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **NO_FORCES},
+    particles=_crossing,
+    checks=["particles_moved", "ballistic_box"])
+
+
+def _polar_particle(r, deg, v_r, v_t, dp, z):
+    t = math.radians(deg)
+    c, s = math.cos(t), math.sin(t)
+    return (r * c, r * s, z, dp, v_r * c - v_t * s, v_r * s + v_t * c, 0.0)
+
+
+WEDGE5 = SectorGrid(angle=5.0, theta0=-2.5, r_in=0.02, r_out=0.03, ntheta=12)
+add(name="2d/sector-wedge-crossing/np2",
+    description="Particles without forces crossing the planes of a 5 degree wedge "
+                "several times (500 m/s across it): straight paths brought back by the "
+                "rotation, to round-off",
+    nranks=2, grid=WEDGE5, bc="sector",
+    inp={**uniform_gas(0.0), **ONE_WAY, **TWO_D, **NO_FORCES},
+    particles=[_polar_particle(0.025, 0.3, 40.0, 500.0, 2.0e-5, 5.0e-5),
+               _polar_particle(0.0252, -1.1, -30.0, -500.0, 2.0e-5, 5.0e-5),
+               _polar_particle(0.0248, 1.9, 0.0, 120.0, 2.0e-5, 5.0e-5)],
+    checks=["particles_moved", "ballistic_periodic", "in_plane"])
+
+QUARTER3D = SectorGrid(angle=90.0, r_out=0.01, ntheta=16, core=(0.002, 0.004),
+                       z=(0.0, 0.001), nz=4)
+add(name="sector/z-periodic-crossing/np4",
+    description="3D quarter cylinder, z periodic: particles without forces crossing the "
+                "rotational planes, the z faces, and both planes near the axis",
+    nranks=4, grid=QUARTER3D, bc="sector",
+    inp={**uniform_gas(0.0), **ONE_WAY, **NO_FORCES},
+    particles=[(0.006, 0.0007, 0.00041, 2.0e-5, 20.0, -120.0, 37.0),
+               (0.0005, 0.0006, 0.00013, 2.0e-5, -55.0, -61.0, -29.0),
+               (0.0031, 0.0042, 0.00087, 2.0e-5, 13.0, 9.0, 61.0)],
+    checks=["particles_moved", "ballistic_periodic"])
+
+# All particles near one z face, not spanning z: the bin box in z must cover
+# the whole period (BinMinLen 0.25 mm here, the period 1 mm)
+QUARTER3D_THIN = SectorGrid(angle=90.0, r_out=0.01, ntheta=16, core=(0.002, 0.004),
+                            z=(0.0, 0.001), nz=8)
+add(name="sector/z-cluster-near-face/np2",
+    description="3D quarter cylinder, z periodic: particles without forces clustered "
+                "near the face z = 1 mm, crossing it to the face z = 0",
+    nranks=2, grid=QUARTER3D_THIN, bc="sector",
+    inp={**uniform_gas(0.0), **ONE_WAY, **NO_FORCES},
+    particles=[_polar_particle(0.006, deg, 5.0, 0.0, 2.0e-5, z)[:6] + (20.0,)
+               for deg, z in ((40.0, 0.00090), (45.0, 0.00092), (50.0, 0.00095))],
+    checks=["particles_moved", "ballistic_periodic"])
+
+# Quarter cylinder against the full cylinder of four exact copies: radial
+# blast (case cylds: r < RVAL1 at the post-shock state), particles frozen,
+# one-way coupling; the gas at the particles and their volume fraction must
+# match the unrotated copy in the full cylinder
+QUARTER_SMALL = SectorGrid(angle=90.0, r_out=0.012, ntheta=32, core=(0.002, 0.004))
+FULL_SMALL = SectorGrid(angle=90.0, r_out=0.012, ntheta=32, core=(0.002, 0.004), full=True)
+BLAST = {("INITFLOW", "RVAL1"): "0.006", ("INITFLOW", "RVAL3"): "0.0",
+         ("PICL", "VELOCITYMODEL"): 0, ("PICL", "PGFORCE"): 1,
+         ("TIMESTEP", "MAXTIME"): "4.0E-06",
+         ("TIMESTEP", "WRITIME"): "2.0E-06", ("TIMESTEP", "PRNTIME"): "2.0E-06"}
+
+
+def _quarter_cloud(n, dp, seed=31):
+    state = seed
+    out = []
+    while len(out) < n:
+        vals = []
+        for _ in range(2):
+            state = (1103515245 * state + 12345) % 2 ** 31
+            vals.append(state / 2 ** 31)
+        r, t = 0.0045 + 0.0045 * vals[0], 90.0 * vals[1]
+        out.append(_polar_particle(r, t, 0.0, 0.0, dp, 5.0e-5)[:4])
+    return out
+
+
+_qcloud = _quarter_cloud(24, 5.0e-5)
+_fcloud = [q for p in _qcloud for q in
+           [p] + [rotated([p + (0.0, 0.0, 0.0)], 90.0 * k)[0][:4] for k in (1, 2, 3)]]
+add(name="sector/quarter-vs-full/full/np8",
+    description="Full cylinder of four copies of the quarter mesh, radial blast, frozen "
+                "particles in four rotated copies (reference of the quarter case)",
+    nranks=8, grid=FULL_SMALL, bc="sector", casename="cylds",
+    inp={**ONE_WAY, **TWO_D, **BLAST}, particles=_fcloud,
+    checks=["in_plane"])
+add(name="sector/quarter-vs-full/quarter/np2",
+    description="Quarter cylinder with rotational periodic planes against the full "
+                "cylinder: gas interpolated at the particles and their volume fraction "
+                "(cell images across the planes and around the axis)",
+    nranks=2, grid=QUARTER_SMALL, bc="sector", casename="cylds",
+    inp={**ONE_WAY, **TWO_D, **BLAST}, particles=_qcloud,
+    checks=["in_plane"], quarter_of="sector/quarter-vs-full/full/np8")
+
+# Stencils larger than the old fixed 125 cells: near 45 degrees and the
+# refinement ring the cells' bounding boxes are large, and all 4 z layers
+# are in the support (z = 0.29-0.30 mm): 152, 144 and 144 cells
+QUARTER3D_RING = SectorGrid(angle=90.0, r_out=0.012, ntheta=16, core=(0.002, 0.004),
+                            max_cell=4.0e-4, z=(0.0, 0.001), nz=4)
+add(name="sector/stencil-bound/np4",
+    description="3D quarter cylinder with a refinement ring, radial blast, frozen "
+                "particles whose interpolation stencils hold more than 125 cells",
+    nranks=4, grid=QUARTER3D_RING, bc="sector", casename="cylds",
+    inp={**ONE_WAY, **BLAST},
+    particles=[(0.003719, 0.003719, 0.00030, 5.0e-5),
+               (0.003726, 0.003598, 0.00030, 5.0e-5),
+               (0.003598, 0.003726, 0.00029, 5.0e-5)],
+    checks=[])
+
+
+# -- Gas limiter in a rotated frame ------------------------------------------
+# The same quarter annulus generated at theta0 = 0 and 3.7 degrees: a
+# frame-invariant scheme gives the same blast cell by cell, rotated.
+FRAME_INP = {**BLAST, ("PICL", "USED"): 0, ("NUMERICS", "RECONST"): 10,
+             ("NUMERICS", "CRECONSTC"): 0, ("NUMERICS", "CRECONSTF"): 0}
+FRAME_ANGLE = 3.7
+for theta0 in (0.0, FRAME_ANGLE):
+    add(name="sector/limiter-frame/theta0-%g/np2" % theta0,
+        description=("Radial blast in a quarter annulus at theta0 = %g deg, Barth-Jespersen "
+                     "(RECONST 10)" % theta0) + ("; reference of the rotated case"
+                                                if theta0 == 0.0 else
+                                                "; the gas must match the theta0 = 0 run rotated"),
+        nranks=2, bc="sector", casename="cylds", inp=FRAME_INP,
+        grid=SectorGrid(angle=90.0, theta0=theta0, r_in=0.002, r_out=0.012, ntheta=16,
+                        z=(0.0, 5.0e-4), nz=2),
+        checks=[],
+        same_gas_rotated_as=None if theta0 == 0.0 else
+        ("sector/limiter-frame/theta0-0/np2", FRAME_ANGLE))
+
+
+# -- Total-pressure inflow along the face normal -----------------------------
+# The inner arc of a quarter annulus fed at rest from PTOT 1.2 bar along the
+# inward normal (TTOT 300 K into gas at 294 K); at theta0 = 3.7 degrees the
+# flow must be the same, rotated.
+INFLOW_INP = {**uniform_gas(0.0), **TWO_D, ("PICL", "USED"): 0, ("NUMERICS", "RECONST"): 10,
+              ("NUMERICS", "CRECONSTC"): 0, ("NUMERICS", "CRECONSTF"): 0,
+              ("TIMESTEP", "MAXTIME"): "4.0E-06",
+              ("TIMESTEP", "WRITIME"): "2.0E-06", ("TIMESTEP", "PRNTIME"): "2.0E-06"}
+for theta0 in (0.0, FRAME_ANGLE):
+    add(name="2d/inflow-normal/theta0-%g/np2" % theta0,
+        description=("Quarter annulus, r = 2-12 mm, fed through the inner arc by a subsonic "
+                     "total-pressure inflow along the face normal, theta0 = %g deg" % theta0)
+        + ("; reference of the rotated case" if theta0 == 0.0 else
+           "; the gas must match the theta0 = 0 run rotated"),
+        nranks=2, bc="sector-inflow", casename="cylds", inp=INFLOW_INP,
+        grid=SectorGrid(angle=90.0, theta0=theta0, r_in=0.002, r_out=0.012, ntheta=16),
+        checks=["inflow_fills", "inflow_total_enthalpy"],
+        same_gas_rotated_as=None if theta0 == 0.0 else
+        ("2d/inflow-normal/theta0-0/np2", FRAME_ANGLE))
+
+
+# The same reservoir below the gas pressure: the gas leaves through the arc
+add(name="2d/inflow-normal-backflow/np2",
+    description="Quarter annulus, r = 2-12 mm, gas at 1 atm drained through the inner arc by a "
+                "total-pressure inflow at 0.8 bar (backflow: subsonic outlet at PTOT)",
+    nranks=2, bc="sector-backflow", casename="cylds", inp=INFLOW_INP,
+    grid=SectorGrid(angle=90.0, r_in=0.002, r_out=0.012, ntheta=16),
+    checks=["backflow_drains"])
+
+
+# -- Particles outside the fluid domain: the run must stop -------------------
+def _outside_stop(particle, patch, t=None):
+    lines = [r"^PPICLF: particle %d \(line of points\.dat\) is outside the fluid domain$"
+             % particle,
+             r"^  beyond patch %d by " % patch,
+             r"PPICLF: ERROR .* Particles outside the fluid domain:"]
+    if t is not None:
+        lines.append(r"^  t = +%s s, x y z = " % re.escape(t))
+    return lines
+
+
+STOP_TIME = {("TIMESTEP", "MAXTIME"): "3.0E-06",
+             ("TIMESTEP", "WRITIME"): "1.5E-06", ("TIMESTEP", "PRNTIME"): "1.5E-06"}
+add(name="stop/outside-at-start/np2",
+    description="A particle outside the outer arc of a quarter cylinder (inside its "
+                "bounding box) at t = 0: the run stops at start-up naming it",
+    nranks=2, grid=QUARTER, bc="sector",
+    inp={**uniform_gas(0.0), **ONE_WAY, **TWO_D, **NO_FORCES, **STOP_TIME},
+    particles=[_polar_particle(0.015, 45.0, 0.0, 0.0, 1.0e-4, 5.0e-5),
+               _polar_particle(0.0201, 45.0, 0.0, 0.0, 1.0e-4, 5.0e-5)],
+    expect_stop=_outside_stop(2, 3, t="0.000000E+00"))
+add(name="stop/outflow-near-plane/np4",
+    description="A particle leaving a quarter cylinder through the outflow 0.3 degrees "
+                "from a periodic plane (rotated cell images): the run stops",
+    nranks=4, grid=QUARTER, bc="sector",
+    inp={**uniform_gas(0.0), **ONE_WAY, **TWO_D, **NO_FORCES, **STOP_TIME},
+    particles=[_polar_particle(0.015, 45.0, 0.0, 0.0, 1.0e-4, 5.0e-5),
+               _polar_particle(0.0195, 0.3, 400.0, 0.0, 1.0e-4, 5.0e-5)],
+    expect_stop=_outside_stop(2, 3))
+add(name="stop/wall-without-partwall/np1",
+    description="A particle reaching a slip wall of a closed box without PARTWALL (no "
+                "particle wall): the run stops when it crosses the wall",
+    nranks=1, grid=BOX, bc="closed",
+    inp={**uniform_gas(0.0), **ONE_WAY, **NO_FORCES, **STOP_TIME},
+    particles=[(0.004, 0.004, 0.004, 1.0e-4),
+               (0.004, 0.004, 0.0005, 1.0e-4, 0.0, 0.0, -400.0)],
+    expect_stop=_outside_stop(2, 5))

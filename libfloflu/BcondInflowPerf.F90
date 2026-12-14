@@ -92,7 +92,7 @@
 !
 !******************************************************************************
 
-SUBROUTINE BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav,mach, & 
+SUBROUTINE BcondInflowPerf(bcOptType,bcOptFixed,bcOptNormal,ptot,ttot,betah,betav,mach, & 
                            sxn,syn,szn,cpgas,mm,rl,rul,rvl,rwl,rr,rur,rvr, & 
                            rwr,rer,pr)
 
@@ -109,17 +109,28 @@ SUBROUTINE BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav,mach, &
   IMPLICIT NONE
 
 ! ... parameters
-  INTEGER, INTENT(IN) :: bcOptFixed,bcOptType
+  INTEGER, INTENT(IN) :: bcOptFixed,bcOptNormal,bcOptType
 
   REAL(RFREAL), INTENT(IN) :: betah, betav, cpgas, mach, mm, sxn, syn, szn, &
                               ptot, rl, rul, rvl, rwl, ttot
   REAL(RFREAL), INTENT(OUT) :: rer, rr, rur, rvr, rwr, pr
 
 ! ... local variables
-  REAL(RFREAL) :: al, ar, a02, cp, disc, eta, g, gm1, igm1, ql, rgas, Rm, &
+  REAL(RFREAL) :: al, ar, a02, cp, disc, dx, dy, dz, eta, g, gm1, igm1, ql, rgas, Rm, &
                   sl, sr , tr, ul, ur, vl, vr, wl, wr
-
   REAL(RFREAL) :: ksg
+
+  ksg = 0.0_RFREAL ! no particles at an inflow
+
+  IF ( bcOptNormal == BCOPT_NORMAL_YES ) THEN ! inflow along the inward face normal
+    dx = -sxn
+    dy = -syn
+    dz = -szn
+  ELSE
+    dx = COS(betah)*COS(betav)
+    dy = SIN(betah)
+    dz = COS(betah)*SIN(betav)
+  END IF ! bcOptNormal
 
 !******************************************************************************
 ! gas properties
@@ -142,9 +153,19 @@ SUBROUTINE BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav,mach, &
     al = MixtPerf_C_Co2GUVW(a02,g,ul,vl,wl) ! make al consistent with a02
     ql = ul*sxn + vl*syn + wl*szn
 
+! - backflow: subsonic outlet at the total pressure
+
+    IF ( ql > 0.0_RFREAL ) THEN
+      rr  = rl
+      pr  = ptot
+      rur = rul
+      rvr = rvl
+      rwr = rwl
+      rer = rr*MixtPerf_Eo_DGPUVW(rr,g,pr,ul,vl,wl,ksg)
+
 ! - subsonic
 
-    IF ( ABS(ql) < al ) THEN
+    ELSE IF ( ABS(ql) < al ) THEN
       sl = SQRT(ul*ul + vl*vl + wl*wl)
       
       IF ( bcOptFixed == BCOPT_FIXED_NO ) THEN 
@@ -175,10 +196,9 @@ SUBROUTINE BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav,mach, &
       END IF ! disc    
                   
       rr = MixtPerf_D_PRT( pr,rgas,tr )
-      ur = sr*COS(betah)*COS(betav)
-      vr = sr*SIN(betah)
-      wr = sr*COS(betah)*SIN(betav)
-      ksg = 0.0d0 
+      ur = sr*dx
+      vr = sr*dy
+      wr = sr*dz
 
       rer = rr*MixtPerf_Eo_DGPVm(rr,g,pr,sr,ksg)
       rur = rr*ur
@@ -194,11 +214,9 @@ SUBROUTINE BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav,mach, &
         rr = mixtPerf_D_PRT(pr,rgas,tr)
         ar = mixtPerf_C_GRT(g,rgas,tr)
 
-        ur = mach*ar*COS(betah)*COS(betav)
-        vr = mach*ar*SIN(betah)
-        wr = mach*ar*COS(betah)*SIN(betav)
-
-        ksg = 0.0d0 
+        ur = mach*ar*dx
+        vr = mach*ar*dy
+        wr = mach*ar*dz
 
         rer = rr*MixtPerf_Eo_DGPUVW(rr,g,pr,ur,vr,wr,ksg)
         rur = rr*ur
@@ -215,9 +233,9 @@ SUBROUTINE BcondInflowPerf(bcOptType,bcOptFixed,ptot,ttot,betah,betav,mach, &
     rr = mixtPerf_D_PRT(pr,rgas,tr)
     ar = mixtPerf_C_GRT(g,rgas,tr)
 
-    ur = mach*ar*COS(betah)*COS(betav)
-    vr = mach*ar*SIN(betah)
-    wr = mach*ar*COS(betah)*SIN(betav) 
+    ur = mach*ar*dx
+    vr = mach*ar*dy
+    wr = mach*ar*dz 
 
     rer = rr*MixtPerf_Eo_DGPUVW(rr,g,pr,ur,vr,wr,ksg)
     rur = rr*ur

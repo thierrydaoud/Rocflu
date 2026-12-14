@@ -177,6 +177,8 @@
       INTEGER*4  iendian ! From rocpicl: 0
       INTEGER*4  npart
       INTEGER*4  l
+      INTEGER*4  ppiclf_iglmax
+      EXTERNAL   ppiclf_iglmax
       REAL*8     y(*)
       REAL*8     rprop(*)
       REAL*8     filt2(3)
@@ -206,6 +208,8 @@
         CALL ppiclf_prints('   *End InitZero$')
         CALL ppiclf_prints('   *Begin AddParticles$')
         CALL ppiclf_solve_AddParticles(npart,y,rprop)
+        ! Lines of points.dat per rank: rank 0 reads the most
+        ppiclf_idlines = ppiclf_iglmax(npart,1)
         CALL ppiclf_prints('   *End AddParticles$')
       END IF
 
@@ -245,6 +249,7 @@
       ppiclf_linperiodic(1) = .FALSE.    
       ppiclf_linperiodic(2) = .FALSE.   
       ppiclf_linperiodic(3) = .FALSE. 
+      ppiclf_rotperiodic    = .FALSE.
 
       ppiclf_cycle  = 0
       ppiclf_iostep = 1
@@ -659,7 +664,7 @@ c----------------------------------------------------------------------
       END DO
       
       IF(ppiclf_linperiodic(1) .OR. ppiclf_linperiodic(2) .OR.
-     >                             ppiclf_linperiodic(3)) THEN
+     >   ppiclf_linperiodic(3) .OR. ppiclf_rotperiodic) THEN
         CALL ppiclf_solve_PeriodicParticleShift
       END IF
 
@@ -684,41 +689,89 @@ c----------------------------------------------------------------------
 !
 ! Internal:
 !
-      INTEGER*4 i  
-      REAL*8 per_alpha
+      INTEGER*4 i, ipass, iplane
+      LOGICAL outside
 !
       DO i=1,ppiclf_npart
-!!!!!!!!!!!!!!!!        Rotational Periodicity Starts Here     !!!!!!!!!!!!!!!!!!!!
-!            ! currently only supports angular rotation around z-axis
-!            ! and only check theta component and not radial
-!            ! applying the radial periodicity is very straightforward, but not needed for now
-!
-!         IF(ang_per_flag .EQ. 1) THEN  ! Angular periodicity
-!           
-!           ! particle angle w/ x-axis
-!           ! per_alpha here is obtained in radians
-!           ! ang_per_angle & ang_per_xangle are transformed 
-!           !   to radians in PICL_InitFlowSolver.F90
-!           per_alpha = 
-!     >         atan2(ppiclf_y(PPICLF_JY,i), ppiclf_y(PPICLF_JX,i))
-!
-!           ! check if particle leaving through lower face or upper face of wedge
-!           IF((per_alpha .LT. ang_per_xangle) .OR. 
-!     >         (per_alpha .GT. (ang_per_xangle + ang_per_angle))) THEN
-!             CALL ppiclf_solve_InvokeAngularPeriodic(i, ang_per_flag,
-!     >                                                per_alpha, 
-!     >                                                ang_per_angle,
-!     >                                                ang_per_xangle,
-!     >                                                1)
-!           END IF ! per_alpha
-!         END IF ! ang_per_flag
-!
-         ! Linear Periodicity Invoked
-         IF(ppiclf_linperiodic(1) .OR. ppiclf_linperiodic(2) 
+         ! Linear periodicity
+         IF(ppiclf_linperiodic(1) .OR. ppiclf_linperiodic(2)
      >                            .OR. ppiclf_linperiodic(3)) THEN
            CALL ppiclf_solve_InvokeLinearPeriodic(i)
-         END IF 
-      END DO ! i=1,ppiclf_part
+         END IF
+
+         ! Rotational periodicity: a particle past a plane re-enters
+         ! through the other one; near the axis it can be past both
+         IF(ppiclf_rotperiodic) THEN
+           DO ipass = 1,3
+             outside = .FALSE.
+             DO iplane = 1,2
+               IF(DOT_PRODUCT(ppiclf_rotnormal(:,iplane),
+     >            ppiclf_y(PPICLF_JX:PPICLF_JX+2,i)) .GT. 0.0D0) THEN
+                 outside = .TRUE.
+                 IF(ipass .EQ. 3) CALL ppiclf_exittr(
+     >             'Particle outside both rotational periodic planes$',
+     >             ppiclf_y(PPICLF_JX,i),i)
+                 CALL ppiclf_solve_RotateParticle(i,
+     >                ppiclf_rotmatrix(1,1,iplane))
+               END IF
+             END DO ! iplane
+             IF(.NOT. outside) EXIT
+           END DO ! ipass
+         END IF
+      END DO ! i=1,ppiclf_npart
+
+      RETURN
+      END
+
+!-----------------------------------------------------------------------
+
+      SUBROUTINE ppiclf_solve_RotateParticle(i,rot)
+      use ppiclf_data
+      use ppiclf_unsteady
+!
+! Rotates particle i (position and every vector it carries) by rot
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+#include "PPICLF_VECTORS.inc"
+!
+! Input:
+!
+      INTEGER*4 i
+      REAL*8 rot(3,3)
+!
+! Internal:
+!
+      INTEGER*4 k, j, iT, n
+!
+      DO k = 1,ppiclf_nvec_y
+        j = ppiclf_vec_y(k)
+        ppiclf_y    (j:j+2,i) = MATMUL(rot,ppiclf_y    (j:j+2,i))
+        ppiclf_y1   (j:j+2,i) = MATMUL(rot,ppiclf_y1   (j:j+2,i))
+        ppiclf_ydot (j:j+2,i) = MATMUL(rot,ppiclf_ydot (j:j+2,i))
+        ppiclf_ydotc(j:j+2,i) = MATMUL(rot,ppiclf_ydotc(j:j+2,i))
+      END DO
+      DO k = 1,ppiclf_nvec_rprop
+        j = ppiclf_vec_rprop(k)
+        ppiclf_rprop(j:j+2,i) = MATMUL(rot,ppiclf_rprop(j:j+2,i))
+      END DO
+      DO k = 1,ppiclf_nvec_pro
+        j = ppiclf_vec_pro(k)
+        ppiclf_feedbk(j:j+2,i) = MATMUL(rot,ppiclf_feedbk(j:j+2,i))
+      END DO
+      ! Viscous-unsteady history (ppiclf_user_plag2prop): drudtMixt,
+      ! then drudtPlag, each component n entries after the previous
+      n = ppiclf_nUnsteadyData
+      IF(ppiclf_lrp3 .GT. 0) THEN
+        DO iT = 1,n
+          DO k = 0,3*n,3*n
+            j = k + iT
+            ppiclf_rprop3(j:j+2*n:n,i) =
+     >        MATMUL(rot,ppiclf_rprop3(j:j+2*n:n,i))
+          END DO
+        END DO
+      END IF
 
       RETURN
       END
@@ -742,6 +795,7 @@ c----------------------------------------------------------------------
      >   ppiclf_linperiodic(3)) THEN
 
         DO j= 1,3
+          IF(.NOT. ppiclf_linperiodic(j)) CYCLE
           ! particle leaving min. periodic face -> move it relative to 
           !                                         max periodic face
           IF(ppiclf_y(j,i) .LT. ppiclf_xdrange(1,j)) THEN
@@ -855,6 +909,13 @@ c----------------------------------------------------------------------
       ! ppiclf_particleMoved .EQ. 0 means all particles
       ! stayed in same bin as previous RK Stage.
       CALL ppiclf_comm_FindParticle
+      ! A particle moved into a bin without a rank
+      IF(ppiclf_particleMoved .EQ. 2) THEN
+        ppiclf_forcebins = .TRUE.
+        CALL ppiclf_comm_CreateBin
+        ppiclf_forcebins = .FALSE.
+        CALL ppiclf_comm_FindParticle
+      END IF
       IF(ppiclf_particleMoved .NE. 0 .OR.
      >              ppiclf_binchanged) THEN
         CALL ppiclf_comm_MoveParticle
@@ -897,10 +958,13 @@ c----------------------------------------------------------------------
       IMPLICIT NONE
 !
       INCLUDE "PPICLF"
+      INCLUDE "mpif.h"
 !
 ! Internal:
 !
-      INTEGER*4 j
+      INTEGER*4 j, nout, ierr
+      INTEGER*4 ppiclf_iglsum
+      EXTERNAL  ppiclf_iglsum
 !
       ! Every interpolated field must have been handed over this stage
       ! (ppiclf_solve_InterpFieldUser), or none: the call from
@@ -926,6 +990,7 @@ c----------------------------------------------------------------------
         DO j=1,ppiclf_lrp_int
            CALL ppiclf_solve_InterpField(j)
         END DO
+        IF(ppiclf_rotperiodic) CALL ppiclf_solve_RotateImageFields
       END IF
       
       ! Transfers ppiclf_er_mapc & ppiclf_int_fld for all Rocflu Grid
@@ -935,7 +1000,17 @@ c----------------------------------------------------------------------
       ! Maps up to 27 closest cell centers to particle (projection
       ! stencil) and interpolates rprop data to the particles
       ! (ppiclf_solve_InterpLS)
+      ppiclf_noutside = 0
       CALL ppiclf_solve_SBParticleToCellMap
+
+      ! Stop on every rank if a particle is outside the fluid domain
+      ! (each rank has printed its own)
+      nout = ppiclf_iglsum(ppiclf_noutside,1)
+      IF(nout .GT. 0) THEN
+        IF(ppiclf_nid .EQ. 0) CALL ppiclf_exittr(
+     >    'Particles outside the fluid domain:$',ppiclf_time,nout)
+        CALL MPI_Barrier(ppiclf_comm,ierr)
+      END IF
 
       ppiclf_int_ngiven = 0
       ppiclf_int_given = .FALSE.
@@ -1054,7 +1129,7 @@ c----------------------------------------------------------------------
 ! Internal: 
 !
       REAL*8 Max_CellLen(3)
-      INTEGER*4 nkey(2), nl, nii, njj, nrr, ie, l, nin
+      INTEGER*4 nkey(3), nl, nii, njj, nrr, ie, l, nin
       LOGICAL partl
 !
       ! send it all
@@ -1064,6 +1139,7 @@ c----------------------------------------------------------------------
       nrr  = ppiclf_lrp_int
       nkey(1) = 2
       nkey(2) = 1
+      nkey(3) = 7
 
       ! Grow the cell arrays to what this rank will receive
       CALL ppiclf_comm_NumIncoming(ppiclf_nCells_Interp, nii,
@@ -1081,7 +1157,7 @@ c----------------------------------------------------------------------
      >      ,ppiclf_cell_map_interp,nii       ! Integer data
      >      ,partl,nl                         ! Logical data
      >      ,ppiclf_int_fld,nrr               ! Real data
-     >      ,nkey,2)                          ! Sorting order
+     >      ,nkey,3)                          ! Sorting order
 
       ! Find distance check for interpolation (subbin size).
       ! This is 1.8*MaxCellLength, the support radius of the
@@ -1120,7 +1196,7 @@ c----------------------------------------------------------------------
      >          CellID_nearest(28), partCount
       REAL*8    dSQl, dSQi, dSQ(28), xp(3), dl, dNSQi, dNSQ(28),
      >          CellCenter(3,28), w(27), binblength(3),  
-     >          Max_CellLen(3), Max_CellLenSQ(3), dSQchk(3)
+     >          Max_CellLen(3), Max_CellLenSQ(3)
       LOGICAL   added, farAway, alreadyMapped
  
       ! Cells of subbin s: SBin_list(SBin_start(s):SBin_start(s+1)-1),
@@ -1141,20 +1217,25 @@ c----------------------------------------------------------------------
      >           temp_SBin, iSB, jSB, kSB, loopSB, i_count,
      >           firstSB(3), lastSB(3)  
       REAL*8    bin_Min(3), x_range(3), size_SBin(3)
-      LOGICAL   remove
+      LOGICAL   ppiclf_solve_Outside
+      EXTERNAL  ppiclf_solve_Outside
       ! Least-squares interpolation stencil: cells whose support
       ! (1.8 cell lengths per direction) contains the particle.
-      ! At most 4 per direction on a uniform hex mesh.
-      INTEGER*4 LSMAX
-      PARAMETER (LSMAX = 125)
-      INTEGER*4 nLS, lsID(LSMAX), m, mpos
-      REAL*8    lsDX(3,LSMAX), lsR(3,LSMAX), lsD2(LSMAX), dx(3)
-      LOGICAL   inSupp, dupl, skip
+      ! Sized by lsCap, the most subbin entries any particle's 27
+      ! neighbouring subbins hold (the stencil is a subset of them).
+      ! Collected in arrival order (lsID, lsD2, lsDX, lsR), then sorted
+      ! and cleared of same-offset copies into stID, stDX, stR
+      INTEGER*4 nLS, lsCap, nCand
+      INTEGER*4, ALLOCATABLE :: lsID(:), stID(:), lsWork(:,:)
+      REAL*8, ALLOCATABLE :: lsDX(:,:), lsR(:,:), lsD2(:),
+     >                       stDX(:,:), stR(:,:)
+      LOGICAL, ALLOCATABLE :: lsKeep(:)
+      REAL*8    dx(3)
+      LOGICAL   inSupp, skip
       ! lsMark(ie) = ip once cell ie is in particle ip's stencil
       INTEGER*4, ALLOCATABLE :: lsMark(:)
-      ! Largest support radius in the stencil and of the current cell,
-      ! and the distance window for the same-offset check
-      REAL*8    lsRmax(3), rc(3), d2tol
+      ! Support radius of the current cell
+      REAL*8    rc(3)
       ! Centre and lengths of the cell of each subbin entry, in subbin
       ! order (read contiguously by the particle loop)
       REAL*8, ALLOCATABLE :: sbCell(:,:)
@@ -1174,8 +1255,6 @@ c----------------------------------------------------------------------
         bin_Min(l) = ppiclf_bin_pos(1,l) - ppiclf_interp_dchk(l)
         n_SBin(l) = FLOOR((ppiclf_bins_dx(l) + 2*ppiclf_interp_dchk(l))
      >                                     / ppiclf_interp_dchk(l)) + 1
-        ! 27-cell projection stencil box: 1.5*MaxCellLength
-        dSQchk(l) = (ppiclf_interp_dchk(l)/1.2D0)**2
         ! SB at bin min boundary
         firstSB(l) = FLOOR((ppiclf_bin_pos(1,l) - bin_Min(l))
      >               / ppiclf_interp_dchk(l))
@@ -1280,7 +1359,36 @@ c----------------------------------------------------------------------
       END DO !ie
       CALL ppiclf_solve_SortSubbins(nent,entSB,entID,tot_SBin,
      >                              SBin_start,SBin_list)
+      ! Bound the stencil size: same subbin arithmetic as the gather
+      lsCap = 1
+      DO ip=1,ppiclf_npart
+        xp(1) = ppiclf_y(PPICLF_JX, ip)
+        xp(2) = ppiclf_y(PPICLF_JY, ip)
+        xp(3) = ppiclf_y(PPICLF_JZ, ip)
+        DO l = 1,3
+          i_SBin(l) = FLOOR((xp(l) - bin_Min(l))
+     >                /ppiclf_interp_dchk(l))
+        END DO
+        temp_SBin = i_SBin(1) + i_SBin(2)*n_SBin(1) +
+     >              i_SBin(3)*n_SBin(1)*n_SBin(2)
+        nCand = 0
+        DO iSB = 1,3
+          DO jSB = 1,3
+            DO kSB = 1,3
+              loopSB = temp_SBin + (-2+iSB) + (-2+jSB)*n_SBin(1)
+     >                 + (-2 + kSB)*n_SBin(1)*n_SBin(2)
+              IF(loopSB .GT. (-1) .AND. loopSB .LT. tot_SBin)
+     >          nCand = nCand + SBin_start(loopSB+1)
+     >                        - SBin_start(loopSB)
+            END DO
+          END DO
+        END DO
+        lsCap = MAX(lsCap,nCand)
+      END DO
       ALLOCATE(lsMark(ppiclf_nCells_Interp), sbCell(6,MAX(nent,1)))
+      ALLOCATE(lsID(lsCap), lsDX(3,lsCap), lsR(3,lsCap), lsD2(lsCap))
+      ALLOCATE(stID(lsCap), stDX(3,lsCap), stR(3,lsCap),
+     >         lsWork(3,lsCap), lsKeep(lsCap))
       lsMark = 0
       DO i_count = 1,nent
         ie = SBin_list(i_count)
@@ -1295,9 +1403,6 @@ c----------------------------------------------------------------------
       DO ip=1,ppiclf_npart !Loop all particles in this bin
         nnearest = 0 ! number of nearest elements
         nLS = 0
-        DO l=1,3
-          lsRmax(l) = 0.0D0
-        END DO
         DO ie = 1,28
           CellID_nearest(ie) = -1 ! index of nearest elements
           dSQ(ie) = 1E20 ! distance to center of nearest element
@@ -1333,7 +1438,8 @@ c----------------------------------------------------------------------
      >                  dl = dl - SIGN(binblength(l),dl)
                     END IF
                     dx(l) = dl
-                    IF (dl**2 .GT. dSQchk(l)) farAway = .TRUE.
+                    IF (ABS(dl) .GT. 1.5D0*sbCell(3+l,i_count))
+     >                farAway = .TRUE.
                     rc(l) = 1.8D0*sbCell(3+l,i_count)
                     IF (ABS(dl) .GE. rc(l)) inSupp = .FALSE.
                     ! Outside both the least-squares support and the
@@ -1352,74 +1458,20 @@ c----------------------------------------------------------------------
                     ! Offset in units of the cell length (projection)
                     dNSQi = dNSQi + dSQl/sbCell(3+l,i_count)**2
                   END DO !l
-                  ! Add to the least-squares stencil, once per cell
-                  ! (a cell can sit in two subbins with periodicity,
-                  ! or be received twice for a two-bin periodic box)
-                  IF (inSupp) THEN
-                    ! Once per cell: skip a cell already in the stencil
-                    ! (a cell can sit in two subbins with periodicity),
-                    ! and a copy of one at the same offset (within
-                    ! 1e-9 of the support; a cell received twice for a
-                    ! two-bin periodic box).
-                    dupl = (lsMark(ie) .EQ. ip)
-                    ! Find the place that keeps the stencil sorted by
-                    ! distance (then offset), so the sums do not depend
-                    ! on the order cells arrive in (domain
-                    ! decomposition). A same-offset copy has almost the
-                    ! same distance: only entries within d2tol of dSQi
-                    ! are compared (d2tol bounds the change in distance
-                    ! that offsets within 1e-9 of the support allow).
-                    IF (.NOT. dupl) THEN
-                      d2tol = 0.0D0
-                      DO l=1,3
-                        d2tol = d2tol + MAX(lsRmax(l),rc(l))**2
-                      END DO
-                      d2tol = 4.0D-9*d2tol
-                      mpos = nLS + 1
-                      DO m = nLS,1,-1
-                        IF (lsD2(m) .LT. dSQi - d2tol) EXIT
-                        IF (ABS(lsD2(m)-dSQi) .LE. d2tol) THEN
-                          IF (ABS(lsDX(1,m)-dx(1)) .LT. 1.0D-9*lsR(1,m)
-     >                  .AND. ABS(lsDX(2,m)-dx(2)) .LT. 1.0D-9*lsR(2,m)
-     >                  .AND. ABS(lsDX(3,m)-dx(3)) .LT. 1.0D-9*lsR(3,m))
-     >                      dupl = .TRUE.
-                        END IF
-                        ! entry m goes after the new cell?
-                        IF (lsD2(m) .GT. dSQi) THEN
-                          mpos = m
-                        ELSE IF (lsD2(m) .EQ. dSQi) THEN
-                          IF (lsDX(1,m) .GT. dx(1) .OR.
-     >                       (lsDX(1,m) .EQ. dx(1) .AND.
-     >                        lsDX(2,m) .GT. dx(2)) .OR.
-     >                       (lsDX(1,m) .EQ. dx(1) .AND.
-     >                        lsDX(2,m) .EQ. dx(2) .AND.
-     >                        lsDX(3,m) .GE. dx(3))) mpos = m
-                        END IF
-                      END DO
-                    END IF
-                    IF (.NOT. dupl) THEN
-                      nLS = nLS + 1
-                      IF (nLS .GT. LSMAX) CALL ppiclf_exittr(
-     >                  'Too many cells in interpolation stencil$',
-     >                  0.0D0,nLS)
-                      DO m = nLS,mpos+1,-1
-                        lsID(m) = lsID(m-1)
-                        lsD2(m) = lsD2(m-1)
-                        DO l=1,3
-                          lsDX(l,m) = lsDX(l,m-1)
-                          lsR(l,m)  = lsR(l,m-1)
-                        END DO
-                      END DO
-                      m = mpos
-                      lsID(m) = ie
-                      lsD2(m) = dSQi
-                      DO l=1,3
-                        lsDX(l,m) = dx(l)
-                        lsR(l,m)  = rc(l)
-                        lsRmax(l) = MAX(lsRmax(l),rc(l))
-                      END DO
-                      lsMark(ie) = ip
-                    END IF
+                  ! Collect for the least-squares stencil, once per cell
+                  ! (a cell can sit in two subbins with periodicity)
+                  IF (inSupp .AND. lsMark(ie) .NE. ip) THEN
+                    nLS = nLS + 1
+                    IF (nLS .GT. lsCap) CALL ppiclf_exittr(
+     >                'Stencil exceeds its subbin bound (bug)$',
+     >                0.0D0,nLS)
+                    lsID(nLS) = ie
+                    lsD2(nLS) = dSQi
+                    DO l=1,3
+                      lsDX(l,nLS) = dx(l)
+                      lsR(l,nLS)  = rc(l)
+                    END DO
+                    lsMark(ie) = ip
                   END IF
                   ! skip to next fluid cell if greater than 1.5*max cell
                   ! distance in respective x,y,z direction.
@@ -1436,7 +1488,7 @@ c----------------------------------------------------------------------
                   DO i = 1,27
                     IF(alreadyMapped) EXIT ! go to next cell in SB
                     j = 27 - i + 1
-                    IF (dSQi .LT. dSQ(j)) THEN
+                    IF (dNSQi .LT. dNSQ(j)) THEN
                       dSQ(j+1) = dSQ(j)
                       dNSQ(j+1) = dNSQ(j)
                       CellID_nearest(j+1) = CellID_nearest(j)
@@ -1460,45 +1512,18 @@ c----------------------------------------------------------------------
             END DO !kSB
           END DO !jSB
         END DO !iSB
+        ! Sort by distance then offset, so the sums do not depend on
+        ! the order cells arrive in; drop copies of a cell received
+        ! twice (two-bin periodic box) at the same offset
+        CALL ppiclf_solve_SortStencil(nLS,lsID,lsD2,lsDX,lsR,
+     >                                lsWork,lsKeep,stID,stDX,stR)
         nnearest = MIN(nnearest,27)
-        remove = .FALSE.
-        IF(nnearest .LT. 1) remove = .TRUE.
 
-        ! Thierry - 03/11/2026 - This section is not correct 
-        ! as it was deleting erroneously particles. Commenting out for
-        ! now.
-
-!        ! Remove particle outside of any cell
-!        IF(nnearest .LT. 27 .AND. nnearest .GE. 1) THEN
-!         ie = CellID_nearest(1)
-!         DO l = 1,3
-!          ! similar distance check as above, but only for the cell that is
-!          ! closest to the particle (1st index in nnearest)
-!          ! used ABS since distance isn't squared.
-!          ! ppiclf_interp_dchk is set to be 1.5xmax cell length per
-!          ! dimension (in SUBROUTINE ppiclf_solve_InterpTupleTransfer)
-!          IF(ppiclf_linperiodic(l) .AND.
-!     >                            ppiclf_EqualDomain(l)) THEN
-!            dl = ABS(MIN((ppiclf_picl_grid(l,ie) - xp(l)), 
-!     >             (binblength(l)-ABS(ppiclf_picl_grid(l,ie)
-!     >              - xp(l)))))
-!          ELSE
-!            dl = ABS(ppiclf_picl_grid(l,ie) - xp(l))
-!          END IF
-!          ! Ensure particle is within 1/2 cell distance of one cell.
-!          IF(dl .GT. ppiclf_interp_dchk(l)/1.5D0*0.5D0) remove = .TRUE.
-!         END DO
-!        END IF
-
-        IF (remove) THEN
-          ! Particle is outside of fluid domain.
-          ! iprop(8,ip) set to -1 means it will be removed
-          ! from ppiclf_y, ppiclf_rprop and rprop3
-          ppiclf_iprop(9,ip) = -1
-          ppiclf_remove_particle = .TRUE.
-          ! Removed silently for now; whether this should stop the run
-          ! instead is an open decision
-          remove = .FALSE.
+        ! Outside the fluid domain: not interpolated, and the run stops
+        ! after this loop (ppiclf_solve_InterpParticleGrid)
+        IF (ppiclf_solve_Outside(ip,xp,nnearest,CellID_nearest,
+     >                           perl,binblength)) THEN
+          CYCLE
         ELSE
           partCount = partCount + 1
           ! use partCount since ip includes possible removed particles
@@ -1513,25 +1538,109 @@ c----------------------------------------------------------------------
           ! containing it: use the nearest cell value.
           IF (nLS .EQ. 0) THEN
             nLS = 1
-            lsID(1) = CellID_nearest(1)
+            stID(1) = CellID_nearest(1)
             DO l=1,3
-              lsDX(l,1) = 0.0D0
-              lsR(l,1)  = 1.0D0
+              stDX(l,1) = 0.0D0
+              stR(l,1)  = 1.0D0
             END DO
           END IF
           ! Interpolate fluid fields to the particle (index ip, before
           ! removed particles are compacted)
-          CALL ppiclf_solve_InterpLS(ip,nLS,lsID,lsDX,lsR)
+          CALL ppiclf_solve_InterpLS(ip,nLS,stID,stDX,stR)
         END IF !nnearest
       END DO !ip
 
-      DEALLOCATE(lsMark, sbCell)
+      DEALLOCATE(lsMark, sbCell, lsID, lsDX, lsR, lsD2)
+      DEALLOCATE(stID, stDX, stR, lsWork, lsKeep)
 
       IF(ppiclf_remove_particle) THEN
         ! Delete particles that are outside of fluid grid
         CALL ppiclf_solve_RemoveParticle
         ppiclf_remove_particle = .FALSE.
       END IF
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      LOGICAL FUNCTION ppiclf_solve_Outside(ip,xp,n,ids,perl,blen)
+      use ppiclf_data
+!
+! True if particle ip (centre xp) is outside the fluid domain: no fluid
+! cell near it, or its centre is beyond the boundary face nearest to it
+! among the faces of its n nearest cells (ids). Offsets across linear
+! periodic faces as in ppiclf_solve_SBParticleToCellMap (perl, blen).
+! A particle wall pushes particles back from behind it, so there only
+! a centre more than a cell length behind it counts. The particle is
+! printed (at most 20 per rank) and counted in ppiclf_noutside.
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+!
+      INTEGER*4 ip, n, ids(*)
+      REAL*8    xp(3), blen(3)
+      LOGICAL   perl(3)
+!
+      INTEGER*4 i, k, l, b, ie, patch
+      INTEGER*8 line
+      REAL*8    v(3), d2, best, side, tol
+!
+      best  = HUGE(1.0D0)
+      side  = 0.0D0
+      tol   = 0.0D0
+      patch = 0
+      DO i = 1,n
+        ie = ids(i)
+        DO k = 1,NINT(ppiclf_picl_grid(8,ie))
+          b = 8 + (k-1)*ppiclf_bflen
+          DO l = 1,3
+            v(l) = xp(l) - ppiclf_picl_grid(b+3+l,ie)
+            IF (perl(l)) THEN
+              IF (ABS(v(l)) .GT. blen(l)-ABS(v(l)))
+     >          v(l) = v(l) - SIGN(blen(l),v(l))
+            END IF
+          END DO
+          d2 = v(1)**2 + v(2)**2 + v(3)**2
+          IF (d2 .LT. best) THEN
+            best  = d2
+            side  = v(1)*ppiclf_picl_grid(b+1,ie)
+     >            + v(2)*ppiclf_picl_grid(b+2,ie)
+     >            + v(3)*ppiclf_picl_grid(b+3,ie)
+            patch = NINT(ppiclf_picl_grid(b+7,ie))
+            tol   = MAXVAL(ppiclf_picl_grid(4:6,ie))
+            IF (patch .GT. 0) tol = 1.0D-6*tol
+          END IF
+        END DO
+      END DO
+
+      ppiclf_solve_Outside = (n .LT. 1) .OR.
+     >                       (patch .NE. 0 .AND. side .GT. tol)
+      IF (.NOT. ppiclf_solve_Outside) RETURN
+
+      ppiclf_noutside = ppiclf_noutside + 1
+      IF (ppiclf_noutside .GT. 20) RETURN
+      line = INT(ppiclf_iprop(2,ip),8)*ppiclf_idlines
+     >     + ppiclf_iprop(1,ip)
+      IF (ppiclf_idlines .GT. 0) THEN
+        WRITE(6,'(A,I0,A)') 'PPICLF: particle ',line,
+     >    ' (line of points.dat) is outside the fluid domain'
+      ELSE
+        WRITE(6,'(A,I0,A,I0,A)') 'PPICLF: particle ',
+     >    ppiclf_iprop(1,ip),' read by rank ',ppiclf_iprop(2,ip),
+     >    ' is outside the fluid domain'
+      END IF
+      WRITE(6,'(A,1P,E14.6,A,3E14.6)') '  t =',ppiclf_time,
+     >  ' s, x y z =',xp(1),xp(2),xp(3)
+      IF (n .LT. 1) THEN
+        WRITE(6,'(A)') '  no fluid cell near it'
+      ELSE IF (patch .GT. 0) THEN
+        WRITE(6,'(A,I0,A,1P,E11.3,A)') '  beyond patch ',patch,
+     >    ' by ',side,' m'
+      ELSE
+        WRITE(6,'(A,I0,A,1P,E11.3,A)') '  behind particle-wall patch ',
+     >    -patch,' by ',side,' m'
+      END IF
+      FLUSH(6)
 
       RETURN
       END
@@ -1750,7 +1859,7 @@ c----------------------------------------------------------------------
 
       ! Internal:
       INTEGER*4 i, j, ip, ie, nCellProj, CellID, nl, nii, njj,
-     >          nrr, nkey(2), iee, nin
+     >          nrr, nkey(3), iee, nin
       REAL*8    CellVol, GaussianConst, dist, w(27), wsum
       LOGICAL   partl 
  
@@ -1800,6 +1909,7 @@ c----------------------------------------------------------------------
       nrr = ppiclf_lrp_pro
       nkey(1) = 2
       nkey(2) = 1
+      nkey(3) = 7
       ! Grow the cell arrays to what this rank will receive
       CALL ppiclf_comm_NumIncoming(ppiclf_nCells_Proj, nii,
      >                             ppiclf_cell_map_proj, njj, nin)
@@ -1816,8 +1926,10 @@ c----------------------------------------------------------------------
      >      ,ppiclf_cell_map_proj,nii       ! Integer data
      >      ,partl,nl                       ! Logical data
      >      ,ppiclf_pro_fld_picl,nrr        ! Real data
-     >      ,nkey,2)                        ! Sorting order
+     >      ,nkey,3)                        ! Sorting order
 
+      ! Deposits on a rotational image: vectors back to the cell
+      IF(ppiclf_rotperiodic) CALL ppiclf_solve_RotateImageDeposits
       ppiclf_pro_fld = 0.0d0
       DO ie=1,ppiclf_nCells_Proj
          iee = ppiclf_cell_map_Proj(1,ie)
@@ -1851,6 +1963,22 @@ c----------------------------------------------------------------------
       REAL*8 fld
 !
       fld = ppiclf_pro_fld(e,m)
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_solve_GetNActiveBins(nactive)
+      use ppiclf_data
+!
+      IMPLICIT NONE
+!
+! Output: number of bins with a rank
+!
+      INTEGER*4 nactive
+!
+      nactive = 0
+      IF(ALLOCATED(ppiclf_bin_rank))
+     >  nactive = COUNT(ppiclf_bin_rank .GE. 0)
 
       RETURN
       END
@@ -2202,6 +2330,142 @@ c----------------------------------------------------------------------
 !      RETURN
 !      END
 !-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_solve_SortStencil(n,id,d2,dx,rs,wk,keep,
+     >                                    sid,sdx,srs)
+!
+! Sorts the n collected stencil cells by squared distance d2, then
+! offset dx (x, y, z), and drops a cell whose offset matches, within
+! 1e-9 of the support, that of a cell collected before it and kept.
+! The result (sid, sdx, srs; n on return) is what inserting the cells
+! one by one into a sorted list, in collection order, gives.
+!
+      IMPLICIT NONE
+!
+! Input:
+!
+      INTEGER*4 n, id(*)
+      REAL*8    d2(*), dx(3,*), rs(3,*)
+!
+! Work: wk(1,:) order, wk(2,:) merge buffer, wk(3,:) sorted position
+!
+      INTEGER*4 wk(3,*)
+      LOGICAL   keep(*)
+!
+! Output:
+!
+      INTEGER*4 sid(*)
+      REAL*8    sdx(3,*), srs(3,*)
+!
+! Internal:
+!
+      INTEGER*4 i, j, k, m, l, w, lo, mid, hi, a, b, nk
+      REAL*8    win, rmax(3)
+      LOGICAL   before, same
+!
+      IF (n .LE. 0) RETURN
+      DO k = 1,n
+        wk(1,k) = k
+      END DO
+
+      ! Bottom-up merge sort of the order, stable
+      w = 1
+      DO WHILE (w .LT. n)
+        lo = 1
+        DO WHILE (lo .LE. n - w)
+          mid = lo + w - 1
+          hi  = MIN(lo + 2*w - 1, n)
+          i = lo
+          j = mid + 1
+          k = lo
+          DO WHILE (i .LE. mid .AND. j .LE. hi)
+            a = wk(1,i)
+            b = wk(1,j)
+            ! b strictly before a: take b
+            before = d2(b) .LT. d2(a) .OR. (d2(b) .EQ. d2(a) .AND.
+     >        (dx(1,b) .LT. dx(1,a) .OR. (dx(1,b) .EQ. dx(1,a) .AND.
+     >        (dx(2,b) .LT. dx(2,a) .OR. (dx(2,b) .EQ. dx(2,a) .AND.
+     >         dx(3,b) .LT. dx(3,a))))))
+            IF (before) THEN
+              wk(2,k) = b
+              j = j + 1
+            ELSE
+              wk(2,k) = a
+              i = i + 1
+            END IF
+            k = k + 1
+          END DO
+          DO WHILE (i .LE. mid)
+            wk(2,k) = wk(1,i)
+            i = i + 1
+            k = k + 1
+          END DO
+          DO WHILE (j .LE. hi)
+            wk(2,k) = wk(1,j)
+            j = j + 1
+            k = k + 1
+          END DO
+          DO k = lo,hi
+            wk(1,k) = wk(2,k)
+          END DO
+          lo = lo + 2*w
+        END DO
+        w = 2*w
+      END DO
+      DO i = 1,n
+        wk(3,wk(1,i)) = i
+      END DO
+
+      ! Same-offset copies have almost the same distance: compare only
+      ! sorted neighbours within win, which bounds the change in d2
+      ! that offsets within 1e-9 of the support allow (factor 2 margin)
+      DO l = 1,3
+        rmax(l) = 0.0D0
+      END DO
+      DO k = 1,n
+        DO l = 1,3
+          rmax(l) = MAX(rmax(l),rs(l,k))
+        END DO
+      END DO
+      win = 4.0D-9*(rmax(1)**2 + rmax(2)**2 + rmax(3)**2)
+
+      ! In collection order, as cells were inserted before
+      DO k = 1,n
+        keep(k) = .TRUE.
+        DO l = -1,1,2
+          i = wk(3,k) + l
+          DO WHILE (i .GE. 1 .AND. i .LE. n .AND. keep(k))
+            m = wk(1,i)
+            IF (ABS(d2(m) - d2(k)) .GT. win) EXIT
+            IF (m .LT. k) THEN
+              IF (keep(m)) THEN
+                same = ABS(dx(1,m)-dx(1,k)) .LT. 1.0D-9*rs(1,m)
+     >           .AND. ABS(dx(2,m)-dx(2,k)) .LT. 1.0D-9*rs(2,m)
+     >           .AND. ABS(dx(3,m)-dx(3,k)) .LT. 1.0D-9*rs(3,m)
+                IF (same) keep(k) = .FALSE.
+              END IF
+            END IF
+            i = i + l
+          END DO
+        END DO
+      END DO
+
+      nk = 0
+      DO i = 1,n
+        m = wk(1,i)
+        IF (keep(m)) THEN
+          nk = nk + 1
+          sid(nk) = id(m)
+          DO l = 1,3
+            sdx(l,nk) = dx(l,m)
+            srs(l,nk) = rs(l,m)
+          END DO
+        END IF
+      END DO
+      n = nk
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
       SUBROUTINE ppiclf_solve_SortSubbins(nent,entSB,entID,nSB,
      >                                    SBstart,SBlist)
 !
@@ -2220,8 +2484,10 @@ c----------------------------------------------------------------------
 !
 ! Internal:
 !
-      INTEGER*4 e, sb, next(0:nSB-1)
+      INTEGER*4 e, sb
+      INTEGER*4, ALLOCATABLE :: next(:)
 !
+      ALLOCATE(next(0:MAX(nSB-1,0)))
       DO sb = 0,nSB
         SBstart(sb) = 0
       END DO
@@ -2239,6 +2505,80 @@ c----------------------------------------------------------------------
         sb = entSB(e)
         SBlist(next(sb)) = entID(e)
         next(sb) = next(sb) + 1
+      END DO
+      DEALLOCATE(next)
+
+      RETURN
+      END
+
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_solve_RotateImageFields
+      use ppiclf_data
+!
+! Vector fields of rotational images of cells (ppiclf_cell_map_interp
+! row 7 = m) rotated by the image rotation, before they are sent
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+#include "PPICLF_VECTORS.inc"
+!
+      INTEGER*4 ie, k, j, c, kfld(3), nfound, m
+      REAL*8 rot(3,3), v(3)
+!
+      DO k = 1,ppiclf_nvec_rprop
+        j = ppiclf_vec_rprop(k)
+        nfound = 0
+        DO c = 1,3
+          kfld(c) = 0
+          DO m = 1,ppiclf_lrp_int
+            IF(ppiclf_int_slots(m) .EQ. j+c-1) kfld(c) = m
+          END DO
+          IF(kfld(c) .GT. 0) nfound = nfound + 1
+        END DO
+        IF(nfound .EQ. 0) CYCLE
+        IF(nfound .NE. 3) CALL ppiclf_exittr(
+     >    'Vector only partly interpolated, rprop slot$',0.0d0,j)
+        DO ie = 1,ppiclf_nCells_Interp
+          m = ppiclf_cell_map_interp(7,ie)
+          IF(m .EQ. 0) CYCLE
+          CALL ppiclf_comm_RotMatrix(m,rot)
+          DO c = 1,3
+            v(c) = ppiclf_int_fld(kfld(c),ie)
+          END DO
+          v = MATMUL(rot,v)
+          DO c = 1,3
+            ppiclf_int_fld(kfld(c),ie) = v(c)
+          END DO
+        END DO
+      END DO
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_solve_RotateImageDeposits
+      use ppiclf_data
+!
+! Projected vectors received for rotational images of a cell
+! (ppiclf_cell_map_proj row 7 = m) rotated back by the inverse rotation
+!
+      IMPLICIT NONE
+!
+      INCLUDE "PPICLF"
+#include "PPICLF_VECTORS.inc"
+!
+      INTEGER*4 ie, k, j, m
+      REAL*8 rot(3,3)
+!
+      DO ie = 1,ppiclf_nCells_Proj
+        m = ppiclf_cell_map_proj(7,ie)
+        IF(m .EQ. 0) CYCLE
+        CALL ppiclf_comm_RotMatrix(-m,rot)
+        DO k = 1,ppiclf_nvec_pro
+          j = ppiclf_vec_pro(k)
+          ppiclf_pro_fld_picl(j:j+2,ie) =
+     >      MATMUL(rot,ppiclf_pro_fld_picl(j:j+2,ie))
+        END DO
       END DO
 
       RETURN

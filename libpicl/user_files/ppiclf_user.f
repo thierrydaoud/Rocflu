@@ -109,14 +109,8 @@
       
       ! Subbin s holds SBin_list(SBin_start(s):SBin_start(s+1)-1),
       ! ghosts as negative indices; filled by ppiclf_user_subbinMap
-      INTEGER*4 SBin_start( 0 : (
-     > (FLOOR((ppiclf_bins_dx(1)+2*ppiclf_nndist)/ppiclf_nndist) 
-     >        + 1) *
-     > (FLOOR((ppiclf_bins_dx(2)+2*ppiclf_nndist)/ppiclf_nndist)
-     >        + 1) *
-     > (FLOOR((ppiclf_bins_dx(3)+2*ppiclf_nndist)/ppiclf_nndist) 
-     >       + 1) ))
-      INTEGER*4 SBin_list(ppiclf_npart+ppiclf_npart_gp)
+      ! Allocated only when a neighbour search runs
+      INTEGER*4, ALLOCATABLE :: SBin_start(:), SBin_list(:)
       INTEGER*4 i_Bin(3), n_SBin(3), tot_SBin
 
 
@@ -163,7 +157,12 @@
       if((am_flag==2).or.(collisional_flag>=1)
      >                  .or.(qs_fluct_flag>=1)
      >                .or.(pseudoTurb_flag .gt. 0)) then
-        call ppiclf_user_subbinMap(i_Bin, n_SBin, tot_SBin 
+        allocate(SBin_start(0:
+     >   (FLOOR((ppiclf_bins_dx(1)+2*ppiclf_nndist)/ppiclf_nndist)+1)*
+     >   (FLOOR((ppiclf_bins_dx(2)+2*ppiclf_nndist)/ppiclf_nndist)+1)*
+     >   (FLOOR((ppiclf_bins_dx(3)+2*ppiclf_nndist)/ppiclf_nndist)+1)),
+     >   SBin_list(MAX(ppiclf_npart+ppiclf_npart_gp,1)))
+        call ppiclf_user_subbinMap(i_Bin, n_SBin, tot_SBin
      >                               ,SBin_start ,SBin_list)
         if (collisional_flag>=1 .and. ppiclf_nwall>0
      >      .and. ppiclf_npart>0)
@@ -205,9 +204,7 @@
          rhof   = ppiclf_rprop(PPICLF_R_JRHOF,i)
          dp     = ppiclf_rprop(PPICLF_R_JDP,i)
          rep    = vmag*dp*rhof/rmu
-         rphip  = ppiclf_rprop(PPICLF_R_JPHIP,i)
          rphif  = 1.0d0-ppiclf_rprop(PPICLF_R_JPHIP,i)
-         rem    = (1.0d0-rphip)*rep   ! mean slip Reynolds Number
          asndf  = ppiclf_rprop(PPICLF_R_JCS,i)
          rmachp = vmag/asndf
          rhop   = ppiclf_rprop(PPICLF_R_JRHOP,i)
@@ -227,6 +224,7 @@
          rphip = ppiclf_rprop(PPICLF_R_JPHIP,i)
          rphip = min(rphip,0.62d0)
          rphif = 1.0d0-rphip
+         rem    = (1.0d0-rphip)*rep   ! mean slip Reynolds Number
          !*** AVERY - we should rethink this limit of 62% pVF ***
 
          ! TLJ: Needed for viscous unsteady force
@@ -837,8 +835,38 @@
          call ppiclf_user_plag2prop
       endif
 
+      if (allocated(SBin_start)) deallocate(SBin_start, SBin_list)
 
 ! ----------------------------------------------------------------------
 
+      return
+      end
+
+!-----------------------------------------------------------------------
+!
+! Number of local particles whose density (read from the restart dump)
+! differs from the input density rhop_in, and the largest such density.
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_RestartDensity(rhop_in,nbad,rhop_bad)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      real*8 rhop_in, rhop_bad
+      integer*4 nbad, i
+!
+      nbad = 0
+      rhop_bad = -1.0d0
+      do i=1,ppiclf_npart
+         if (abs(ppiclf_rprop(PPICLF_R_JRHOP,i)-rhop_in) .gt.
+     >       1.0d-9*rhop_in) then
+            nbad = nbad + 1
+            rhop_bad = max(rhop_bad,ppiclf_rprop(PPICLF_R_JRHOP,i))
+         endif
+      enddo
+!
       return
       end

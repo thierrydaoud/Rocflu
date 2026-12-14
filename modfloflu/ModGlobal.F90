@@ -182,7 +182,7 @@ MODULE ModGlobal
                postWriteEnergy,postWriteGradRho,postWritePT
     ! Old-style output (SOL_*, PARAVIEW_*, par*.vtu, bin*.vtu; OLD_OUTPUT_WRT)
     LOGICAL :: postWriteOldOutput
-    ! endTime: time this job ends at (MAXTIME, or the start time + RUNTIME);
+    ! endTime: time this job ends at (MAXTIME);
     ! the last step is shortened to end exactly there
     REAL(RFREAL) :: endTime
     INTEGER :: currentIter,currentStep,flowType,hypreSolver,iterSinceRestart, &
@@ -190,12 +190,12 @@ MODULE ModGlobal
                solverType,tstepOrder,writeIter
     INTEGER :: maxIterPC,maxIterHypre
     REAL(RFREAL) :: currentTime,dTimeSystem,dtImposed,maxTime,printTime, &
-                    resTol,runTime,stopRun,timeStamp,timeStampPrep,tolSubIter, &
+                    resTol,stopRun,tolSubIter, &
                     writeTime
     REAL(RFREAL) :: currentTimeRK,restartTime,timeSincePrint,timeSinceProbe, &
                     timeSinceRestart,timeSinceWrite
     !begin BBR
-    REAL(RFREAL) :: halftimeSinceWrite,wallTime,safeWriteTime,previousTime
+    REAL(RFREAL) :: halftimeSinceWrite,previousTime
     REAL(RFREAL) :: timeruninit 
     ! Progress line: wall-clock time at the start of time stepping and at
     ! the last progress line, and the step of the last progress line
@@ -208,9 +208,6 @@ MODULE ModGlobal
     REAL(RFREAL) :: posFixBox(6) = HUGE(1.0_RFREAL)
     REAL(RFREAL) :: posFixWorst(6) = HUGE(1.0_RFREAL)
     !end BBR
-    ! begin TLJ
-    INTEGER :: SafeWrite
-    ! end TLJ
     REAL(RFREAL) :: tolPC,tolHypre
 
 
@@ -518,10 +515,17 @@ MODULE ModGlobal
 
 
     REAL(RFREAL) :: piclTemp, piclNeighborWidth, piclKsp, &
-                    piclERest, ppiclf_p0, piclDensity, piclSpecificHeat
+                    piclERest, ppiclf_p0, piclDensity, piclSpecificHeat, &
+                    piclYoungs, piclPoisson, piclMuSlide, piclThetaRoll
+    ! Particle material of # PICL MATERIAL; blank: the built-in contact values
+    CHARACTER(32) :: piclMaterial
 
     ! Set by PICL_InitSolver for the Setup box of the run log
-    INTEGER :: piclNParticles, piclNBins(3)
+    INTEGER :: piclNParticles, piclNBins(3), piclNActiveBins
+    ! Set by PICL_SetPeriodicity from the periodic patches: axis of the
+    ! rotational periodicity (0 none, 1-3 x-z) and sector angle (rad)
+    INTEGER :: piclRotPeriodicAxis
+    REAL(RFREAL) :: piclRotPeriodicAngle
     REAL(RFREAL) :: piclDpMin, piclDpMax, piclFilterWidth(3), &
                     piclNeighborWidthUsed
 

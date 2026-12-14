@@ -265,7 +265,6 @@ SUBROUTINE RFLU_InitGlobal(casename,verbLevel,communicator,global)
   global%maxTime           = 1.0E-4_RFREAL
   global%printTime         = 1.0E-12_RFREAL
   global%restartTime       = 0.0_RFREAL
-  global%runTime           = global%maxTime
   global%timeSinceRestart  = 0.0_RFREAL
   global%timeSincePrint    = 0.0_RFREAL
   global%timeSinceProbe    = 0.0_RFREAL
@@ -273,10 +272,6 @@ SUBROUTINE RFLU_InitGlobal(casename,verbLevel,communicator,global)
 
   !begin BBR
   global%halftimeSinceWrite = 0.0_RFREAL
-  global%wallTime           = 99999999_RFREAL ! Walltime Larger than what any 
-                                              ! cluster allows (3years) except
-                                              ! maybe Hipergator... (hehehe...)
-  global%safeWriteTime      = 99999999_RFREAL ! Same as above
   global%previousTime      = -1.0_RFREAL
 
   CALL SYSTEM_CLOCK ( dummy, clock_rate, clock_max )
@@ -292,16 +287,12 @@ SUBROUTINE RFLU_InitGlobal(casename,verbLevel,communicator,global)
   global%Test_Rahul = .FALSE.
   global%Test_Brad = .FALSE.
 
-  global%SafeWrite = 0
-
   !end BBR
 
   global%timeSinceFomWrite = 0.0_RFREAL
   global%writeTime         = 5.0E-5_RFREAL  
 
   global%rkScheme = RK_SCHEME_4_CLASSICAL
-
-  global%timeStamp = 0.0E+0_RFREAL
 
   global%restartFromScratch = .FALSE.
 
@@ -545,6 +536,11 @@ SUBROUTINE RFLU_InitGlobal(casename,verbLevel,communicator,global)
   global%piclQsFlag           = 0
   global%piclAmFlag           = 0
   global%piclSBNearFlag       = 0
+  global%piclPeriodicXFlag    = 0
+  global%piclPeriodicYFlag    = 0
+  global%piclPeriodicZFlag    = 0
+  global%piclRotPeriodicAxis  = 0
+  global%piclRotPeriodicAngle = 0.0_RFREAL
   global%piclPgFlag           = 0
   global%piclCollisionFlag    = 0
   global%piclHeatTransferFlag = 0
@@ -554,6 +550,11 @@ SUBROUTINE RFLU_InitGlobal(casename,verbLevel,communicator,global)
   global%piclTemp             = 0.0_RFREAL
   global%piclDensity          = 0.0_RFREAL
   global%piclSpecificHeat     = 0.0_RFREAL
+  global%piclMaterial         = ''
+  global%piclYoungs           = 1.0E+09_RFREAL
+  global%piclPoisson          = 0.35_RFREAL
+  global%piclMuSlide          = 0.4_RFREAL
+  global%piclThetaRoll        = 0.06_RFREAL
   global%piclNeighborWidth    = 0.0_RFREAL
   global%piclViscousUnsteady  = 0
   global%piclVUSteps          = 50
