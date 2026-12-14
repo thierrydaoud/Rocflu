@@ -152,6 +152,12 @@ SUBROUTINE BinarySearchInteger(a,n,v,i,j)
 ! Start
 ! ******************************************************************************
 
+  IF ( n < 1 ) THEN ! empty array
+    i = ELEMENT_NOT_FOUND
+    IF ( PRESENT(j) .EQV. .TRUE. ) j = 1
+    RETURN
+  END IF ! n
+
   il = 1 ! initialise lower limit
   iu = n ! initialise upper limit
 
