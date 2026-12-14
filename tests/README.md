@@ -385,6 +385,8 @@ blast.
 | `sector/z-cluster-near-face` | 2 | 3D quarter cylinder, 1 mm deep in 8 layers, z periodic; three particles without forces at z = 0.90–0.95 mm, moving +z across the face z = 1 mm | `particles_moved`, `ballistic_periodic` | The bin box in a periodic direction is the whole period once one edge is near a face (it was cut at that face only: "BinMinLen() criteria violated") |
 | `sector/quarter-vs-full/full` | 8 | Full cylinder of four copies of the quarter mesh; radial blast (`cylds`) over 96 frozen particles, four rotated copies of the quarter's | `in_plane` | Reference for the quarter case |
 | `sector/quarter-vs-full/quarter` | 2 | Quarter cylinder, the same blast over 24 frozen particles | `in_plane`, `quarter_of` | Interpolation and projection across the planes and around the axis (rotated cell images) |
+| `sector/quarter-vs-full-pt/full` | 8 | The full cylinder above with two-way pseudo-turbulence (`PSEUDOTURB 2`, `FEEDBACK 1`); the particles are at rest, so the model has no noise | `in_plane` | Reference for the quarter case |
+| `sector/quarter-vs-full-pt/quarter` | 2 | Quarter cylinder, the same blast and model | `in_plane`, `quarter_of` | Stress and diffusivity tensors and the triple correlation deposited across the planes are rotated (1e-4 to 1e-3 off without) |
 | `sector/stencil-bound` | 4 | 3D quarter cylinder, 1 mm deep in 4 layers, with a refinement ring (`max_cell` 0.4 mm); the blast over 3 frozen particles near 45° and the ring, whose stencils hold 144–152 cells | golden only | Interpolation stencils sized from the subbins: the fixed 125-cell limit stopped this case |
 
 ### Stop cases

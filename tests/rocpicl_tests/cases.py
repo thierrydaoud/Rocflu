@@ -870,6 +870,26 @@ add(name="sector/quarter-vs-full/quarter/np2",
     inp={**ONE_WAY, **TWO_D, **BLAST}, particles=_qcloud,
     checks=["in_plane"], quarter_of="sector/quarter-vs-full/full/np8")
 
+# The same pair with two-way pseudo-turbulence: particles at rest have no
+# granular temperature, so no noise. R_sg, T_sg and alpha_PT deposited across
+# the planes must arrive rotated, as vectors and tensors
+PT_BLAST = {**BLAST, **TWO_WAY, ("PICL", "PSEUDOTURB"): 2, ("PICL", "QSFORCE"): 3,
+            ("PICL", "QSFLUCT"): 1, ("PICL", "HEATTRANSFER"): 5,
+            ("PICL", "NEIGHBORWIDTH"): "3.0e-4"}
+add(name="sector/quarter-vs-full-pt/full/np8",
+    description="Full cylinder with two-way pseudo-turbulence, radial blast, frozen "
+                "particles in four rotated copies (reference of the quarter case)",
+    nranks=8, grid=FULL_SMALL, bc="sector", casename="cylds",
+    inp={**TWO_D, **PT_BLAST}, particles=_fcloud,
+    checks=["in_plane"])
+add(name="sector/quarter-vs-full-pt/quarter/np2",
+    description="Quarter cylinder with two-way pseudo-turbulence against the full "
+                "cylinder: the stress, heat flux and diffusivity deposited across the "
+                "planes are rotated",
+    nranks=2, grid=QUARTER_SMALL, bc="sector", casename="cylds",
+    inp={**TWO_D, **PT_BLAST}, particles=_qcloud,
+    checks=["in_plane"], quarter_of="sector/quarter-vs-full-pt/full/np8")
+
 # Stencils larger than the old fixed 125 cells: near 45 degrees and the
 # refinement ring the cells' bounding boxes are large, and all 4 z layers
 # are in the support (z = 0.29-0.30 mm): 152, 144 and 144 cells

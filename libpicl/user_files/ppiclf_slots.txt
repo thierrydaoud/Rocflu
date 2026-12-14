@@ -28,6 +28,9 @@
 #   PPICLF_VECTORS.inc, the x slots of the vectors in the build: they are
 #   rotated with the particle across rotational periodic patches. Every
 #   vector slot must be listed, or it would not be rotated.
+# ten lines: the same for 3x3 tensors, with the array pro and the 11 slot
+#   of each tensor. Slots 12, 13, 21, ..., 33 must be the next eight
+#   names of the same slot line.
 #
 # A '#' starts a comment; comments directly above a slot line are copied
 # into PPICLF_LAYOUT.h.
@@ -89,15 +92,15 @@ pro    core     P_JPHIP P_JFX P_JFY P_JFZ P_JE
 pro    core     P_JPHIPD P_JPHIPU P_JPHIPV P_JPHIPW P_JPHIPT
 # Pseudo-turbulence: Reynolds subgrid stress, pseudo-turbulent kinetic
 # energy, heat-flux term
-pro    pt       P_JRSG11 P_JRSG12 P_JRSG13 P_JRSG21 P_JRSG22 P_JRSG23
-pro    pt       P_JRSG31 P_JRSG32 P_JRSG33
+pro    pt       P_JRSG11 P_JRSG12 P_JRSG13 P_JRSG21 P_JRSG22 P_JRSG23 P_JRSG31 P_JRSG32 P_JRSG33
 pro    pt       P_JTSG1 P_JTSG2 P_JTSG3
-pro    pt       P_JAlphaPT11 P_JAlphaPT12 P_JAlphaPT13 P_JAlphaPT21
-pro    pt       P_JAlphaPT22 P_JAlphaPT23 P_JAlphaPT31 P_JAlphaPT32
-pro    pt       P_JAlphaPT33
+pro    pt       P_JAlphaPT11 P_JAlphaPT12 P_JAlphaPT13 P_JAlphaPT21 P_JAlphaPT22 P_JAlphaPT23 P_JAlphaPT31 P_JAlphaPT32 P_JAlphaPT33
 
 # Vectors (x slot; y and z follow)
 vec    y        JX JVX JOX
 vec    rprop    R_FLUCTFX R_WDOTX R_JUX R_JDPDX R_JSDRX R_JPGCX R_JXVOR
 vec    rprop    R_JRHOGX R_JDPVDX R_JSDOX
-vec    pro      P_JFX P_JPHIPU
+vec    pro      P_JFX P_JPHIPU P_JTSG1
+
+# Tensors (11 slot; 12 to 33 follow)
+ten    pro      P_JRSG11 P_JAlphaPT11

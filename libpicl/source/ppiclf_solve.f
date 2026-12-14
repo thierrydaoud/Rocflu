@@ -758,7 +758,13 @@ c----------------------------------------------------------------------
       END DO
       DO k = 1,ppiclf_nvec_pro
         j = ppiclf_vec_pro(k)
+        IF(j .GT. ppiclf_lrp_pro) CYCLE ! not projected in this run
         ppiclf_feedbk(j:j+2,i) = MATMUL(rot,ppiclf_feedbk(j:j+2,i))
+      END DO
+      DO k = 1,ppiclf_nten_pro
+        j = ppiclf_ten_pro(k)
+        IF(j .GT. ppiclf_lrp_pro) CYCLE ! not projected in this run
+        CALL ppiclf_solve_RotateTensor(rot,ppiclf_feedbk(j:j+8,i))
       END DO
       ! Viscous-unsteady history (ppiclf_user_plag2prop): drudtMixt,
       ! then drudtPlag, each component n entries after the previous
@@ -2559,7 +2565,7 @@ c----------------------------------------------------------------------
       SUBROUTINE ppiclf_solve_RotateImageDeposits
       use ppiclf_data
 !
-! Projected vectors received for rotational images of a cell
+! Projected vectors and tensors received for rotational images of a cell
 ! (ppiclf_cell_map_proj row 7 = m) rotated back by the inverse rotation
 !
       IMPLICIT NONE
@@ -2576,10 +2582,32 @@ c----------------------------------------------------------------------
         CALL ppiclf_comm_RotMatrix(-m,rot)
         DO k = 1,ppiclf_nvec_pro
           j = ppiclf_vec_pro(k)
+          IF(j .GT. ppiclf_lrp_pro) CYCLE ! not projected in this run
           ppiclf_pro_fld_picl(j:j+2,ie) =
      >      MATMUL(rot,ppiclf_pro_fld_picl(j:j+2,ie))
         END DO
+        DO k = 1,ppiclf_nten_pro
+          j = ppiclf_ten_pro(k)
+          IF(j .GT. ppiclf_lrp_pro) CYCLE ! not projected in this run
+          CALL ppiclf_solve_RotateTensor(rot,
+     >                                   ppiclf_pro_fld_picl(j:j+8,ie))
+        END DO
       END DO
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_solve_RotateTensor(rot,t)
+!
+! Tensor t (11, 12, 13, 21, ... 33) rotated: rot * t * transpose(rot)
+!
+      IMPLICIT NONE
+!
+      REAL*8 rot(3,3), t(9), a(3,3)
+!
+      a = TRANSPOSE(RESHAPE(t,(/3,3/)))
+      a = MATMUL(rot,MATMUL(a,TRANSPOSE(rot)))
+      t = RESHAPE(TRANSPOSE(a),(/9/))
 
       RETURN
       END
