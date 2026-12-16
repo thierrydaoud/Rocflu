@@ -85,7 +85,7 @@
      >       H1, H2, H3, H4, H5, H6, H7, H8,
      >       A1, A2, A3, A4
       real*8 D9, D10, D11
-      real*8 fit_func
+      real*8 fit_func, b_fit
 !
 ! Code:
 !
@@ -252,15 +252,14 @@ c---  bvec, cvec: two orthogonal vectors to avec
       k_tilde = 2.0*rphip + 2.5*rphip*((1.0-rphip)**3) * 
      >       exp(-rphip*(rem**0.5))                                 
                                                                     
-!        b_par = 0.523/(1.0+0.305*exp(-0.114*rem)) *
-!     >          exp(-3.511*phi/(1.0+1.801*exp(-0.005*rem)))
-
-      ! 08/25/2025 - Thierry - Fitted rphip function to better match
-      ! formulation with Osnes's low Mach number data
+      ! Mehrabadi's b_par times a volume fraction correction, fitted to
+      ! Osnes's low Mach number data at Re = 100
       fit_func = -10.18530152*rphip**3 + 10.94163073*rphip**2
      >            -7.07374862*rphip +  0.38424203
+      b_fit = exp((fit_func + 3.511*rphip)/
+     >            (1.0+1.801*exp(-0.005*100.0*(1.0-rphip))))
       b_par = 0.523/(1.0+0.305*exp(-0.114*rem)) *
-     >        exp(fit_func/(1.0+1.801*exp(-0.005*rem)))
+     >        exp(-3.511*rphip/(1.0+1.801*exp(-0.005*rem))) * b_fit
                                                                        
         ! Mach number correction provided by Osnes                            
 !        k_Mach = phi*(C1 + C2*phi + re**C3) * 
