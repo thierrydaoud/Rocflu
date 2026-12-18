@@ -323,7 +323,7 @@ c------ Lagrangian Model
       !s_par = F8 + F9/(rphip + F10) + F11 * mp
 
       ! Cap to the range of Osnes data
-      s_par = F8 + F9/(max(0.05d0, min(0.3d0, rphip)) + F10)
+      s_par = (F8 + F9/(max(0.05d0, min(0.3d0, rphip)) + F10))
      >         * (1.0 + 0.085*(tanh(F11/F12)
      >         - tanh((max(0.0d0, min(0.87d0, mp)) + F11)/F12)))
 
