@@ -322,12 +322,16 @@ c------ Lagrangian Model
   
       !s_par = F8 + F9/(rphip + F10) + F11 * mp
 
-      s_par = F8 + F9/(rphip + F10) * (1.0 + 0.085*
-     > (tanh(F11/F12) - tanh((mp + F11)/F12)))
+      ! Cap to the range of Osnes data
+      s_par = F8 + F9/(max(0.05d0, min(0.3d0, rphip)) + F10)
+     >         * (1.0 + 0.085*(tanh(F11/F12)
+     >         - tanh((max(0.0d0, min(0.87d0, mp)) + F11)/F12)))
 
-      !s_perp = G5/(phi + G6) + (G7*re)/(300.0*phi) + G8
-c---   We ditch Osnes expression for s_perp and assume it as big as s_par
-      s_perp = s_par
+      ! Osnes Table 2 G5-G8 (G5 above is the modified A3 constant),
+      ! capped to the range of Osnes data
+      s_perp = 0.0466/(max(0.05d0, min(0.3d0, rphip)) + 0.0973)
+     >         - 0.0081*max(30.0d0, min(266.0d0, re))
+     >         /(300.0*max(0.05d0, min(0.3d0, rphip))) - 0.0235
         
       ! 09/02/2025 - Cap according to Osnes model range
       s_T = H5 + H6*max(0.0d0, min(0.3d0, rphip))
