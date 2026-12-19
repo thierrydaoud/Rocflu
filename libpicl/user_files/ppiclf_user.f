@@ -407,20 +407,11 @@
             ! Thierry - need to make sure NearestNeighbor is called
             !    if fluct_flag = 0 (ie, no QS fluctuations)
 
-            ! Binary subroutine only valid when number of neighbors .gt. 0
-            if (nneighbors .gt. 0) then
-               call ppiclf_user_AM_Briney_Binary(i,iStage,
-     >              famx,famy,famz,rmass_add)
-               FamBinary(1) = famx - FamUnary(1)
-               FamBinary(2) = famy - FamUnary(2)
-               FamBinary(3) = famz - FamUnary(3)
-            else
-            ! if particle has no neighbors, need to multiply added mass forces
-            ! by volume, as this is taken care of in Binary subroutine
-               famx = famx*ppiclf_rprop(PPICLF_R_JVOLP,i)
-               famy = famy*ppiclf_rprop(PPICLF_R_JVOLP,i)
-               famz = famz*ppiclf_rprop(PPICLF_R_JVOLP,i)
-            endif
+            call ppiclf_user_AM_Briney_Binary(i,iStage,
+     >           famx,famy,famz,rmass_add)
+            FamBinary(1) = famx - FamUnary(1)
+            FamBinary(2) = famy - FamUnary(2)
+            FamBinary(3) = famz - FamUnary(3)
          endif
 
 
@@ -665,8 +656,15 @@
       ! Briney Added Mass flag
       if (am_flag==2) then 
          do i=1,ppiclf_npart
-     
-            ! Substantial derivative of density - how rocflu does it 
+
+            ! This particle's gas density, volume fraction and slip
+            rhof  = ppiclf_rprop(PPICLF_R_JRHOF,i)
+            rphif = 1.0d0-min(ppiclf_rprop(PPICLF_R_JPHIP,i),0.62d0)
+            vx = ppiclf_rprop(PPICLF_R_JUX,i) - ppiclf_y(PPICLF_JVX,i)
+            vy = ppiclf_rprop(PPICLF_R_JUY,i) - ppiclf_y(PPICLF_JVY,i)
+            vz = ppiclf_rprop(PPICLF_R_JUZ,i) - ppiclf_y(PPICLF_JVZ,i)
+
+            ! Substantial derivative of density - how rocflu does it
             SDrho = ppiclf_rprop(PPICLF_R_JRHSR,i)
      >         + ppiclf_y(PPICLF_JVX,i) * ppiclf_rprop(PPICLF_R_JPGCX,i)
      >         + ppiclf_y(PPICLF_JVY,i) * ppiclf_rprop(PPICLF_R_JPGCY,i)
@@ -678,13 +676,7 @@
             vgradrhog = vx * ppiclf_rprop(PPICLF_R_JRHOGX,i) +
      >                  vy * ppiclf_rprop(PPICLF_R_JRHOGY,i) +
      >                  vz * ppiclf_rprop(PPICLF_R_JRHOGZ,i)
-      
-            ! Fluid density
-            rhof   = ppiclf_rprop(PPICLF_R_JRHOF,i)
 
-            vx = ppiclf_rprop(PPICLF_R_JUX,i) - ppiclf_y(PPICLF_JVX,i)
-            vy = ppiclf_rprop(PPICLF_R_JUY,i) - ppiclf_y(PPICLF_JVY,i)
-            vz = ppiclf_rprop(PPICLF_R_JUZ,i) - ppiclf_y(PPICLF_JVZ,i)
             ug = ppiclf_rprop(PPICLF_R_JUX,i)
             vg = ppiclf_rprop(PPICLF_R_JUY,i)
             wg = ppiclf_rprop(PPICLF_R_JUZ,i)

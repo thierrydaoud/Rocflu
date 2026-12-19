@@ -223,8 +223,10 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertError(self.errors({("PICL", "VELOCITYMODEL"): 0, ("PICL", "COLLISIONS"): 1}),
                          "VELOCITYMODEL 0")
 
-    def test_binary_added_mass_not_validated(self):
-        self.assertError(self.errors({("PICL", "AMFORCE"): 2}), "AMFORCE 2")
+    def test_binary_added_mass_accepted(self):
+        self.assertEqual(self.errors({("PICL", "AMFORCE"): 2}), [])
+
+    def test_gaussian_fluctuation_filter_not_validated(self):
         self.assertError(self.errors({("PICL", "QSFLUCT"): 2, ("PICL", "QSFLUCTFILT"): 1}),
                          "QSFLUCTFILT 1", "not validated")
         self.assertEqual(self.errors({("PICL", "QSFLUCT"): 2, ("PICL", "QSFLUCTFILT"): 0}), [])

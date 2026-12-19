@@ -111,13 +111,13 @@ for n in (1, 2):
         same_as=None if n == 1 else "shocktube/two-way/4-particles/np1")
 
 # -- Force models, one at a time on top of two-way QS (2 ranks) ---------------
-# Added mass (AMFORCE 2, Briney) is left out until it is validated; the case
-# validator rejects it.
 FORCES = {
     "pressure-gradient": {("PICL", "PGFORCE"): 1},
     "viscous-unsteady": {("PICL", "VISCOUSUNSTEADY"): 1},
     "heat-transfer": {("PICL", "HEATTRANSFER"): 3},
     "qs-fluctuations": {("PICL", "QSFLUCT"): 2},
+    # Briney added mass; the four particles have no neighbours (far-field term only)
+    "added-mass-briney": {("PICL", "AMFORCE"): 2},
     # Quasi-steady models other than the default Osnes (QSFORCE 3, MFC numbering)
     "qs-parmar": {("PICL", "QSFORCE"): 2},
     "qs-gidaspow": {("PICL", "QSFORCE"): 1},
@@ -157,6 +157,18 @@ add(name="shocktube/two-way/added-mass-dense/np2",
     # added mass reads grad(rho_g); with GRADRHO_WRT 0 (the default) the dumps
     # do not hold it and the restart must recompute it
     restart_test=True)
+
+# The same slab with Briney added mass: about 100 neighbours per particle, most
+# overlapping one (taken at contact); neighbours' Wdot come from ghosts across ranks
+for n in (1, 2, 4):
+    add(name="shocktube/two-way/added-mass-briney-dense/np%d" % n,
+        description="Shock through a dense slab (phi_p ~0.3) with PGFORCE 1 and AMFORCE 2 "
+                    "(Briney, binary)",
+        nranks=n, inp={**SHOCKTUBE, **TWO_WAY, ("PICL", "PGFORCE"): 1, ("PICL", "AMFORCE"): 2,
+                       ("POST", "GRADRHO_WRT"): 0},
+        particles=slab(288, 4.0e-4), checks=["particles_moved"],
+        same_as=None if n == 1 else "shocktube/two-way/added-mass-briney-dense/np1",
+        restart_test=(n == 2))
 
 # -- Shock tube with slip side walls: constrained reconstruction --------------
 # 8 x 8 cells across, so nearly every cell is within the three layers next to a

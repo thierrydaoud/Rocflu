@@ -103,7 +103,7 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 | `QSFLUCT` | 0-2 | 0 | fluctuation of the quasi-steady force: 0 none, 1 Lattanzi, 2 Osnes |
 | `QSFLUCTFILT` | 0, 1 | 0 | filter for the fluctuation: 0 box, 1 Gaussian (**not validated, rejected**) |
 | `QSFLUCTFILTADAPT` | 0, 1 | 0 | adaptive filter width |
-| `AMFORCE` | 0-2 | 0 | added mass: 0 none, 1 Parmar, 2 Briney (binary; **not validated, rejected**) |
+| `AMFORCE` | 0-2 | 0 | added mass: 0 none, 1 Parmar, 2 Briney (unary + neighbour-induced binary term; [checks](Improvements.md#briney-added-mass)) |
 | `PGFORCE` | 0, 1 | 0 | pressure-gradient (undisturbed-flow) force. This force and the added mass read gas gradients from their own least-squares fit, not the smoothed gradients of the flux reconstruction ([Gradients for particle forces](Improvements.md#gradients-for-particle-forces)) |
 | `VISCOUSUNSTEADY` | 0-4 | 0 | viscous-unsteady (history) force: 1 trapezoidal for uniform dt, 2 trapezoidal for variable dt, 3 modified trapezoidal, 4 Hinsberg |
 | `VUSTEPS` | ≥ 1 | 50 | time steps of history kept for `VISCOUSUNSTEADY` |
@@ -172,7 +172,6 @@ With `USED 1`, these combinations are rejected:
 | `QSFLUCT ≥ 1` | `QSFORCE ≥ 1` | the fluctuation is added to the quasi-steady force |
 | `DU HEATTRANSFER 1` | `VISCOUSUNSTEADY ≥ 1` | they share the history |
 | `COLLISIONS ≥ 1` | `VELOCITYMODEL 1` | particles that keep their position cannot collide |
-| `AMFORCE 2` | | not validated yet |
 | `QSFLUCTFILT 1` | `QSFLUCT ≥ 1` | not validated yet |
 
 Other sections, with `USED 1`: `RKSCHEME 2` in `# TIMESTEP`, `VISCOSITY` in

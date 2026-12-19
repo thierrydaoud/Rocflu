@@ -117,12 +117,17 @@
             rydiff1 = rydiff
             rzdiff1 = rzdiff
 
-            ! Check if particles are overlapping, replace value
-            !   if yes, since we get crazy resistance values
+            ! Overlapping pair: taken at contact, same direction
             if (rdiff < rthresh) then
-               rxdiff1 = rthresh
-               rydiff1 = rthresh
-               rzdiff1 = rthresh 
+               if (rdiff > 0.0d0) then
+                  rxdiff1 = rxdiff*rthresh/rdiff
+                  rydiff1 = rydiff*rthresh/rdiff
+                  rzdiff1 = rzdiff*rthresh/rdiff
+               else
+                  rxdiff1 = rthresh
+                  rydiff1 = 0.0d0
+                  rzdiff1 = 0.0d0
+               endif
             endif
 
             ! Model only valid for local volume fraction
