@@ -48,10 +48,6 @@
       real*8 time,fH,factor,A,B,kernelVU
       real*8 factor_du,b_du,Pe,kernel_du,qq_du,alpha_fluid
       real*8 dti, theta_sangani
-      integer*4 i1,i2
-
-      i1 = 2
-      i2 = 78
 
 !
 ! Code:
@@ -168,13 +164,6 @@
 !        endif
       endif
 
-      if (ppiclf_iprop(5,i) .eq. i1 .and.
-     >    ppiclf_iprop(7,i) .eq. i2) then
-          if (istage == 3) then
-             write(66,*) ppiclf_time,qq_du,fvux,fvuy,fvuz
-          endif
-      endif
-
       return
       end
 !
@@ -199,10 +188,6 @@
       real*8 time,fH,factor,A,B,kernelVU
       real*8 factor_du,b_du,Pe,kernel_du,qq_du,alpha_fluid
       real*8 dti, theta_sangani
-      integer*4 i1,i2
-
-      i1 = 2
-      i2 = 78
 !
 ! Code:
 !
@@ -342,13 +327,6 @@
 !        endif
       endif
 
-      if (ppiclf_iprop(5,i) .eq. i1 .and.
-     >    ppiclf_iprop(7,i) .eq. i2) then
-          if (istage == 3) then
-             write(66,*) ppiclf_time,qq_du,fvux,fvuy,fvuz
-          endif
-      endif
-
 
       return
       end
@@ -376,10 +354,6 @@
       real*8 s1,s2,dsi
       real*8 sx1,sx2,sy1,sy2,sz1,sz2,g1,g2
       real*8 theta_sangani
-      integer*4 i1,i2
-
-      i1 = 2
-      i2 = 78
 
 !
 ! Code:
@@ -484,13 +458,6 @@
 
       endif
 
-      if (ppiclf_iprop(5,i) .eq. i1 .and.
-     >    ppiclf_iprop(7,i) .eq. i2) then
-          if (istage == 3) then
-             write(66,*) ppiclf_time,qq_du,fvux,fvuy,fvuz
-          endif
-      endif
-
       return
       end
 !
@@ -518,10 +485,6 @@
       real*8 sx1,sx2,sy1,sy2,sz1,sz2
       real*8 gx,gy,gz,g1,g2,g
       real*8 theta_sangani
-      integer*4 i1,i2
-
-      i1 = 2
-      i2 = 78
 
 !
 ! Code:
@@ -591,12 +554,12 @@
      >                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
 
             gx = 2.0d0*(sx1*dsi2-sx2*dsi1)+TwoThirds*(sx2-sx1)*dsi3
-            gy = 2.0d0*(sy1*dsi2-sy2*dsi1)+TwoThirds*(sx2-sx1)*dsi3
-            gz = 2.0d0*(sz1*dsi2-sz2*dsi1)+TwoThirds*(sx2-sx1)*dsi3
+            gy = 2.0d0*(sy1*dsi2-sy2*dsi1)+TwoThirds*(sy2-sy1)*dsi3
+            gz = 2.0d0*(sz1*dsi2-sz2*dsi1)+TwoThirds*(sz2-sz1)*dsi3
 
             fvux = fvux + gx
             fvuy = fvuy + gy
-            fvuz = fvuy + gz
+            fvuz = fvuz + gz
          
             ! Diffusive-unsteady
             kernel_du = exp(-b_du*vmag*s1/dp)
@@ -673,7 +636,7 @@
 
          fvux = fvux + gx
          fvuy = fvuy + gy
-         fvuz = fvuy + gz
+         fvuz = fvuz + gz
          
          ! Diffusive-unsteady Heat Transfer
          kernel_du = exp(-b_du*vmag*s2/dp)
@@ -706,13 +669,6 @@
 
 !           flush(66)
 !        endif
-      endif
-
-      if (ppiclf_iprop(5,i) .eq. i1 .and.
-     >    ppiclf_iprop(7,i) .eq. i2) then
-          if (istage == 3) then
-             write(66,*) ppiclf_time,qq_du,fvux,fvuy,fvuz
-          endif
       endif
 
       return
