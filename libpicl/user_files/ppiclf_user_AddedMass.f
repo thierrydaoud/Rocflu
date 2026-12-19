@@ -312,7 +312,8 @@
       do j=1,3
          jj = PPICLF_R_WDOTX + (j-1)
          Fam(j) = Fam(j) + IA*ppiclf_rprop(jj, i) ! added mass
-         Fam(j) = Fam(j) + II*Wdot_neighbor_mean(j) 
+         if (nneighbors .gt. 0)
+     >   Fam(j) = Fam(j) + II*Wdot_neighbor_mean(j) 
      >                               / nneighbors ! induced added mass
       end do
 

@@ -95,6 +95,10 @@ All changes are covered by the regression suite in [Regression Tests](../tests/R
   - [Results](#results-3)
   - [How it was checked](#how-it-was-checked-4)
   - [Limits](#limits-3)
+- [Briney added mass](#briney-added-mass)
+  - [What changed](#what-changed-5)
+  - [How it was checked](#how-it-was-checked-5)
+  - [Effect on the planar curtain](#effect-on-the-planar-curtain)
 - [Still open](#still-open)
 - [Reproducing the figures](#reproducing-the-figures)
 
@@ -1195,7 +1199,7 @@ and in the ghost transfer.
 Checked: all 35 suite cases, plus `AMFORCE 2` versions of the ghost-collision (1, 2 and 4
 ranks) and binary-collision (2 and 4 ranks) cases, write byte-identical particle and flow
 files before and after. Ẇ is non-zero in those runs, so the ghosts' Ẇ is used. The suite
-itself has no `AMFORCE 2` case across ranks.
+now checks it in `shocktube/two-way/added-mass-briney-dense` (1, 2 and 4 ranks).
 
 #### What it saves
 
@@ -2058,6 +2062,63 @@ cells, four periodic edges × 2 × 2 layers × 200; in a 40 × 4 × 4 tube 640.
   `rflupart` stops with a message instead.
 - Only the inviscid second-order layers (`AddVirtualCellsInv2`) copy earlier virtual cells;
   first-order runs need only face neighbours.
+
+## Briney added mass
+
+`AMFORCE 2` adds the neighbour-induced (binary) added-mass force of Briney et al. (2025,
+JFM 1003, A2) to the unary term. It was rejected by the case validator until now: it had
+not been checked. It is checked now, and three errors were fixed.
+
+### What changed
+
+- **Ẇ used other particles' φ_g and slip.** The loop that stores Ẇ = D(ρu)/Dt − ρ dv/dt − v dρ/dt
+  for each particle used, in dρ_g/dt, φ_g of the rank's last particle (left from the force
+  loop), and in v·∇ρ_g the slip of the previous particle (set later in the loop). Stored Ẇ
+  was off by up to 11 % (559 of 2,592 records off by more than 1 %) in the dense slab case.
+  Each particle now uses its own φ_g and slip.
+- **Overlapping pairs had the wrong direction.** The resistance fits hold only for
+  separations of 2a or more, so an overlapping pair is taken at contact. The separation
+  vector was set to (2a, 2a, 2a): length 2√3 a along a diagonal, whatever the pair's
+  direction. It is now scaled to length 2a along its own direction. In the slab, where most
+  particles overlap a neighbour, the binary term changed by up to 180–210 %.
+- **Particles without neighbours had no far-field term.** The term IA·Ẇ_i for neighbours
+  beyond R_max is now added for every particle, as in the paper's algorithm. The induced
+  term II·⟨Ẇ_j⟩ needs the mean Ẇ of near neighbours and is added only when there are some.
+  IA is below 1e-4 at R_max = 8a and φ_p ≤ 0.05, so this changes little.
+
+### How it was checked
+
+| Check | Result |
+|---|---|
+| ppiclF routines vs Briney's `binary_model.f90`: his 3-particle example, the same in metres, random beds of 1000 particles at α = 0.05–0.35 (up to 178 neighbours) | identical (≤ 1.8e-17) |
+| Rigid-bed statistics (all particles Ẇ = e_x) vs the paper's fits to exact N-body results (its Appendix A) | mean C_M∥, its standard deviation and mean \|C_M⊥\| within a few percent (α = 0.05–0.35) |
+| Binary term inside the solver vs the reference fed the solver's inputs: dense slab, 2 ranks, 2,592 records | 5e-14 to 1.1e-13 |
+| Neighbours' Ẇ (ghosts across ranks and periodic faces) vs each neighbour's own latest Ẇ, about 190,000 pairs | identical |
+| Isolated particles (far-field term only) vs the reference | agree to 1e-9; the check subtracts two nearly equal numbers |
+| Dense slab on 1, 2 and 4 ranks; restart vs uninterrupted run | ≤ 5.5e-14; byte-identical |
+
+The binary term is explicit: it uses the neighbours' Ẇ from the end of the previous stage. A
+denser slab (400 particles, φ_p up to 0.44) ran to 40 µs without growth. That slab is not
+realistic: particles are placed at random without collisions and 96 % overlap a neighbour,
+and the binary force there is comparable to the unary one.
+
+Cost: with `QSFLUCT` on, the neighbour search is already done, and `AMFORCE 2` adds 12 % per
+step on the planar curtain (0.72 against 0.64 s per step, 115,479 particles, 112 ranks).
+
+### Effect on the planar curtain
+
+Case-3 (average added mass) against case-4 (with the binary term) of the closure paper
+(Daoud et al. 2026, IJMF 201, 105740), to 0.1 ms, on the same bed. Change from case-3 to
+case-4:
+
+| t (ms) | thickness, paper | thickness, now | std v_y, paper | std v_y, now |
+|---|---|---|---|---|
+| 0.05 | +0.15 % | +0.10 % | +28 % | +4.8 % |
+| 0.10 | +1.1 % | +0.5 % | +8.7 % | +1.0 % |
+
+In the paper's runs the difference is below 1 % in the fronts and thickness and 1–2 % in
+std v_y after 0.2 ms. The binary term still makes little difference; its effect on the
+transverse spread is smaller than before the fixes.
 
 ## Still open
 

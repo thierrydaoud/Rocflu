@@ -424,9 +424,6 @@ class Validator:
         self.prohibit(v["VELOCITYMODEL"] == 0 and v["COLLISIONS"] >= 1,
                       "COLLISIONS %d with VELOCITYMODEL 0: particles that keep their "
                       "position cannot collide" % v["COLLISIONS"], line.get("COLLISIONS"))
-        self.prohibit(v["AMFORCE"] == 2,
-                      "AMFORCE 2 (Briney added mass) is not validated yet",
-                      line.get("AMFORCE"))
         self.prohibit(v["QSFLUCT"] >= 1 and v["QSFLUCTFILT"] == 1,
                       "QSFLUCTFILT 1 (Gaussian filter for the fluctuation) is not "
                       "validated yet: use QSFLUCTFILT 0", line.get("QSFLUCTFILT"))
