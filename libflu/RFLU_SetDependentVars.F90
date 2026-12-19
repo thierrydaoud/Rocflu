@@ -265,7 +265,7 @@ SUBROUTINE RFLU_SetDependentVars(pRegion,icgBeg,icgEnd)
                            pCv(CV_MIXT_YMOM,icg)*pCv(CV_MIXT_YMOM,icg) + &
                            pCv(CV_MIXT_ZMOM,icg)*pCv(CV_MIXT_ZMOM,icg))
 
-              ksg = 0.0_RFREAL
+              ksg = pRegion%mixt%piclKsg(icg)
 
               ! Subbu - Debug
               IF (global%plagUsed .EQV. .TRUE.) THEN

@@ -516,7 +516,8 @@ for pt in (1, 2):
             nranks=n, grid=BOX, bc="periodic",
             inp={**PT_LATTICE_INP, ("PICL", "PSEUDOTURB"): pt},
             particles=PT_LATTICE,
-            checks=["uniform_gas_cells"])
+            checks=["uniform_gas_cells"],
+            restart_test=(n == 2))
 
 
 # The torque path: the gradient of the feedback force reads the same virtual cells

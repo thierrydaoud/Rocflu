@@ -111,11 +111,11 @@ def read_fluid_dump(path):
         data = f.read()
     magic, version, step, time, region, ncells, ncv, form, with_picl = \
         FLUID_DUMP_HEADER.unpack_from(data, 0)
-    if magic != b"RFLUDUMP" or version not in (3, 4, 5, 6):
-        raise ValueError("%s: not a version 3 to 6 fluid dump" % path)
+    if magic != b"RFLUDUMP" or version not in (3, 4, 5, 6, 7):
+        raise ValueError("%s: not a version 3 to 7 fluid dump" % path)
     pos = FLUID_DUMP_HEADER.size
     with_pt = 0
-    if version in (3, 6):
+    if version in (3, 6, 7):
         with_pt, = struct.unpack_from("<i", data, pos)
         pos += 4
 
@@ -147,6 +147,8 @@ def read_fluid_dump(path):
     if with_pt:
         out["div_phi_rsg"] = [take() for _ in range(3)]
         out["f_cell"] = [take() for _ in range(3)]
+        if version >= 7:
+            out["ksg"] = take()
     # NSCBC face states: {global patch: list of nCv arrays over the faces}
     npatches, = struct.unpack_from("<i", data, pos)
     pos += 4

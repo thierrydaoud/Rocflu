@@ -1,12 +1,14 @@
 {
- "created": "2026-12-16T13:37:21",
- "host": "dane6",
- "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-ptfit/build/bin",
+ "created": "2026-12-19T09:10:50",
+ "host": "dane5",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-ksg1/build/bin",
  "git": {
-  "commit": "433d10cf92bb221cc5be37cd07dff0803cde3413",
-  "branch": "pt-b-fit",
+  "commit": "30e7002a147e4b99ec2cc32d1f9805c250539c85",
+  "branch": "HEAD",
   "modified_sources": [
-   "libpicl/user_files/ppiclf_user_PseudoTurbulence.f"
+   "libflu/RFLU_SetDependentVars.F90",
+   "modflu/RFLU_ModRestartData.F90",
+   "rocflu/RFLU_InitFlowSolver.F90"
   ]
  },
  "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"

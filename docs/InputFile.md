@@ -212,7 +212,9 @@ every `WRITIME` and the end of the run:
 - `fluid_<step>_<region>.dat`: the gas state of a region as it is in memory (real cells,
   double precision), with particles also the particle volume fraction (only the cells
   where it is not 0) and, with `GRADRHO_WRT 1`, the gas-density gradient for the post
-  program, and the face states of the non-reflecting (NSCBC) boundaries. `rfluinit` writes
+  program, with `PSEUDOTURB` the pseudo-turbulent kinetic energy (part of the total
+  energy, so the pressure needs it), and the face states of the non-reflecting (NSCBC)
+  boundaries. `rfluinit` writes
   step 0.
 - `particles_<step>.dat`: every particle (state, properties, IDs, random-stream state,
   viscous-unsteady history), the fields projected to the fluid cells (only the cells where

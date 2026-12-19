@@ -1573,6 +1573,26 @@ IF ( global%piclUsed) THEN
       CALL RFLU_MPI_ClearRequestWrapper(pRegion)
     END DO ! iReg
 
+! Virtual cells: ksg of the dump, for the pressure and the first fluxes
+    IF ( global%piclPseudoTurbFlag > 0 ) THEN
+      DO iReg = 1,global%nRegionsLocal
+        pRegion => pLevel%regions(iReg)
+        CALL RFLU_MPI_Ksg_ISendWrapper(pRegion)
+      END DO ! iReg
+
+      CALL RFLU_MPI_Ksg_CopyWrapper(pLevel%regions)
+
+      DO iReg = 1,global%nRegionsLocal
+        pRegion => pLevel%regions(iReg)
+        CALL RFLU_MPI_Ksg_RecvWrapper(pRegion)
+      END DO ! iReg
+
+      DO iReg = 1,global%nRegionsLocal
+        pRegion => pLevel%regions(iReg)
+        CALL RFLU_MPI_ClearRequestWrapper(pRegion)
+      END DO ! iReg
+    END IF ! global%piclPseudoTurbFlag
+
 END if !global%piclused
 #endif
 
