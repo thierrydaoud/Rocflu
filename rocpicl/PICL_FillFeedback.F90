@@ -1,6 +1,7 @@
 ! ******************************************************************************
 !
-! Purpose: Projected feedback force of the actual cells, as last projected by ppiclF.
+! Purpose: Projected feedback force per unit volume of the actual cells, as last
+!          projected by ppiclF.
 !
 ! ******************************************************************************
 
@@ -27,6 +28,8 @@ SUBROUTINE PICL_FillFeedback(pRegion)
     CALL ppiclf_solve_GetProFld(icg,PPICLF_P_JFX,pRegion%mixt%piclFeedback(1,icg))
     CALL ppiclf_solve_GetProFld(icg,PPICLF_P_JFY,pRegion%mixt%piclFeedback(2,icg))
     CALL ppiclf_solve_GetProFld(icg,PPICLF_P_JFZ,pRegion%mixt%piclFeedback(3,icg))
+    pRegion%mixt%piclFeedback(1:3,icg) = pRegion%mixt%piclFeedback(1:3,icg) &
+                                       / pRegion%grid%vol(icg)
   END DO ! icg
 
 END SUBROUTINE PICL_FillFeedback

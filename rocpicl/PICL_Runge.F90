@@ -351,11 +351,11 @@ pGc => pRegion%mixt%piclGradCell
        dodx = dodx + (dprdy*dpdz - dprdz*dpdy)*ir2
        dody = dody + (dprdz*dpdx - dprdx*dpdz)*ir2
        dodz = dodz + (dprdx*dpdy - dprdy*dpdx)*ir2
-       ! 4. Torque due to feedback force
-       dodx = dodx + (dfzdy - dfydz)*ir
-       dody = dody + (dfxdz - dfzdx)*ir
-       dodz = dodz + (dfydx - dfxdy)*ir
-       ! 5. Misalignment of phi*rho and feedback force
+       ! 4. Curl of the feedback force on the gas, -J/V (piclFeedback is J/V)
+       dodx = dodx - (dfzdy - dfydz)*ir
+       dody = dody - (dfxdz - dfzdx)*ir
+       dodz = dodz - (dfydx - dfxdy)*ir
+       ! 5. Misalignment of phi*rho and the feedback force on the gas
        dodx = dodx + (dprdy*JFZCell(i) - dprdz*JFYCell(i))*ir2
        dody = dody + (dprdz*JFXCell(i) - dprdx*JFZCell(i))*ir2
        dodz = dodz + (dprdx*JFYCell(i) - dprdy*JFXCell(i))*ir2
