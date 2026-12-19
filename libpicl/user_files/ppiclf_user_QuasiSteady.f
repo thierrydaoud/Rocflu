@@ -12,6 +12,40 @@
 !
 !-----------------------------------------------------------------------
 !
+! Model chosen by qs_flag; zero at zero slip, where the correlations
+! are singular
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_QS_driver(i,beta)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      integer*4 i
+      real*8 beta
+!
+      if (qs_flag==0 .or. vmag <= 0.0d0) then
+         beta = 0.0d0
+      elseif (qs_flag==1) then
+         call ppiclf_user_QS_Gidaspow(i,beta)
+      elseif (qs_flag==2) then
+         call ppiclf_user_QS_Parmar(i,beta)
+      elseif (qs_flag==3) then
+         call ppiclf_user_QS_Osnes(i,beta)
+      else
+         print*, "***PPICLF: Error in QS Model Selection!",
+     >           " QSFORCE must be 0 (none), 1 (Gidaspow),",
+     >           " 2 (Parmar) or 3 (Osnes)"
+         call ppiclf_exittr('Wrong QS Model Choice$', 0.0, 0)
+      endif
+
+      return
+      end
+
+!-----------------------------------------------------------------------
+!
 ! Created Feb. 1, 2024
 !
 ! Subroutine for quasi-steady force

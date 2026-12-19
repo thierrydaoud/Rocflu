@@ -24,6 +24,40 @@
 !   4. Hinsberg method for variable time steps
 !
 !-----------------------------------------------------------------------
+!
+! Method chosen by ViscousUnsteady_flag (0: zero force and heat flux)
+!
+      subroutine ppiclf_user_VU_driver(i,iStage,f_vu,qq_du)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      integer*4 i, iStage
+      real*8 f_vu(3), qq_du
+!
+      if (ViscousUnsteady_flag==1) then
+         call ppiclf_user_history_uniformtrap
+     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+      elseif (ViscousUnsteady_flag==2) then
+         call ppiclf_user_history_variabletrap
+     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+      elseif (ViscousUnsteady_flag==3) then
+         call ppiclf_user_history_modifiedtrap
+     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+      elseif (ViscousUnsteady_flag==4) then
+         call ppiclf_user_history_hinsberg
+     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+      else
+         f_vu  = 0.0d0
+         qq_du = 0.0d0
+      endif
+
+      return
+      end
+!
+!-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !
 !     Trapezoidal Method with uniform time steps only

@@ -174,9 +174,7 @@
       integer*4 iStage
       real*8 rad
       real*8 famx, famy, famz, rmass_add
-      real*8 rcd_am
-      real*8 SDrho
-      real*8 ug,vg,wg,vgradrho
+      real*8 rcd_am, rho_accel(3)
 
 !
 ! Code:
@@ -201,39 +199,12 @@
 
       rmass_add = rhof*ppiclf_rprop(PPICLF_R_JVOLP,i)*rcd_am
 
-      !NEW Added mass, using how rocflu does it
-      !1st Derivative, substantial how rocflu does it
-      SDrho = ppiclf_rprop(PPICLF_R_JRHSR,i)
-     >      + ppiclf_y(PPICLF_JVX,i) * ppiclf_rprop(PPICLF_R_JPGCX,i)
-     >      + ppiclf_y(PPICLF_JVY,i) * ppiclf_rprop(PPICLF_R_JPGCY,i)
-     >      + ppiclf_y(PPICLF_JVZ,i) * ppiclf_rprop(PPICLF_R_JPGCZ,i)
-      ! material derivative is phi weighted in Rocflu
-      ! drho/dt
-      SDrho = SDrho / (rphif) 
-
-      ! 03/23/2025 - TLJ - added extra term involving grad(rhog)
-      vgradrho = vx*ppiclf_rprop(PPICLF_R_JRHOGX,i) +
-     >           vy*ppiclf_rprop(PPICLF_R_JRHOGY,i) +
-     >           vz*ppiclf_rprop(PPICLF_R_JRHOGZ,i)
-
-      ug = ppiclf_rprop(PPICLF_R_JUX,i)
-      vg = ppiclf_rprop(PPICLF_R_JUY,i)
-      wg = ppiclf_rprop(PPICLF_R_JUZ,i)
+      call ppiclf_user_AM_GasAccel(i,rho_accel)
 
       ! Take care of volume in Binary subroutine
-      famx = rcd_am*
-     >   (vx*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRX,i) + ug*vgradrho)
-
-      famy = rcd_am*
-     >   (vy*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRY,i) + vg*vgradrho)
-
-      famz = rcd_am*
-     >   (vz*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRZ,i) + wg*vgradrho)
-
-      ! Multiply by neighbors here for storing
-      FamUnary(1) = famx*ppiclf_rprop(PPICLF_R_JVOLP,i)
-      FamUnary(2) = famy*ppiclf_rprop(PPICLF_R_JVOLP,i)
-      FamUnary(3) = famz*ppiclf_rprop(PPICLF_R_JVOLP,i)
+      famx = rcd_am*rho_accel(1)
+      famy = rcd_am*rho_accel(2)
+      famz = rcd_am*rho_accel(3)
 
       ! Do not multiply by volume for Fam, as this is done
       ! in user file (if nneighbors=0) or Binary subroutine (if nneighbors>0)
@@ -328,6 +299,75 @@
       famy = Fam(2)
       famz = Fam(3)
         
+
+      return
+      end
+!
+!-----------------------------------------------------------------------
+!
+! Density-weighted gas acceleration seen by particle i, with its state
+! (rhof, rphif, vx, vy, vz) in /RFLU_user/:
+!   (u_g-u_p) drho/dt + rho Du_g/Dt + u_g (u_g-u_p).grad(rho)
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_AM_GasAccel(i,rho_accel)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      integer*4 i, k
+      real*8 rho_accel(3), slip(3), SDrho, vgradrho
+!
+      ! drho/dt following the particle: Rocflu's is weighted by phi_g
+      SDrho = ppiclf_rprop(PPICLF_R_JRHSR,i)
+     >      + ppiclf_y(PPICLF_JVX,i) * ppiclf_rprop(PPICLF_R_JPGCX,i)
+     >      + ppiclf_y(PPICLF_JVY,i) * ppiclf_rprop(PPICLF_R_JPGCY,i)
+     >      + ppiclf_y(PPICLF_JVZ,i) * ppiclf_rprop(PPICLF_R_JPGCZ,i)
+      SDrho = SDrho / rphif
+
+      vgradrho = vx*ppiclf_rprop(PPICLF_R_JRHOGX,i) +
+     >           vy*ppiclf_rprop(PPICLF_R_JRHOGY,i) +
+     >           vz*ppiclf_rprop(PPICLF_R_JRHOGZ,i)
+
+      slip(1) = vx
+      slip(2) = vy
+      slip(3) = vz
+      do k=1,3
+         rho_accel(k) = slip(k)*SDrho
+     >                + rhof*ppiclf_rprop(PPICLF_R_JSDRX+k-1,i)
+     >                + ppiclf_rprop(PPICLF_R_JUX+k-1,i)*vgradrho
+      enddo
+
+      return
+      end
+!
+!-----------------------------------------------------------------------
+!
+! Density-weighted relative acceleration of every particle,
+! Wdot = D(rho u_g)/Dt - d(rho u_p)/dt, read by the binary term at the
+! next stage (its own and, through the ghosts, the neighbours')
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_AM_Briney_Wdot
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      integer*4 i, k
+      real*8 rho_accel(3)
+!
+      do i=1,ppiclf_npart
+         call ppiclf_user_ParticleState(i)
+         call ppiclf_user_AM_GasAccel(i,rho_accel)
+         do k=1,3
+            ppiclf_rprop(PPICLF_R_WDOTX+k-1,i) = rho_accel(k)
+     >                         - rhof*ppiclf_ydot(PPICLF_JVX+k-1,i)
+         enddo
+      enddo
 
       return
       end

@@ -36,33 +36,16 @@
 !
       real*8 ppiclf_rcp_part
       common /RFLU_ppiclf_misc01/ ppiclf_rcp_part
-      real*8 fqsx, fqsy, fqsz
-      real*8 fqs_fluct(3)
-      real*8 famx, famy, famz
-      real*8 fdpdx, fdpdy, fdpdz
-      real*8 fdpvdx, fdpvdy, fdpvdz
-      real*8 fcx, fcy, fcz
-      real*8 fvux, fvuy, fvuz
 
-      real*8 ug, vg, wg
+! Forces (x,y,z) and torques of a particle
+      real*8 f_qs(3), f_fluct(3), f_am(3), f_pg(3), f_vu(3),
+     >       f_lift(3), f_coll(3), tau(3), tau_hydro(3)
+      real*8 beta, rmass_add, rmass_therm, rmass_omega
 
-      real*8 beta, rmass_add
+! Heat transfer
+      real*8 qq, qq_du, Nuss
 
-      real*8 gkern
-
-! Needed for Added mass calculation
-      real*8 SDrho, maxFilter
-
-      real*8 vgradrhog
-      integer*4 i
-
-! Needed for heat transfer
-      real*8 qq, rmass_therm, temp, qq_du, Nuss
-
-! Needed for angular velocity
-      real*8 taux, tauy, tauz, rmass_omega,
-     >       taux_hydro, tauy_hydro, tauz_hydro
-      real*8 liftx, lifty, liftz
+      integer*4 i, k
 
 ! RK3 stage
       integer*4 nstage, iStage
@@ -70,18 +53,15 @@
       save      icallb
       data      icallb /0/
 
-! Subbins of the neighbour search
-      ! Subbin s holds SBin_list(SBin_start(s):SBin_start(s+1)-1),
-      ! ghosts as negative indices; filled by ppiclf_user_subbinMap
-      ! Allocated only when a neighbour search runs
-      INTEGER*4, ALLOCATABLE :: SBin_start(:), SBin_list(:)
-      INTEGER*4 i_Bin(3), n_SBin(3), tot_SBin
-
-
+! Neighbour search: subbin s holds
+! SBin_list(SBin_start(s):SBin_start(s+1)-1), ghosts as negative
+! indices; filled by ppiclf_user_subbinMap
+      logical search_neighbors
+      integer*4, allocatable :: SBin_start(:), SBin_list(:)
+      integer*4 i_Bin(3), n_SBin(3), tot_SBin
 !
 ! Code:
 !
-
       icallb = icallb + 1
       nstage = 3
       iStage = mod(icallb,nstage)
@@ -95,30 +75,19 @@
         endif
       endif
 
-      rpi         = acos(-1.0d0) ! 3.1415...
+      rpi         = acos(-1.0d0)
       rcp_part    = ppiclf_rcp_part
-      rpr         = 0.70d0 ! Prandtl Number
-      rcp_fluid   = 1004.64d0 ! Fluid Specific Heat at const pressure
+      rpr         = 0.70d0    ! Prandtl number
+      rcp_fluid   = 1004.64d0 ! gas specific heat at constant pressure
+      OneThird    = 1.0d0/3.0d0
 
       fac = ppiclf_rk3dtrk(iStage)*ppiclf_dt
 
-      OneThird = 1.0d0/3.0d0
+      if (ViscousUnsteady_flag>=1) call ppiclf_user_prop2plag
 
-!
-!-----------------------------------------------------------------------
-!
-! Load the viscous unsteady history
-!
-      if (ViscousUnsteady_flag>=1) then
-         call ppiclf_user_prop2plag
-      endif
-!
-!-----------------------------------------------------------------------
-!
-! Map particles to subbins for the models that search neighbours
-!
-      if((am_flag==2).or.(collisional_flag>=1)
-     >                  .or.(qs_fluct_flag>=1)) then
+      search_neighbors = am_flag==2 .or. collisional_flag>=1
+     >                   .or. qs_fluct_flag>=1
+      if (search_neighbors) then
         allocate(SBin_start(0:
      >   (FLOOR((ppiclf_bins_dx(1)+2*ppiclf_nndist)/ppiclf_nndist)+1)*
      >   (FLOOR((ppiclf_bins_dx(2)+2*ppiclf_nndist)/ppiclf_nndist)+1)*
@@ -129,305 +98,116 @@
         if (collisional_flag>=1 .and. ppiclf_nwall>0
      >      .and. ppiclf_npart>0)
      >     call ppiclf_solve_WallSubbins(i_Bin, n_SBin, tot_SBin)
-      endif ! Collisions, QS Fluct or Briney AM flags on
-
-!
-!-----------------------------------------------------------------------
-!
-!
-! Evaluate ydot, the rhs of the equations of motion
-! for the particles
-!
+      endif
 
       do i=1,ppiclf_npart
 
-         ! Choose viscosity law
-         if (rmu_flag==rmu_fixed_param) then
-            ! Constant viscosity law
-            rmu = rmu_ref
-         elseif (rmu_flag==rmu_suth_param) then
-            ! Sutherland law
-            temp    = ppiclf_rprop(PPICLF_R_JT,i)
-            rmu     = rmu_ref*sqrt(temp/tref)
-     >                   *(1.0d0+suth/tref)/(1.0d0+suth/temp)
-         else
-             call ppiclf_exittr('Unknown viscosity law$', 0.0d0, 0)
+         call ppiclf_user_ParticleState(i)
+
+         f_qs = 0.0d0; f_fluct = 0.0d0; f_am = 0.0d0; f_pg = 0.0d0
+         f_vu = 0.0d0; f_lift = 0.0d0; f_coll = 0.0d0
+         tau = 0.0d0; tau_hydro = 0.0d0
+         rmass_add = 0.0d0; qq = 0.0d0; qq_du = 0.0d0; Nuss = 0.0d0
+!
+! Neighbours: contacts, Briney pair terms, velocity means
+!
+         call ppiclf_user_ZeroNeighborSums
+         ! Before the search, which adds the pair terms to Fam
+         if (am_flag==2) call ppiclf_user_AM_Briney_Unary(i,iStage,
+     >                        f_am(1),f_am(2),f_am(3),rmass_add)
+         if (search_neighbors) then
+            if (qs_fluct_flag>=1 .and. vmag>1.d-8)
+     >         call ppiclf_user_StartFluctMeans(i)
+            call ppiclf_solve_NearestNeighborSB(
+     >           i,tot_SBin,SBin_start,SBin_list,n_SBin)
+            if (collisional_flag>=1 .and. ppiclf_nwall>0)
+     >         call ppiclf_solve_WallContacts(i)
          endif
-         rkappa = rcp_fluid*rmu/rpr
-
-
-         ! Useful values
-         rmass  = ppiclf_rprop(PPICLF_R_JVOLP,i)
-     >              *ppiclf_rprop(PPICLF_R_JRHOP,i)
-         vx     = ppiclf_rprop(PPICLF_R_JUX,i) - ppiclf_y(PPICLF_JVX,i)
-         vy     = ppiclf_rprop(PPICLF_R_JUY,i) - ppiclf_y(PPICLF_JVY,i)
-         vz     = ppiclf_rprop(PPICLF_R_JUZ,i) - ppiclf_y(PPICLF_JVZ,i)
-         vmag   = sqrt(vx*vx + vy*vy + vz*vz)
-         rhof   = ppiclf_rprop(PPICLF_R_JRHOF,i)
-         dp     = ppiclf_rprop(PPICLF_R_JDP,i)
-         rep    = vmag*dp*rhof/rmu
-         rphif  = 1.0d0-ppiclf_rprop(PPICLF_R_JPHIP,i)
-         asndf  = ppiclf_rprop(PPICLF_R_JCS,i)
-         rmachp = vmag/asndf
-         rhop   = ppiclf_rprop(PPICLF_R_JRHOP,i)
-
-         ! Every force is evaluated at any slip; only the quasi-steady
-         ! drag (Step 2) is skipped at zero slip
-
-         ! Volume fractions, capped so that phi_p <= 0.62
-         rphip = ppiclf_rprop(PPICLF_R_JPHIP,i)
-         rphip = min(rphip,0.62d0)
-         rphif = 1.0d0-rphip
-         rem    = (1.0d0-rphip)*rep   ! mean slip Reynolds Number
-
-         rnu = rmu/rhof
-
-         ! Zero out for each particle i
-         famx = 0.0d0; famy = 0.0d0; famz = 0.0d0; rmass_add = 0.0d0;
-         Fam(1) = 0.0d0; Fam(2) = 0.0d0; Fam(3) = 0.0d0
-         FamUnary(1)=0.0d0;FamUnary(2)=0.0d0;FamUnary(3)=0.0d0;
-         Wdot_neighbor_mean(1) = 0.0d0; Wdot_neighbor_mean(2) = 0.0d0;
-         Wdot_neighbor_mean(3) = 0.0d0; nneighbors = 0
-         fqsx = 0.0d0; fqsy = 0.0d0; fqsz = 0.0d0; beta = 0.0d0;
-         fqs_fluct(1)=0.0d0;fqs_fluct(2)=0.0d0;fqs_fluct(3)=0.0d0;
-         fdpdx = 0.0d0; fdpdy = 0.0d0; fdpdz = 0.0d0;
-         fcx = 0.0d0; fcy = 0.0d0; fcz = 0.0d0;
-         taux = 0.0d0; tauy = 0.0d0; tauz = 0.0d0;
-         taux_hydro = 0.0d0; tauy_hydro = 0.0d0; tauz_hydro = 0.0d0;
-         liftx = 0.0d0; lifty = 0.0d0; liftz = 0.0d0;
-         fvux = 0.0d0; fvuy = 0.0d0; fvuz = 0.0d0;
-         qq=0.0d0; qq_du=0.0d0; Nuss = 0.0d0
-         upmean = 0.0; vpmean = 0.0; wpmean = 0.0;
-         u2pmean = 0.0; v2pmean = 0.0; w2pmean = 0.0;
-         fdpvdx = 0.0d0; fdpvdy = 0.0d0; fdpvdz = 0.0d0;
-
 !
-! Step 1a: Briney added mass, unary part
+! Quasi-steady force and its fluctuation
 !
-         ! Before the neighbour search, which adds to Fam
-         if (am_flag == 2) then
-            call ppiclf_user_AM_Briney_Unary(i,iStage,
-     >           famx,famy,famz,rmass_add)
-         endif ! end am_flag = 2
-
-!
-! Step 1b: Neighbours: contacts, Briney pair terms, velocity means
-!
-         if ((am_flag==2).or.(collisional_flag>=1)
-     >          .or.(qs_fluct_flag>=1)) then
-
-         if ((qs_fluct_flag>=1) .and. (vmag .gt. 1.d-8)) then
-            ! Start the sums with particle i; the search adds others
-            ! Box filter: cube of half-width dist2
-            ! (ppiclf_user_EvalNearestNeighbor), arithmetic mean.
-            ! Gaussian filter: weighted by kernel times particle volume
-            if (qs_fluct_filter_flag==0) then
-               ! box filter
-               phipmean = ppiclf_rprop(PPICLF_R_JVOLP,i)
-               upmean   = ppiclf_y(PPICLF_JVX,i)
-               vpmean   = ppiclf_y(PPICLF_JVY,i)
-               wpmean   = ppiclf_y(PPICLF_JVZ,i)
-               u2pmean  = upmean**2
-               v2pmean  = vpmean**2
-               w2pmean  = wpmean**2
-               icpmean  = 1
-            else if (qs_fluct_filter_flag==1) then
-               ! gaussian kernel at r = 0
-               maxFilter = MAX(ppiclf_filter(1),ppiclf_filter(2),
-     >                         ppiclf_filter(3))
-               gkern = sqrt(rpi*maxFilter**2/
-     >                (4.0d0*log(2.0d0)))**(-ppiclf_ndim)
-               phipmean = gkern*ppiclf_rprop(PPICLF_R_JVOLP,i)
-               upmean   = gkern*ppiclf_y(PPICLF_JVX,i)*
-     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)
-               vpmean   = gkern*ppiclf_y(PPICLF_JVY,i)*
-     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)
-               wpmean   = gkern*ppiclf_y(PPICLF_JVZ,i)*
-     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)
-               u2pmean  = gkern*(ppiclf_y(PPICLF_JVX,i)**2)*
-     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)
-               v2pmean  = gkern*(ppiclf_y(PPICLF_JVY,i)**2)*
-     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)
-               w2pmean  = gkern*(ppiclf_y(PPICLF_JVZ,i)**2)*
-     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)
-               icpmean = 1
-            end if
-         end if
-
-         CALL ppiclf_solve_NearestNeighborSB(
-     >        i,tot_SBin,SBin_start,SBin_list,n_SBin)
-         IF (collisional_flag>=1 .AND. ppiclf_nwall>0)
-     >      CALL ppiclf_solve_WallContacts(i)
-
-         end if ! end Step 1b; nearestneighbor
-
-
-!
-! Step 2: Force component quasi-steady
-!
-         ! Zero at zero slip, where the correlations are singular
-         if (qs_flag==0 .or. vmag <= 0.0d0) then
-           beta = 0.0d0
-         else if (qs_flag==1) then
-           call ppiclf_user_QS_Gidaspow(i,beta)
-         else if (qs_flag==2) then
-           call ppiclf_user_QS_Parmar(i,beta)
-         else if (qs_flag==3) then
-           call ppiclf_user_QS_Osnes (i,beta)
-         else
-           print*, "***PPICLF: Error in QS Model Selection!",
-     >             " QSFORCE must be 0 (none), 1 (Gidaspow),",
-     >             " 2 (Parmar) or 3 (Osnes)"
-           call ppiclf_exittr('Wrong QS Model Choice$', 0.0, 0)
-         endif
-
-         fqsx = beta*vx
-         fqsy = beta*vy
-         fqsz = beta*vz
-
-!
-! Step 3: Force fluctuation for quasi-steady force
-!
-         ! Uses the velocity means of Step 1b
+         call ppiclf_user_QS_driver(i,beta)
          if (qs_fluct_flag==1) then
-            call ppiclf_user_QS_fluct_Lattanzi(i,iStage,fqs_fluct)
+            call ppiclf_user_QS_fluct_Lattanzi(i,iStage,f_fluct)
          elseif (qs_fluct_flag==2) then
-            call ppiclf_user_QS_fluct_Osnes(i,iStage,fqs_fluct)
+            call ppiclf_user_QS_fluct_Osnes(i,iStage,f_fluct)
          endif
-
-         ! Add fluctuation part to quasi-steady force
-         fqsx = fqsx + fqs_fluct(1)
-         fqsy = fqsy + fqs_fluct(2)
-         fqsz = fqsz + fqs_fluct(3)
-
-         ! Store quasi-steady fluctuating force
+         f_qs(1) = beta*vx + f_fluct(1)
+         f_qs(2) = beta*vy + f_fluct(2)
+         f_qs(3) = beta*vz + f_fluct(3)
 #if PPICLF_R_FLUCTFX > 0
-         ppiclf_rprop(PPICLF_R_FLUCTFX,i) = fqs_fluct(1)
-         ppiclf_rprop(PPICLF_R_FLUCTFY,i) = fqs_fluct(2)
-         ppiclf_rprop(PPICLF_R_FLUCTFZ,i) = fqs_fluct(3)
+         do k=1,3
+            ppiclf_rprop(PPICLF_R_FLUCTFX+k-1,i) = f_fluct(k)
+         enddo
 #endif
-
 !
-! Step 4: Force component added mass
+! Added mass
 !
-         if (am_flag == 1) then
+         if (am_flag==1) then
             call ppiclf_user_AM_Parmar(i,iStage,
-     >           famx,famy,famz,rmass_add)
-
-         elseif (am_flag == 2) then
-            ! Adds to the unary and pair terms of Steps 1a and 1b
+     >           f_am(1),f_am(2),f_am(3),rmass_add)
+         elseif (am_flag==2) then
             call ppiclf_user_AM_Briney_Binary(i,iStage,
-     >           famx,famy,famz,rmass_add)
+     >           f_am(1),f_am(2),f_am(3),rmass_add)
          endif
-
 !
-! Step 5: Force component pressure gradient
+! Pressure gradient, and viscous stress with Navier-Stokes
 !
-         if (pg_flag == 1) then
-            fdpdx = -ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >               ppiclf_rprop(PPICLF_R_JDPDX,i)
-            fdpdy = -ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >               ppiclf_rprop(PPICLF_R_JDPDY,i)
-            fdpdz = -ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >               ppiclf_rprop(PPICLF_R_JDPDZ,i)
-
-            if (flow_model == 1) then ! Navier-Stokes Flow Model
-               fdpvdx = ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >                  ppiclf_rprop(PPICLF_R_JDPVDX,i)
-               fdpvdy = ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >                  ppiclf_rprop(PPICLF_R_JDPVDY,i)
-               fdpvdz = ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >                  ppiclf_rprop(PPICLF_R_JDPVDZ,i)
-            endif ! flow_model
-
-            fdpdx = fdpdx + fdpvdx
-            fdpdy = fdpdy + fdpvdy
-            fdpdz = fdpdz + fdpvdz
-         endif ! end pg_flag = 1
-
-!
-! Step 6: Force component collisional force, ie, particle-particle
-!
-         if (collisional_flag >= 1) then
-            ! Cundall and Strack (1979), Geotechnique; summed in Step 1b
-            fcx  = ppiclf_ydotc(PPICLF_JVX,i)
-            fcy  = ppiclf_ydotc(PPICLF_JVY,i)
-            fcz  = ppiclf_ydotc(PPICLF_JVZ,i)
-
-         endif ! collisional_flag >= 1
-
-
-!
-! Step 7: Viscous-unsteady force with history kernel
-!         Diffusive-unsteady heat transfer is also calculated in this call
-         if (ViscousUnsteady_flag==1) then
-            call ppiclf_user_history_uniformtrap
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
-         elseif (ViscousUnsteady_flag==2) then
-            call ppiclf_user_history_variabletrap
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
-         elseif (ViscousUnsteady_flag==3) then
-            call ppiclf_user_history_modifiedtrap
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
-         elseif (ViscousUnsteady_flag==4) then
-            call ppiclf_user_history_hinsberg
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
+         if (pg_flag==1) then
+            do k=1,3
+               f_pg(k) = -ppiclf_rprop(PPICLF_R_JVOLP,i)*
+     >                    ppiclf_rprop(PPICLF_R_JDPDX+k-1,i)
+               if (flow_model==1) f_pg(k) = f_pg(k) +
+     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)*
+     >                    ppiclf_rprop(PPICLF_R_JDPVDX+k-1,i)
+            enddo
          endif
-
 !
-! Step 8a: Heat transfer model
+! Collisions (Cundall and Strack 1979), summed in the search
 !
-         rmass_therm = rmass*rcp_part
-         qq = 0.0d0
-
-         if (heattransfer_flag >= 1) then
-            call ppiclf_user_HT_driver(i,Nuss,qq)
-         endif ! heattransfer_flag >= 1
-
+         if (collisional_flag>=1) then
+            do k=1,3
+               f_coll(k) = ppiclf_ydotc(PPICLF_JVX+k-1,i)
+            enddo
+         endif
 !
-! Step 8b : Diffusive Unsteady Heat Transfer model
-!           Calculated in same subroutine as Viscous Unsteady
+! Viscous-unsteady force and diffusive-unsteady heat transfer
+!
+         call ppiclf_user_VU_driver(i,iStage,f_vu,qq_du)
          if (HTUnsteady_flag==0) qq_du = 0.0d0
 !
-! Step 9a: Angular velocity model
+! Heat transfer
 !
+         if (heattransfer_flag>=1) call ppiclf_user_HT_driver(i,Nuss,qq)
+!
+! Torque and lift
+!
+         if (collisional_flag>=2) then
+            do k=1,3
+               tau(k) = ppiclf_ydotc(PPICLF_JOX+k-1,i)
+            enddo
+            call ppiclf_user_Torque_driver(i,iStage,
+     >           tau(1),tau(2),tau(3),
+     >           tau_hydro(1),tau_hydro(2),tau_hydro(3))
+         endif
+         if (collisional_flag==4) call ppiclf_user_Lift_driver(i,iStage,
+     >                                 f_lift(1),f_lift(2),f_lift(3))
+!
+! Equations of motion
+!
+         rmass_therm = rmass*rcp_part
          rmass_omega = rmass*dp*dp/10.0d0
-
-         if (collisional_flag >= 2) then
-            taux  = ppiclf_ydotc(PPICLF_JOX,i)
-            tauy  = ppiclf_ydotc(PPICLF_JOY,i)
-            tauz  = ppiclf_ydotc(PPICLF_JOZ,i)
-            call ppiclf_user_Torque_driver(i,iStage,taux,tauy,tauz,
-     >                            taux_hydro,tauy_hydro,tauz_hydro)
-         endif ! collisional_flag >= 2
-
-!
-! Step 9b: Saffman and Magnus Lift models
-!          Lift models requires gas-phase vorticity and
-!          particle angular velocity
-!
-         if (collisional_flag == 4) then
-            call ppiclf_user_Lift_driver(i,iStage,liftx,lifty,liftz)
-         endif ! collisional_flag == 4
-
-!
-! Step 10: Set ydot for all PPICLF_SLN number of equations
-!
-         ppiclf_ydot(PPICLF_JX ,i) = ppiclf_y(PPICLF_JVX,i)
-         ppiclf_ydot(PPICLF_JY ,i) = ppiclf_y(PPICLF_JVY,i)
-         ppiclf_ydot(PPICLF_JZ, i) = ppiclf_y(PPICLF_JVZ,i)
-         ppiclf_ydot(PPICLF_JVX,i) = (fqsx+famx+fdpdx+fvux+liftx+fcx)/
-     >                               (rmass+rmass_add)
-         ppiclf_ydot(PPICLF_JVY,i) = (fqsy+famy+fdpdy+fvuy+lifty+fcy)/
-     >                               (rmass+rmass_add)
-         ppiclf_ydot(PPICLF_JVZ,i) = (fqsz+famz+fdpdz+fvuz+liftz+fcz)/
-     >                               (rmass+rmass_add)
-         ppiclf_ydot(PPICLF_JT,i)  = (qq+qq_du)/rmass_therm
+         do k=1,3
+            ppiclf_ydot(PPICLF_JX+k-1,i)  = ppiclf_y(PPICLF_JVX+k-1,i)
+            ppiclf_ydot(PPICLF_JVX+k-1,i) =
+     >         (f_qs(k)+f_am(k)+f_pg(k)+f_vu(k)+f_lift(k)+f_coll(k))/
+     >         (rmass+rmass_add)
 #if PPICLF_JOX > 0
-         ppiclf_ydot(PPICLF_JOX,i) = taux/rmass_omega
-         ppiclf_ydot(PPICLF_JOY,i) = tauy/rmass_omega
-         ppiclf_ydot(PPICLF_JOZ,i) = tauz/rmass_omega
+            ppiclf_ydot(PPICLF_JOX+k-1,i) = tau(k)/rmass_omega
 #endif
+         enddo
+         ppiclf_ydot(PPICLF_JT,i) = (qq+qq_du)/rmass_therm
+
          ! 2D: particles stay in the plane and spin only about z
          if (ppiclf_ndim .eq. 2) then
             ppiclf_ydot(PPICLF_JZ, i) = 0.0d0
@@ -438,145 +218,23 @@
 #endif
          endif
 
-!
-! Update data for viscous unsteady case at every RK3 stage
-!
-         if (ViscousUnsteady_flag>=1) then
-            call ppiclf_user_UpdatePlag(i,iStage)
+         if (ViscousUnsteady_flag>=1)
+     >      call ppiclf_user_UpdatePlag(i,iStage)
+
+         call ppiclf_user_Feedback(i,f_qs,f_am,f_vu,f_lift,f_coll,
+     >                             tau_hydro,qq)
+
+         ! Frozen particles; their feedback stays on
+         if (velocity_model==0) then
+            do k=1,ppiclf_lrs
+               ppiclf_ydot(k,i) = 0.0d0
+            enddo
          endif
 
-!
-! Step 11: Feedback to the gas, without the collision force
-!
-         ! Energy: Ling et al. (2016), Physics of Fluids;
-         ! Durant et al. (2022), Journal of Applied Physics
+      enddo
 
-        IF(feedback_flag==0) THEN
-          ppiclf_feedbk(PPICLF_P_JFX,i) = 0.0d0
-          ppiclf_feedbk(PPICLF_P_JFY,i) = 0.0d0
-          ppiclf_feedbk(PPICLF_P_JFZ,i) = 0.0d0
-          ppiclf_feedbk(PPICLF_P_JE,i)  = 0.0d0
-        END IF
+      if (am_flag==2) call ppiclf_user_AM_Briney_Wdot
 
-        IF(feedback_flag==1) THEN
-          ! Momentum equations feedback terms
-          ppiclf_feedbk(PPICLF_P_JFX,i) = ppiclf_rprop(PPICLF_R_JSPL,i)*
-     >      (ppiclf_ydot(PPICLF_JVX,i)*rmass - fcx)
-          ppiclf_feedbk(PPICLF_P_JFY,i) = ppiclf_rprop(PPICLF_R_JSPL,i)*
-     >      (ppiclf_ydot(PPICLF_JVY,i)*rmass - fcy)
-          ppiclf_feedbk(PPICLF_P_JFZ,i) = ppiclf_rprop(PPICLF_R_JSPL,i)*
-     >      (ppiclf_ydot(PPICLF_JVZ,i)*rmass - fcz)
-
-          ! Energy equation feedback term
-          ppiclf_feedbk(PPICLF_P_JE,i) = ppiclf_rprop(PPICLF_R_JSPL,i)
-     >       * ( (fqsx+fvux+liftx)*ppiclf_y(PPICLF_JVX,i) +
-     >           (fqsy+fvuy+lifty)*ppiclf_y(PPICLF_JVY,i) +
-     >           (fqsz+fvuz+liftz)*ppiclf_y(PPICLF_JVZ,i) +
-     >                  famx*ppiclf_rprop(PPICLF_R_JUX,i) +
-     >                  famy*ppiclf_rprop(PPICLF_R_JUY,i) +
-     >                  famz*ppiclf_rprop(PPICLF_R_JUZ,i) +
-#if PPICLF_JOX > 0
-     >                  taux_hydro*ppiclf_y(PPICLF_JOX,i) +
-     >                  tauy_hydro*ppiclf_y(PPICLF_JOY,i) +
-     >                  tauz_hydro*ppiclf_y(PPICLF_JOZ,i) +
-#endif
-     >           qq )
-
-        END IF ! Feedback flag
-
-        ! Update volume fraction feedback quantities with feedback on or off
-        ppiclf_feedbk(PPICLF_P_JPHIP,i) = ppiclf_rprop(PPICLF_R_JVOLP,i)
-     >   *ppiclf_rprop(PPICLF_R_JSPL,i)
-        ppiclf_feedbk(PPICLF_P_JPHIPD,i) =
-     >   ppiclf_rprop(PPICLF_R_JVOLP,i)*ppiclf_rprop(PPICLF_R_JRHOP,i)
-        ppiclf_feedbk(PPICLF_P_JPHIPU,i) =
-     >   ppiclf_rprop(PPICLF_R_JVOLP,i)*ppiclf_y(PPICLF_JVX,i)
-        ppiclf_feedbk(PPICLF_P_JPHIPV,i) =
-     >   ppiclf_rprop(PPICLF_R_JVOLP,i)*ppiclf_y(PPICLF_JVY,i)
-        ppiclf_feedbk(PPICLF_P_JPHIPW,i) =
-     >   ppiclf_rprop(PPICLF_R_JVOLP,i)*ppiclf_y(PPICLF_JVZ,i)
-        ppiclf_feedbk(PPICLF_P_JPHIPT,i) =
-     >   ppiclf_rprop(PPICLF_R_JVOLP,i)*ppiclf_y(PPICLF_JT,i)
-
-
-! Step 12: Velocity model 0: particles keep their position, velocity,
-! temperature and spin. Feedback can still be on though.
-!
-         if (velocity_model == 0) then
-            ppiclf_ydot(PPICLF_JX ,i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JY ,i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JZ, i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JVX,i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JVY,i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JVZ,i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JT,i)   = 0.0d0
-#if PPICLF_JOX > 0
-            ppiclf_ydot(PPICLF_JOX,i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JOY,i)  = 0.0d0
-            ppiclf_ydot(PPICLF_JOZ,i)  = 0.0d0
-#endif
-         endif
-
-      enddo ! do i=1,ppiclf_npart
-
-!
-!-----------------------------------------------------------------------
-!
-! Briney added mass: density-weighted relative acceleration, read by
-! the neighbours at the next stage
-!
-      if (am_flag==2) then
-         do i=1,ppiclf_npart
-
-            ! This particle's gas density, volume fraction and slip
-            rhof  = ppiclf_rprop(PPICLF_R_JRHOF,i)
-            rphif = 1.0d0-min(ppiclf_rprop(PPICLF_R_JPHIP,i),0.62d0)
-            vx = ppiclf_rprop(PPICLF_R_JUX,i) - ppiclf_y(PPICLF_JVX,i)
-            vy = ppiclf_rprop(PPICLF_R_JUY,i) - ppiclf_y(PPICLF_JVY,i)
-            vz = ppiclf_rprop(PPICLF_R_JUZ,i) - ppiclf_y(PPICLF_JVZ,i)
-
-            ! d(rho phi_g)/dt following the particle
-            SDrho = ppiclf_rprop(PPICLF_R_JRHSR,i)
-     >         + ppiclf_y(PPICLF_JVX,i) * ppiclf_rprop(PPICLF_R_JPGCX,i)
-     >         + ppiclf_y(PPICLF_JVY,i) * ppiclf_rprop(PPICLF_R_JPGCY,i)
-     >         + ppiclf_y(PPICLF_JVZ,i) * ppiclf_rprop(PPICLF_R_JPGCZ,i)
-
-            ! Rocflu's derivative is phi_g weighted
-            SDrho = SDrho / (rphif)
-            vgradrhog = vx * ppiclf_rprop(PPICLF_R_JRHOGX,i) +
-     >                  vy * ppiclf_rprop(PPICLF_R_JRHOGY,i) +
-     >                  vz * ppiclf_rprop(PPICLF_R_JRHOGZ,i)
-
-            ug = ppiclf_rprop(PPICLF_R_JUX,i)
-            vg = ppiclf_rprop(PPICLF_R_JUY,i)
-            wg = ppiclf_rprop(PPICLF_R_JUZ,i)
-            ! Unary added mass solves rho^g d(u^p)/dt implicitly
-            ! Binary added mass solves it explicitly and not implicitly
-            ! WDOTX = D(rho^g u^g)/Dt - d(rho^g u^p)/dt)
-            ! X-acceleration
-            ppiclf_rprop(PPICLF_R_WDOTX,i) =
-     >                vx*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRX,i)
-     >              + ug*vgradrhog
-     >              - rhof*ppiclf_ydot(PPICLF_JVX,i)
-
-            ! Y-acceleration
-            ppiclf_rprop(PPICLF_R_WDOTY,i) =
-     >                vy*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRY,i)
-     >              + vg*vgradrhog
-     >              - rhof*ppiclf_ydot(PPICLF_JVY,i)
-
-            ! Z-acceleration
-            ppiclf_rprop(PPICLF_R_WDOTZ,i) =
-     >                vz*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRZ,i)
-     >              + wg*vgradrhog
-     >              - rhof*ppiclf_ydot(PPICLF_JVZ,i)
-
-         enddo
-      endif
-
-!
-! Save the viscous unsteady history
-!
       if (ViscousUnsteady_flag>=1) then
          if (iStage==3) call ppiclf_user_ShiftUnsteadyData
          call ppiclf_user_plag2prop
@@ -584,7 +242,191 @@
 
       if (allocated(SBin_start)) deallocate(SBin_start, SBin_list)
 
-! ----------------------------------------------------------------------
+      return
+      end
+
+!-----------------------------------------------------------------------
+!
+! Gas and slip quantities at particle i, shared by the models
+! (/RFLU_user/)
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_ParticleState(i)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      integer*4 i
+      real*8 temp
+!
+      if (rmu_flag==rmu_fixed_param) then
+         rmu = rmu_ref
+      elseif (rmu_flag==rmu_suth_param) then
+         ! Sutherland law
+         temp = ppiclf_rprop(PPICLF_R_JT,i)
+         rmu  = rmu_ref*sqrt(temp/tref)
+     >             *(1.0d0+suth/tref)/(1.0d0+suth/temp)
+      else
+         call ppiclf_exittr('Unknown viscosity law$', 0.0d0, 0)
+      endif
+      rkappa = rcp_fluid*rmu/rpr
+
+      rhop   = ppiclf_rprop(PPICLF_R_JRHOP,i)
+      dp     = ppiclf_rprop(PPICLF_R_JDP,i)
+      rmass  = ppiclf_rprop(PPICLF_R_JVOLP,i)*rhop
+
+      rhof   = ppiclf_rprop(PPICLF_R_JRHOF,i)
+      asndf  = ppiclf_rprop(PPICLF_R_JCS,i)
+      rnu    = rmu/rhof
+
+      ! Volume fractions, capped so that phi_p <= 0.62
+      rphip  = min(ppiclf_rprop(PPICLF_R_JPHIP,i),0.62d0)
+      rphif  = 1.0d0-rphip
+
+      ! Slip velocity, Reynolds and Mach numbers
+      vx     = ppiclf_rprop(PPICLF_R_JUX,i) - ppiclf_y(PPICLF_JVX,i)
+      vy     = ppiclf_rprop(PPICLF_R_JUY,i) - ppiclf_y(PPICLF_JVY,i)
+      vz     = ppiclf_rprop(PPICLF_R_JUZ,i) - ppiclf_y(PPICLF_JVZ,i)
+      vmag   = sqrt(vx*vx + vy*vy + vz*vz)
+      rep    = vmag*dp*rhof/rmu
+      rem    = (1.0d0-rphip)*rep
+      rmachp = vmag/asndf
+
+      return
+      end
+
+!-----------------------------------------------------------------------
+!
+! Zero the sums ppiclf_user_EvalNearestNeighbor adds to
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_ZeroNeighborSums
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      nneighbors = 0
+      Fam = 0.0d0
+      Wdot_neighbor_mean = 0.0d0
+
+      upmean  = 0.0d0; vpmean  = 0.0d0; wpmean  = 0.0d0
+      u2pmean = 0.0d0; v2pmean = 0.0d0; w2pmean = 0.0d0
+
+      return
+      end
+
+!-----------------------------------------------------------------------
+!
+! Start the velocity sums of the fluctuation models with particle i;
+! ppiclf_user_EvalNearestNeighbor adds the neighbours.
+!   qs_fluct_filter_flag 0: box filter, arithmetic mean
+!                        1: Gaussian filter, weighted by kernel times
+!                           particle volume
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_StartFluctMeans(i)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      integer*4 i
+      real*8 maxFilter, gkern, volp
+!
+      volp    = ppiclf_rprop(PPICLF_R_JVOLP,i)
+      upmean  = ppiclf_y(PPICLF_JVX,i)
+      vpmean  = ppiclf_y(PPICLF_JVY,i)
+      wpmean  = ppiclf_y(PPICLF_JVZ,i)
+      u2pmean = upmean**2
+      v2pmean = vpmean**2
+      w2pmean = wpmean**2
+      phipmean = volp
+      icpmean = 1
+
+      if (qs_fluct_filter_flag==1) then
+         maxFilter = MAX(ppiclf_filter(1),ppiclf_filter(2),
+     >                   ppiclf_filter(3))
+         gkern = sqrt(rpi*maxFilter**2/
+     >                (4.0d0*log(2.0d0)))**(-ppiclf_ndim)
+         phipmean = gkern*phipmean
+         upmean   = gkern*upmean*volp
+         vpmean   = gkern*vpmean*volp
+         wpmean   = gkern*wpmean*volp
+         u2pmean  = gkern*u2pmean*volp
+         v2pmean  = gkern*v2pmean*volp
+         w2pmean  = gkern*w2pmean*volp
+      endif
+
+      return
+      end
+
+!-----------------------------------------------------------------------
+!
+! Fields particle i projects to the gas: force and energy feedback
+! (without the collision force), volume fraction and the probe fields.
+!
+! Energy: Ling et al. (2016), Physics of Fluids;
+!         Durant et al. (2022), Journal of Applied Physics
+!
+!-----------------------------------------------------------------------
+      subroutine ppiclf_user_Feedback(i,f_qs,f_am,f_vu,f_lift,f_coll,
+     >                                tau_hydro,qq)
+      use ppiclf_data
+!
+      implicit none
+!
+      include "PPICLF"
+!
+      integer*4 i, k
+      real*8 f_qs(3), f_am(3), f_vu(3), f_lift(3), f_coll(3),
+     >       tau_hydro(3), qq
+      real*8 spl, volp, work
+!
+      spl  = ppiclf_rprop(PPICLF_R_JSPL,i)
+      volp = ppiclf_rprop(PPICLF_R_JVOLP,i)
+
+      if (feedback_flag==1) then
+         do k=1,3
+            ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = spl*
+     >         (ppiclf_ydot(PPICLF_JVX+k-1,i)*rmass - f_coll(k))
+         enddo
+
+         ! Added mass works at the gas velocity, the other forces at
+         ! the particle velocity
+         work = 0.0d0
+         do k=1,3
+            work = work + (f_qs(k)+f_vu(k)+f_lift(k))
+     >                    *ppiclf_y(PPICLF_JVX+k-1,i)
+         enddo
+         do k=1,3
+            work = work + f_am(k)*ppiclf_rprop(PPICLF_R_JUX+k-1,i)
+         enddo
+#if PPICLF_JOX > 0
+         do k=1,3
+            work = work + tau_hydro(k)*ppiclf_y(PPICLF_JOX+k-1,i)
+         enddo
+#endif
+         ppiclf_feedbk(PPICLF_P_JE,i) = spl*(work + qq)
+      else
+         do k=1,3
+            ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = 0.0d0
+         enddo
+         ppiclf_feedbk(PPICLF_P_JE,i) = 0.0d0
+      endif
+
+      ppiclf_feedbk(PPICLF_P_JPHIP,i)  = volp*spl
+      ppiclf_feedbk(PPICLF_P_JPHIPD,i) =
+     >   volp*ppiclf_rprop(PPICLF_R_JRHOP,i)
+      do k=1,3
+         ppiclf_feedbk(PPICLF_P_JPHIPU+k-1,i) =
+     >      volp*ppiclf_y(PPICLF_JVX+k-1,i)
+      enddo
+      ppiclf_feedbk(PPICLF_P_JPHIPT,i) = volp*ppiclf_y(PPICLF_JT,i)
 
       return
       end
