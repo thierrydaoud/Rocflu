@@ -221,8 +221,7 @@
          if (ViscousUnsteady_flag>=1)
      >      call ppiclf_user_UpdatePlag(i,iStage)
 
-         call ppiclf_user_Feedback(i,f_qs,f_am,f_vu,f_lift,f_coll,
-     >                             tau_hydro,qq)
+         call ppiclf_user_Feedback(i,f_qs,f_pg,f_coll,qq+qq_du)
 
          ! Frozen particles; their feedback stays on
          if (velocity_model==0) then
@@ -374,8 +373,7 @@
 !         Durant et al. (2022), Journal of Applied Physics
 !
 !-----------------------------------------------------------------------
-      subroutine ppiclf_user_Feedback(i,f_qs,f_am,f_vu,f_lift,f_coll,
-     >                                tau_hydro,qq)
+      subroutine ppiclf_user_Feedback(i,f_qs,f_pg,f_coll,q_gp)
       use ppiclf_data
 !
       implicit none
@@ -383,35 +381,25 @@
       include "PPICLF"
 !
       integer*4 i, k
-      real*8 f_qs(3), f_am(3), f_vu(3), f_lift(3), f_coll(3),
-     >       tau_hydro(3), qq
-      real*8 spl, volp, work
+      real*8 f_qs(3), f_pg(3), f_coll(3), q_gp
+      real*8 spl, volp, work, f_gas, up, ug
 !
       spl  = ppiclf_rprop(PPICLF_R_JSPL,i)
       volp = ppiclf_rprop(PPICLF_R_JVOLP,i)
 
       if (feedback_flag==1) then
-         do k=1,3
-            ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = spl*
-     >         (ppiclf_ydot(PPICLF_JVX+k-1,i)*rmass - f_coll(k))
-         enddo
-
-         ! Added mass works at the gas velocity, the other forces at
-         ! the particle velocity
+         ! Work: Daoud et al. (2026), Eq. 18. The quasi-steady force
+         ! works at the particle velocity, the others at the gas
+         ! velocity, the pressure-gradient force not at all
          work = 0.0d0
          do k=1,3
-            work = work + (f_qs(k)+f_vu(k)+f_lift(k))
-     >                    *ppiclf_y(PPICLF_JVX+k-1,i)
+            up = ppiclf_y(PPICLF_JVX+k-1,i)
+            ug = ppiclf_rprop(PPICLF_R_JUX+k-1,i)
+            f_gas = ppiclf_ydot(PPICLF_JVX+k-1,i)*rmass - f_coll(k)
+            ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = spl*f_gas
+            work = work + (f_gas - f_pg(k))*ug - f_qs(k)*(ug - up)
          enddo
-         do k=1,3
-            work = work + f_am(k)*ppiclf_rprop(PPICLF_R_JUX+k-1,i)
-         enddo
-#if PPICLF_JOX > 0
-         do k=1,3
-            work = work + tau_hydro(k)*ppiclf_y(PPICLF_JOX+k-1,i)
-         enddo
-#endif
-         ppiclf_feedbk(PPICLF_P_JE,i) = spl*(work + qq)
+         ppiclf_feedbk(PPICLF_P_JE,i) = spl*(work + q_gp)
       else
          do k=1,3
             ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = 0.0d0
