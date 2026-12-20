@@ -1,5 +1,5 @@
 {
-"uuid": "A437836E",
+"uuid": "DF0960C6",
 "spec": {
 "nranks": 1,
 "grid": {
@@ -21,7 +21,7 @@
 "PICL/FEEDBACK": 1,
 "PICL/PGFORCE": 1,
 "PICL/AMFORCE": 2,
-"PICL/QSFLUCT": 2,
+"PICL/QSFLUCT": 1,
 "PICL/VISCOUSUNSTEADY": 4,
 "PICL/VUSTEPS": 10,
 "PICL/COLLISIONS": 4,
