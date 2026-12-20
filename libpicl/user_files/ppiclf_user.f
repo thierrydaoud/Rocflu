@@ -9,7 +9,7 @@
 !                           are still computed
 !                        1: particles move under the forces
 !   qs_flag              1 Gidaspow, 2 Parmar, 3 Osnes
-!   qs_fluct_flag        1 Lattanzi, 2 Osnes
+!   qs_fluct_flag        1 Osnes
 !   am_flag              1 Parmar, 2 Briney
 !   pg_flag              1 pressure gradient (and viscous stress with
 !                          the Navier-Stokes flow model)
@@ -127,11 +127,8 @@
 ! Quasi-steady force and its fluctuation
 !
          call ppiclf_user_QS_driver(i,beta)
-         if (qs_fluct_flag==1) then
-            call ppiclf_user_QS_fluct_Lattanzi(i,iStage,f_fluct)
-         elseif (qs_fluct_flag==2) then
-            call ppiclf_user_QS_fluct_Osnes(i,iStage,f_fluct)
-         endif
+         if (qs_fluct_flag==1)
+     >      call ppiclf_user_QS_fluct_Osnes(i,iStage,f_fluct)
          f_qs(1) = beta*vx + f_fluct(1)
          f_qs(2) = beta*vy + f_fluct(2)
          f_qs(3) = beta*vz + f_fluct(3)

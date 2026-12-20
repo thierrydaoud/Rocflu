@@ -115,7 +115,7 @@ FORCES = {
     "pressure-gradient": {("PICL", "PGFORCE"): 1},
     "viscous-unsteady": {("PICL", "VISCOUSUNSTEADY"): 1},
     "heat-transfer": {("PICL", "HEATTRANSFER"): 3},
-    "qs-fluctuations": {("PICL", "QSFLUCT"): 2},
+    "qs-fluctuations": {("PICL", "QSFLUCT"): 1},
     # Briney added mass; the four particles have no neighbours (far-field term only)
     "added-mass-briney": {("PICL", "AMFORCE"): 2},
     # Quasi-steady models other than the default Osnes (QSFORCE 3, MFC numbering)
@@ -200,7 +200,7 @@ for n in (1, 2, 4):
                     "fluctuations, Briney added mass, Hinsberg history, torque, lift, Sun "
                     "and diffusive-unsteady heat transfer",
         nranks=n, inp={**SHOCKTUBE, **TWO_WAY, ("PICL", "PGFORCE"): 1,
-                       ("PICL", "AMFORCE"): 2, ("PICL", "QSFLUCT"): 2,
+                       ("PICL", "AMFORCE"): 2, ("PICL", "QSFLUCT"): 1,
                        ("PICL", "VISCOUSUNSTEADY"): 4, ("PICL", "VUSTEPS"): 10,
                        ("PICL", "COLLISIONS"): 4, ("PICL", "HEATTRANSFER"): 5,
                        ("PICL", "DU HEATTRANSFER"): 1},
@@ -249,7 +249,7 @@ add(name="box/sun-dilute/np1",
     particles=cloud(40, 4.5e-4),
     checks=["particles_heat_exchange", "mass", "momentum", "energy"])
 
-# -- Periodic box: quasi-steady force fluctuations (QSFLUCT 2, Osnes) ---------
+# -- Periodic box: quasi-steady force fluctuations (QSFLUCT 1, Osnes) ---------
 # The noise amplitude grows with the granular temperature, the velocity spread
 # among a particle's neighbours, so the particles start with a spread of up to
 # 1 m/s per component and the neighbour width (3 mm) covers the cloud. Each
@@ -273,7 +273,7 @@ for n in (1, 2):
         description="Uniform gas at 50 m/s through 40 particles with a velocity spread; "
                     "the force fluctuation must be on and not depend on the rank count",
         nranks=n, grid=BOX, bc="periodic",
-        inp={**uniform_gas(50.0), **TWO_WAY, ("PICL", "QSFLUCT"): 2,
+        inp={**uniform_gas(50.0), **TWO_WAY, ("PICL", "QSFLUCT"): 1,
              ("PICL", "MODEL_WRT"): 1, ("PICL", "NEIGHBORWIDTH"): "3.0e-3"},
         particles=with_velocity_spread(cloud(40, 2.0e-5)),
         checks=["particles_moved", "fluctuations_active"],

@@ -55,7 +55,7 @@ PICL_FLAGS = {
     "USED": (0, 1),
     "VELOCITYMODEL": (0, 1),        # 0 particles keep their state, 1 they move
     "QSFORCE": (0, 3),              # none, Gidaspow, Parmar, Osnes
-    "QSFLUCT": (0, 2),              # none, Lattanzi, Osnes
+    "QSFLUCT": (0, 1),              # none, Osnes
     "AMFORCE": (0, 2),              # none, Parmar, Briney
     "PGFORCE": (0, 1),
     "COLLISIONS": (0, 4),
@@ -67,6 +67,12 @@ PICL_FLAGS = {
     "SUBBIN": (0, 1),
     "PARTICLE_WRT": (0, 1), "GAS_WRT": (0, 1), "GRADGAS_WRT": (0, 1),
     "MODEL_WRT": (0, 1),
+}
+
+# Flag values that were renumbered or removed, with what to write instead
+OLD_FLAG_VALUES = {
+    ("QSFLUCT", 2): "QSFLUCT 2 (Osnes) is now QSFLUCT 1; the Lattanzi model "
+                    "(the old QSFLUCT 1) was removed",
 }
 
 # Keys only read when a model is on: left in the file with the model off,
@@ -352,6 +358,9 @@ class Validator:
             v = value[key]
             if v != int(v):
                 self.prohibit(True, "%s %g: must be a whole number" % (key, v), line.get(key))
+                return False
+            if (key, v) in OLD_FLAG_VALUES:
+                self.prohibit(True, OLD_FLAG_VALUES[(key, v)], line.get(key))
                 return False
             self.prohibit(not lo <= v <= hi, "%s %d: must be %s" % (
                 key, v, "%d or %d" % (lo, hi) if hi == lo + 1 else

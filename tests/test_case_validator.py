@@ -211,6 +211,10 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertError(self.errors({("PICL", "QSFORCE"): 0, ("PICL", "QSFLUCT"): 1}),
                          "QSFLUCT 1 needs a quasi-steady force")
 
+    def test_old_fluctuation_numbering(self):
+        self.assertError(self.errors({("PICL", "QSFLUCT"): 2}),
+                         "QSFLUCT 2 (Osnes) is now QSFLUCT 1")
+
     def test_unsteady_heat_transfer_needs_history(self):
         text = TEMPLATE.replace("# PICL\n", "# PICL\nDU HEATTRANSFER 1\n")
         self.assertError(self.errors(text=text), "DU HEATTRANSFER 1 needs VISCOUSUNSTEADY")
@@ -227,9 +231,9 @@ class CaseValidatorTest(unittest.TestCase):
         self.assertEqual(self.errors({("PICL", "AMFORCE"): 2}), [])
 
     def test_gaussian_fluctuation_filter_not_validated(self):
-        self.assertError(self.errors({("PICL", "QSFLUCT"): 2, ("PICL", "QSFLUCTFILT"): 1}),
+        self.assertError(self.errors({("PICL", "QSFLUCT"): 1, ("PICL", "QSFLUCTFILT"): 1}),
                          "QSFLUCTFILT 1", "not validated")
-        self.assertEqual(self.errors({("PICL", "QSFLUCT"): 2, ("PICL", "QSFLUCTFILT"): 0}), [])
+        self.assertEqual(self.errors({("PICL", "QSFLUCT"): 1, ("PICL", "QSFLUCTFILT"): 0}), [])
 
     # -- other sections and files -------------------------------------------------------
 

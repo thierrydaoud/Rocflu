@@ -100,7 +100,7 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 | `USED` | 0, 1 | 0 | particles on; needs a build with ppiclF (not `--no-picl`) |
 | `VELOCITYMODEL` | 0, 1 | 1 | 1: particles move under the forces. 0: they keep their position, velocity, temperature and spin; the forces are still computed, so with `FEEDBACK 1` the gas still feels them (a fixed bed) |
 | `QSFORCE` | 0-3 | 0 | quasi-steady drag: 0 none, 1 Gidaspow, 2 Parmar, 3 Osnes |
-| `QSFLUCT` | 0-2 | 0 | fluctuation of the quasi-steady force: 0 none, 1 Lattanzi, 2 Osnes |
+| `QSFLUCT` | 0, 1 | 0 | fluctuation of the quasi-steady force: 0 none, 1 Osnes. `QSFLUCT 2` (Osnes before 2026-12) stops with a message |
 | `QSFLUCTFILT` | 0, 1 | 0 | filter for the fluctuation: 0 box, 1 Gaussian (**not validated, rejected**) |
 | `QSFLUCTFILTADAPT` | 0, 1 | 0 | adaptive filter width |
 | `AMFORCE` | 0-2 | 0 | added mass: 0 none, 1 Parmar, 2 Briney (unary + neighbour-induced binary term; [checks](Improvements.md#briney-added-mass)) |

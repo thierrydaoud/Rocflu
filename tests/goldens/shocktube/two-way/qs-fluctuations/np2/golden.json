@@ -1,5 +1,5 @@
 {
-"uuid": "33622EE0",
+"uuid": "03B9DE2D",
 "spec": {
 "nranks": 2,
 "grid": {
@@ -19,7 +19,7 @@
 "TIMESTEP/WRITIME": "1.0E-05",
 "TIMESTEP/PRNTIME": "1.0E-05",
 "PICL/FEEDBACK": 1,
-"PICL/QSFLUCT": 2
+"PICL/QSFLUCT": 1
 },
 "particles": [
 [

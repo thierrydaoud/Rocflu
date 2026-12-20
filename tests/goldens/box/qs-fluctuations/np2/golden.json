@@ -1,5 +1,5 @@
 {
-"uuid": "C5019BF2",
+"uuid": "C9B45F1C",
 "spec": {
 "nranks": 2,
 "grid": {
@@ -25,7 +25,7 @@
 "TIMESTEP/WRITIME": "5.0E-05",
 "TIMESTEP/PRNTIME": "5.0E-05",
 "PICL/FEEDBACK": 1,
-"PICL/QSFLUCT": 2,
+"PICL/QSFLUCT": 1,
 "PICL/MODEL_WRT": 1,
 "PICL/NEIGHBORWIDTH": "3.0e-3",
 "POST/OLD_OUTPUT_WRT": 1

@@ -245,10 +245,10 @@ They run to 20 µs.
 | `shocktube/two-way/added-mass-dense` | 2 | 288 particles of 0.4 mm in x = −5 to −3 mm (φ_p ≈ 0.3), + `PGFORCE 1`, `AMFORCE 1` | `particles_moved` | Added mass (Parmar) in a dense bed: the gas Du/Dt it reads has the undisturbed pressure part −∇p/ρ_g, not −∇p/(φ_g ρ_g) |
 | `shocktube/two-way/added-mass-briney-dense` | 1, 2, 4 | The same slab, + `PGFORCE 1`, `AMFORCE 2` | `particles_moved`, `same_as`, restart | Briney added mass with about 100 neighbours per particle: the neighbours' Ẇ comes from ghosts across ranks and periodic faces, and must survive a restart |
 | `shocktube/two-way/heat-transfer` | 2 | + `HEATTRANSFER 3` | `particles_moved` | Heat-transfer closure |
-| `shocktube/two-way/qs-fluctuations` | 2 | + `QSFLUCT 2` | `particles_moved` | Quasi-steady force fluctuations run; the four particles have no neighbours, so the noise amplitude is 0 (see `box/qs-fluctuations`) |
+| `shocktube/two-way/qs-fluctuations` | 2 | + `QSFLUCT 1` | `particles_moved` | Quasi-steady force fluctuations run; the four particles have no neighbours, so the noise amplitude is 0 (see `box/qs-fluctuations`) |
 | `shocktube/two-way/added-mass-briney` | 2 | + `AMFORCE 2` | `particles_moved` | Briney added mass for particles without neighbours: the far-field term only |
 | `shocktube/two-way/torque-lift` | 1, 2, 4 | 200 particles of 0.2 mm, not overlapping, in a quarter of the section (the shock leaves vorticity behind it), + `PGFORCE 1`, `COLLISIONS 4` | `particles_moved`, `particles_spin`, `same_as`, restart | Hydrodynamic and undisturbed torque, Saffman and Magnus lift |
-| `shocktube/two-way/all-forces` | 1, 2, 4 | The same slab, + `AMFORCE 2`, `QSFLUCT 2`, `VISCOUSUNSTEADY 4`, `VUSTEPS 10`, `HEATTRANSFER 5`, `DU HEATTRANSFER 1` | `particles_moved`, `particles_spin`, `same_as`, restart | All the models working together (the forces of case 10 of the closure paper) |
+| `shocktube/two-way/all-forces` | 1, 2, 4 | The same slab, + `AMFORCE 2`, `QSFLUCT 1`, `VISCOUSUNSTEADY 4`, `VUSTEPS 10`, `HEATTRANSFER 5`, `DU HEATTRANSFER 1` | `particles_moved`, `particles_spin`, `same_as`, restart | All the models working together (the forces of case 10 of the closure paper) |
 | `shocktube/two-way/qs-parmar` | 2 | `QSFORCE 2` | `particles_moved` | Parmar drag |
 | `shocktube/two-way/qs-gidaspow` | 2 | `QSFORCE 1` | `particles_moved` | Gidaspow drag |
 
@@ -266,7 +266,7 @@ walls. The gas is uniform (1.2 kg/m³, 101 325 Pa) unless stated otherwise.
 | Case | Ranks | Setup | Checks | What it guards |
 |---|---|---|---|---|
 | `box/momentum-exchange` | 1, 2 | Periodic; gas at 50 m/s through 40 particles (20 µm) at rest, two-way | `mass`, `momentum`, `energy`, `same_as` | The gas loses exactly the momentum and energy the particles gain |
-| `box/qs-fluctuations` | 1, 2 | Periodic; gas at 50 m/s through 40 particles (20 µm) with a ±1 m/s velocity spread, `QSFLUCT 2`, `MODEL_WRT 1`, `NEIGHBORWIDTH 3e-3` | `particles_moved`, `fluctuations_active`, `same_as` | Each particle draws from its own random stream: 1 and 2 ranks agree (96b28a4; one generator per rank failed this) |
+| `box/qs-fluctuations` | 1, 2 | Periodic; gas at 50 m/s through 40 particles (20 µm) with a ±1 m/s velocity spread, `QSFLUCT 1`, `MODEL_WRT 1`, `NEIGHBORWIDTH 3e-3` | `particles_moved`, `fluctuations_active`, `same_as` | Each particle draws from its own random stream: 1 and 2 ranks agree (96b28a4; one generator per rank failed this) |
 | `box/quiescent-cloud` | 2, 4 | Periodic; 30 fixed particles (300 µm, uneven) in gas at rest, `VELOCITYMODEL 0`, `PGFORCE 1` | `quiescent`, `mass` | Stale virtual cells at rank borders set the gas moving (e3ed370) |
 | `box/resting-heat-exchange` | 1 | Periodic; particles at rest at 296.4 K in gas at rest at 294.2 K, `HEATTRANSFER 2` | `particles_heat_exchange`, `mass`, `energy` | Heat transfer at zero slip used to be skipped (f0ae123) |
 | `box/unsteady-heat-exchange` | 1 | Periodic; hot particles at rest in gas at rest, `HEATTRANSFER 2`, `VISCOUSUNSTEADY 4`, `VUSTEPS 10`, `DU HEATTRANSFER 1` | `particles_heat_exchange`, `mass`, `energy` | The gas gains all the heat the particles lose, the diffusive-unsteady part included |
