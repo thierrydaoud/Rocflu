@@ -1,15 +1,11 @@
 {
- "created": "2026-11-17T12:49:24",
+ "created": "2026-12-19T16:21:03",
  "host": "dane5",
- "exe_dir": "/p/lustre3/daoud1/Rocflu_pcorner/build/bin",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-energy/build/bin",
  "git": {
-  "commit": "623a727b24b9a9f97cf799ac4d42fbf5fafa071c",
-  "branch": "periodic-corners",
-  "modified_sources": [
-   "modflu/RFLU_ModDimensions.F90",
-   "modflu/RFLU_ModSymmetryPeriodic.F90",
-   "utilities/part/rflupart.F90"
-  ]
+  "commit": "f230576ddc920125988bc5b2f50c20e631df129f",
+  "branch": "energy-feedback",
+  "modified_sources": []
  },
  "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
 }
