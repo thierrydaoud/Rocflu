@@ -73,7 +73,7 @@ PICL_FLAGS = {
 # Flag values that were renumbered or removed, with what to write instead
 OLD_FLAG_VALUES = {
     ("QSFLUCT", 2): "QSFLUCT 2 (Osnes) is now QSFLUCT 1; the Lattanzi model "
-                    "(the old QSFLUCT 1) can no longer be selected",
+                    "(the old QSFLUCT 1) was removed",
 }
 
 # Keys only read when a model is on: left in the file with the model off,
