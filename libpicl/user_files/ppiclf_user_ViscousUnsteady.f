@@ -805,7 +805,7 @@
       real*8 ug,vg,wg
       real*8 up,vp,wp
       real*8 vgradrho
-      real*8 dt, time_plot
+      real*8 dt
 
 !
 ! Code:
@@ -865,13 +865,10 @@
 
       if(iStage==1) then
         dt = 5.0/15.0*ppiclf_dt
-        time_plot = ppiclf_time
       elseif(iStage==2) then
         dt = (5.0/15.0 + 8.0/15.0)*ppiclf_dt
-        time_plot = 5.0/15.0*dt + ppiclf_time
       elseif(iStage==3) then
         dt = ppiclf_dt
-        time_plot = 13.0/15.0*dt + ppiclf_time
       else
         print*, "Unsupported beyond RK3 in Viscous-Unsteady"
         call ppiclf_exittr('Unsupported iStage', 0.0, 0)
@@ -881,20 +878,6 @@
       ! first-order backward difference (explicit backward Euler form)
         ppiclf_dTdtMixt(1,i) = (ppiclf_TMixt(1,i)-ppiclf_TMixt(2,i))/dt
         ppiclf_dTdtPlag(1,i) = (ppiclf_TPlag(1,i)-ppiclf_TPlag(2,i))/dt
-
-        if(ppiclf_iprop(5,i) .eq. 7 .and.
-     >     ppiclf_iprop(7,i) .eq. 1724) then
-          !open(unit=67,file='fort.67',position='append')   
-          write(67,*) ppiclf_time, time_plot, dt, ppiclf_dt,
-     >                ppiclf_dTdtMixt(1,i),     
-     >                ppiclf_TMixt(1,i),
-     >                ppiclf_TMixt(2,i),
-     >                ppiclf_dTdtPlag(1,i),
-     >                ppiclf_ydot(PPICLF_JT,i),
-     >                ppiclf_TPlag(1,i),
-     >                ppiclf_TPlag(2,i)
-          flush(67)
-      endif
 !----------------------------------------------------------      
 
       return
