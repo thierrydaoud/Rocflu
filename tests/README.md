@@ -185,6 +185,10 @@ by particle.
 | `fluctuations_active` | Every particle feels a nonzero quasi-steady force fluctuation at the end (`Ffluct_*`, written with `MODEL_WRT 1`), so the noise is really tested |
 | `wall_collisions` | Every particle that reaches a wall of the box rebounds from it and ends inside the box, clear of the wall; one that hits a single wall rebounds with the input `EREST` (within 0.035) |
 | `pg_impulse` | With the pressure-gradient force alone, each particle the shock has passed has `vp_x` = (p2 − p1)/(ρ_p V_s), V_s = ρ2 u2/(ρ2 − ρ1), within 2% |
+| `particles_spin` | Some particle spins, so the torque and lift cases aren't vacuous |
+| `spin_decay` | From the first dump after step 0 to the last, each particle's spin decays as exp(−60 μt/(ρ_p d²)), the Stokes torque (1e-6); its rotational Reynolds number must be below 1 |
+| `magnus_lift` | Over the same interval, each particle's velocity change is that of the Magnus lift (Loth & Dorgan 2009) alone, integrated independently in Python (1e-5) |
+| `axis_symmetry` | Three particles that start alike along x, y and z end with the same temperature and the same velocity, its components turned with the direction (1e-9) |
 | `planar` | Gas density and energy vary by less than 2e-3 across y-z in each x-column (a plane shock between slip walls) |
 | `cradle_twin` | The second half of the particles is the first half moved away from the periodic boundary (shifted, or rotated into the sector); every particle ends where its twin ends, moved back, to 1e-10 m and 1e-5 m/s |
 | `ballistic_periodic` | Without forces, every particle ends on its straight path, brought back by the rotation of the planes and the z periodicity, to 1e-11 m |
@@ -243,13 +247,16 @@ They run to 20 µs.
 | `shocktube/two-way/heat-transfer` | 2 | + `HEATTRANSFER 3` | `particles_moved` | Heat-transfer closure |
 | `shocktube/two-way/qs-fluctuations` | 2 | + `QSFLUCT 1` | `particles_moved` | Quasi-steady force fluctuations run; the four particles have no neighbours, so the noise amplitude is 0 (see `box/qs-fluctuations`) |
 | `shocktube/two-way/added-mass-briney` | 2 | + `AMFORCE 2` | `particles_moved` | Briney added mass for particles without neighbours: the far-field term only |
+| `shocktube/two-way/torque-lift` | 1, 2, 4 | 200 particles of 0.2 mm, not overlapping, in a quarter of the section (the shock leaves vorticity behind it), + `PGFORCE 1`, `COLLISIONS 4` | `particles_moved`, `particles_spin`, `same_as`, restart | Hydrodynamic and undisturbed torque, Saffman and Magnus lift |
+| `shocktube/two-way/all-forces` | 1, 2, 4 | The same slab, + `AMFORCE 2`, `QSFLUCT 1`, `VISCOUSUNSTEADY 4`, `VUSTEPS 10`, `HEATTRANSFER 5`, `DU HEATTRANSFER 1` | `particles_moved`, `particles_spin`, `same_as`, restart | All the models working together (the forces of case 10 of the closure paper) |
+| `shocktube/two-way/all-forces-pt` | 1, 2 | + `PSEUDOTURB 2` | `particles_moved`, `particles_spin`, `same_as`, restart | All the models with pseudo-turbulence |
 | `shocktube/two-way/qs-parmar` | 2 | `QSFORCE 2` | `particles_moved` | Parmar drag |
 | `shocktube/two-way/qs-gidaspow` | 2 | `QSFORCE 1` | `particles_moved` | Gidaspow drag |
 
 | `shocktube/slip-walls/creconst0` | 2 | Slip walls on y and z, 40 × 8 × 8 cells, two-way, `PGFORCE 1`, `CRECONSTC 0` | `particles_moved`, `planar` | Unconstrained cell gradients next to slip walls |
 | `shocktube/slip-walls/creconst1` | 2 | Same with `CRECONSTC 1` | `particles_moved`, `planar`, `same_as` (`x`, `vp_x` of `creconst0`) | Constrained cell gradients keep the gradients of variables without a wall value (e7daa9b; they were zeroed: 5-21% in `vp_x`) |
 
-The force-model cases have no physics check beyond `particles_moved`. Their golden is
+The force-model cases have no physics check of the force itself. Their golden is
 what guards them: any change in the model's result shows up as a golden mismatch.
 
 ### Box cases
@@ -263,11 +270,16 @@ walls. The gas is uniform (1.2 kg/m³, 101 325 Pa) unless stated otherwise.
 | `box/qs-fluctuations` | 1, 2 | Periodic; gas at 50 m/s through 40 particles (20 µm) with a ±1 m/s velocity spread, `QSFLUCT 1`, `MODEL_WRT 1`, `NEIGHBORWIDTH 3e-3` | `particles_moved`, `fluctuations_active`, `same_as` | Each particle draws from its own random stream: 1 and 2 ranks agree (96b28a4; one generator per rank failed this) |
 | `box/quiescent-cloud` | 2, 4 | Periodic; 30 fixed particles (300 µm, uneven) in gas at rest, `VELOCITYMODEL 0`, `PGFORCE 1` | `quiescent`, `mass` | Stale virtual cells at rank borders set the gas moving (e3ed370) |
 | `box/resting-heat-exchange` | 1 | Periodic; particles at rest at 296.4 K in gas at rest at 294.2 K, `HEATTRANSFER 2` | `particles_heat_exchange`, `mass`, `energy` | Heat transfer at zero slip used to be skipped (f0ae123) |
+| `box/unsteady-heat-exchange` | 1 | Periodic; hot particles at rest in gas at rest, `HEATTRANSFER 2`, `VISCOUSUNSTEADY 4`, `VUSTEPS 10`, `DU HEATTRANSFER 1` | `particles_heat_exchange`, `mass`, `energy` | The gas gains all the heat the particles lose, the diffusive-unsteady part included |
 | `box/sun-dilute` | 1 | Periodic; gas at 5 m/s through 40 particles (450 µm) at 394 K, two-way, `HEATTRANSFER 5`; cell ε_s up to 0.075 | `particles_heat_exchange`, `mass`, `momentum`, `energy` | Sun's model below ε_s = 0.1, blended into Ranz–Marshall (955ba8e) |
 | `box/linear-interp` | 1, 2, 4 | Closed; gas at rest with density linear in x, y, z; 40 tracers (1 µm) | `linear_interp`, `linear_grad_rhog`, `mass` | Interpolation is exact for a linear field (89f9661); so is the cell gradient of ρ_g in every cell, walls included |
 | `box/elongated-projection` | 1, 2 | Closed, 2:1:1 cells; one fixed particle | `projection_shape`, `mass` | The projection kernel spreads ~0.44 cell lengths in every direction (414ce7f, affad85) |
 | `box/ghost-collisions` | 1, 2, 4 | Periodic; 9 overlapping pairs at rest, collisions as the only force | `collision_pairs`, `same_as` | Pairs across bin faces, rank borders, periodic faces, edges and corners all behave like a pair inside one bin (ghost particles) |
 | `box/binary-collisions` | 1, 2, 4 | Periodic; 4 approaching pairs (equal and 8:1 mass, head-on and oblique, 1–10 m/s), `COLLISIONS 2` | `binary_collisions`, `same_as` | Momentum and angular momentum conserved, rebound with `EREST` (3afd23a) |
+| `box/binary-collisions-rolling` | 2 | Periodic; 3 oblique 8:1 pairs at 1 m/s, `COLLISIONS 3` | `particles_spin`, `binary_collisions`, restart | Rolling torque (zero for equal pairs, which leave with equal spins) |
+| `box/spin-decay` | 2 | Periodic, gas at rest; 3 oblique pairs (20 µm) collide and spin, `QSFORCE 0`, `COLLISIONS 3` | `particles_spin`, `spin_decay` | Hydrodynamic torque against the Stokes limit |
+| `box/magnus-lift` | 2 | The same pairs in gas at 50 m/s, `COLLISIONS 4` | `particles_spin`, `spin_decay`, `magnus_lift` | Magnus lift: size and direction |
+| `box/history-symmetry/vu1` to `vu4` | 2 | Periodic, gas at rest; hot particles moving at 50 m/s along x, y and z, `VISCOUSUNSTEADY 1` to `4`, `VUSTEPS 10`, `HEATTRANSFER 2`, `DU HEATTRANSFER 1` | `axis_symmetry`, `particles_heat_exchange` | Each history method treats x, y and z alike (e167845: method 4 used the x term in y and z) |
 | `box/walls` | 1, 2, 4 | Closed, all walls `PARTWALL 1`; 7 particles hitting faces, a quad diagonal, an edge and a corner at 1–300 m/s | `wall_collisions`, `same_as` (particle state only) | Particle–wall contacts (2ff0cd8) |
 | `box/cradle-linear` | 2 | Periodic; a Newton's cradle (5 resting particles, one at 10 m/s, elastic collisions only) across the face x = 0, and its twin shifted into the box | `particles_moved`, `cradle_twin` | Collisions through linear periodic faces |
 
@@ -283,6 +295,7 @@ the flow solver's own conservation.
 |---|---|---|---|---|
 | `box/pt-lattice/pt1`, `pt2` | 1, 2, 4 | Periodic; gas at 50 m/s through a fixed lattice of one particle per cell (726 µm), `PSEUDOTURB 1` or `2` | `uniform_gas_cells` | φ_p, R_sg and Q_sg are uniform, so their divergences are zero and the gas must stay uniform to round-off. Zeros in the virtual cells gave a 1.4–1.8% spread in u after 2 µs (314123a) |
 | `box/pt-lattice/collisions2` | 2 | Same lattice with moving particles and `COLLISIONS 2`, `PSEUDOTURB 1` | `uniform_gas_cells` | Runs the torque path, whose gradient of the feedback force reads the same virtual cells |
+| `box/pt-work` | 1, 2 | Periodic; gas at 50 m/s through 40 light particles (25 kg/m³), `PSEUDOTURB 1`, `AMFORCE 2`, `VISCOUSUNSTEADY 4`, no heat transfer | `particles_moved`, `mass`, `momentum`, `energy`, `same_as` | With the model on, the gas loses the kinetic energy the particles gain |
 | `box/lattice-torque` | 1, 2, 4 | Periodic; gas at 50 m/s through a moving lattice of one particle per cell (726 µm), `COLLISIONS 2` | `uniform_gas_cells` | Runs the torque path, whose gradient of the feedback force reads the virtual cells; the gas must stay uniform to round-off |
 | `box/gas-jump/closed` | 2 | Slip walls, two regions | `mass`, `gas_energy` | Conservation across a region border |
 | `box/gas-jump/closed-creconst0` | 2 | Same with `CRECONSTC 0` | `mass`, `gas_energy` | The unconstrained cell-gradient path in a flow that pushes on the walls |

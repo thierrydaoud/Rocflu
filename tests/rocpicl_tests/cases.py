@@ -170,6 +170,51 @@ for n in (1, 2, 4):
         same_as=None if n == 1 else "shocktube/two-way/added-mass-briney-dense/np1",
         restart_test=(n == 2))
 
+# -- Shock tube, torque and lift; every Case 10 force together ----------------
+# The slab fills a quarter of the tube's section, so the shock leaves vorticity
+# behind it: Saffman lift and the undisturbed torque read it, and the torque also
+# reads the gradient of the feedback force. Particles do not overlap at the start.
+def spaced_slab(n, dp, x, yz, gap=1.1):
+    """The first n particles of slab() at least gap diameters apart."""
+    pts = []
+    for p in slab(20 * n, dp, x=x, yz=yz):
+        if all(sum((a - b) ** 2 for a, b in zip(p[:3], q[:3])) >= (gap * dp) ** 2 for q in pts):
+            pts.append(p)
+            if len(pts) == n:
+                return pts
+    raise ValueError("spaced_slab: only %d of %d particles fit" % (len(pts), n))
+
+
+QUARTER_SLAB = spaced_slab(200, 2.0e-4, x=(-0.0069, -0.0051), yz=(0.0001, 0.0019))
+ALL_FORCES = {**SHOCKTUBE, **TWO_WAY, ("PICL", "PGFORCE"): 1, ("PICL", "AMFORCE"): 2,
+              ("PICL", "QSFLUCT"): 1, ("PICL", "VISCOUSUNSTEADY"): 4, ("PICL", "VUSTEPS"): 10,
+              ("PICL", "COLLISIONS"): 4, ("PICL", "HEATTRANSFER"): 5,
+              ("PICL", "DU HEATTRANSFER"): 1}
+for n in (1, 2, 4):
+    add(name="shocktube/two-way/torque-lift/np%d" % n,
+        description="Shock over a slab filling a quarter of the section, COLLISIONS 4: "
+                    "hydrodynamic and undisturbed torque, Saffman and Magnus lift",
+        nranks=n, inp={**SHOCKTUBE, **TWO_WAY, ("PICL", "PGFORCE"): 1,
+                       ("PICL", "COLLISIONS"): 4},
+        particles=QUARTER_SLAB, checks=["particles_moved", "particles_spin"],
+        same_as=None if n == 1 else "shocktube/two-way/torque-lift/np1",
+        restart_test=(n == 2))
+    add(name="shocktube/two-way/all-forces/np%d" % n,
+        description="The same slab with every force of the paper's case 10: Osnes drag and "
+                    "fluctuations, Briney added mass, Hinsberg history, torque, lift, Sun "
+                    "and diffusive-unsteady heat transfer",
+        nranks=n, inp=ALL_FORCES,
+        particles=QUARTER_SLAB, checks=["particles_moved", "particles_spin"],
+        same_as=None if n == 1 else "shocktube/two-way/all-forces/np1",
+        restart_test=(n == 2))
+    if n < 4:
+        add(name="shocktube/two-way/all-forces-pt/np%d" % n,
+            description="All the forces with both pseudo-turbulence terms",
+            nranks=n, inp={**ALL_FORCES, ("PICL", "PSEUDOTURB"): 2},
+            particles=QUARTER_SLAB, checks=["particles_moved", "particles_spin"],
+            same_as=None if n == 1 else "shocktube/two-way/all-forces-pt/np1",
+            restart_test=(n == 2))
+
 # -- Shock tube with slip side walls: constrained reconstruction --------------
 # 8 x 8 cells across, so nearly every cell is within the three layers next to a
 # wall where CRECONSTC 1 refits gradients. It used to zero the gradients of
@@ -266,6 +311,15 @@ add(name="box/resting-heat-exchange/np1",
     nranks=1, grid=BOX, bc="periodic",
     inp={**uniform_gas(0.0), **TWO_WAY, ("PICL", "HEATTRANSFER"): 2},
     particles=cloud(40, 2.0e-5),  # small: thermal time ~ dp^2, so T changes measurably
+    checks=["particles_heat_exchange", "mass", "energy"])
+add(name="box/unsteady-heat-exchange/np1",
+    description="Hot particles at rest in gas at rest with the diffusive-unsteady heat "
+                "transfer; the gas must gain all the heat the particles lose",
+    nranks=1, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **TWO_WAY, ("PICL", "HEATTRANSFER"): 2,
+         ("PICL", "VISCOUSUNSTEADY"): 4, ("PICL", "VUSTEPS"): 10,
+         ("PICL", "DU HEATTRANSFER"): 1, ("PICL", "TEMP"): "394.17"},
+    particles=cloud(40, 2.0e-5),
     checks=["particles_heat_exchange", "mass", "energy"])
 
 # -- Closed box: interpolation of a linear gas field --------------------------
@@ -418,6 +472,59 @@ add(name="box/binary-collisions-flour/np2",
     particles=BINARY_COLLISIONS,
     checks=["particles_moved", "binary_collisions"])
 
+# Unequal oblique pairs: an equal pair leaves with equal spins, so no rolling torque
+ROLLING_PAIRS = (
+    collision_pair((1.5, 1.5, 4.0), 2, 1.0e-4, 5.0e-5, 1.0, 0.5)
+    + collision_pair((6.5, 4.0, 1.5), 1, 1.0e-4, 5.0e-5, 1.0, 0.5)
+    + collision_pair((0.0, 6.5, 6.5), 0, 1.0e-4, 5.0e-5, 1.0, 0.5))
+add(name="box/binary-collisions-rolling/np2",
+    description="Oblique 8:1 pairs with COLLISIONS 3: rolling torque; momentum and angular "
+                "momentum conserved",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **COLLISIONS_ONLY, ("PICL", "COLLISIONS"): 3},
+    particles=ROLLING_PAIRS,
+    checks=["particles_moved", "particles_spin", "binary_collisions"],
+    restart_test=True)
+
+# -- Periodic box: spin decay and Magnus lift ---------------------------------
+# Oblique pairs collide at 10 us and spin; the checks follow each particle from
+# the dump at 50 us to the last one at 105 us, free of contacts. Slow and small
+# enough for a rotational Reynolds number below 1 (Stokes torque).
+SPINNING_PAIRS = (
+    collision_pair((1.5, 1.5, 4.0), 2, 2.0e-5, 2.0e-5, 0.5, 0.5)
+    + collision_pair((6.5, 4.0, 1.5), 1, 2.0e-5, 2.0e-5, 0.5, 0.5)
+    + collision_pair((4.0, 6.5, 6.5), 0, 2.0e-5, 2.0e-5, 0.5, 0.5))
+SPIN_ONLY = {("PICL", "QSFORCE"): 0}
+add(name="box/spin-decay/np2",
+    description="Spinning particles in gas at rest, COLLISIONS 3: the spin decays at the "
+                "Stokes rate 60 mu/(rho_p d^2)",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **ONE_WAY, **SPIN_ONLY, ("PICL", "COLLISIONS"): 3},
+    particles=SPINNING_PAIRS, checks=["particles_spin", "spin_decay"])
+add(name="box/magnus-lift/np2",
+    description="Spinning particles in a uniform 50 m/s stream, COLLISIONS 4: Magnus lift is "
+                "the only force",
+    nranks=2, grid=BOX, bc="periodic",
+    inp={**uniform_gas(50.0), **ONE_WAY, **SPIN_ONLY, ("PICL", "COLLISIONS"): 4},
+    particles=SPINNING_PAIRS, checks=["particles_spin", "spin_decay", "magnus_lift"])
+
+# -- Periodic box: the history force has no preferred direction ---------------
+# Three particles at positions that are cyclic permutations of each other, moving
+# along x, y and z through gas at rest. VUSTEPS 10 so the history window slides.
+AXIS_MOVERS = [(0.0023, 0.0044, 0.0056, 1.0e-4, 50.0, 0.0, 0.0),
+               (0.0056, 0.0023, 0.0044, 1.0e-4, 0.0, 50.0, 0.0),
+               (0.0044, 0.0056, 0.0023, 1.0e-4, 0.0, 0.0, 50.0)]
+for method in (1, 2, 3, 4):
+    add(name="box/history-symmetry/vu%d/np2" % method,
+        description="Hot particles moving along x, y and z in gas at rest with "
+                    "VISCOUSUNSTEADY %d and DU HEATTRANSFER 1 slow and cool alike" % method,
+        nranks=2, grid=BOX, bc="periodic",
+        inp={**uniform_gas(0.0), **ONE_WAY, ("PICL", "VISCOUSUNSTEADY"): method,
+             ("PICL", "VUSTEPS"): 10, ("PICL", "HEATTRANSFER"): 2,
+             ("PICL", "DU HEATTRANSFER"): 1, ("PICL", "TEMP"): "394.17"},
+        particles=AXIS_MOVERS,
+        checks=["particles_moved", "particles_heat_exchange", "axis_symmetry"])
+
 # -- Closed box: particle-wall collisions --------------------------------------
 # The six slip walls are particle walls (PARTWALL 1 in the .bc file). Each
 # particle starts 1 us from touching a wall and has collisions as its only
@@ -530,6 +637,23 @@ for pt in (1, 2):
             particles=PT_LATTICE,
             checks=["uniform_gas_cells"],
             restart_test=(n == 2))
+
+
+# With the model on, all the work is at the particle velocity, so the gas loses
+# exactly the kinetic energy the particles gain. Light particles, for which the
+# added mass counts, and no heat transfer, which would hide the work
+for n in (1, 2):
+    add(name="box/pt-work/np%d" % n,
+        description="Gas at 50 m/s through 40 light particles with pseudo-turbulence, added "
+                    "mass and history forces; momentum and energy must be conserved",
+        nranks=n, grid=BOX, bc="periodic",
+        inp={**uniform_gas(50.0), **TWO_WAY, ("PICL", "PSEUDOTURB"): 1,
+             ("PICL", "QSFORCE"): 3, ("PICL", "QSFLUCT"): 1, ("PICL", "AMFORCE"): 2,
+             ("PICL", "VISCOUSUNSTEADY"): 4, ("PICL", "VUSTEPS"): 10,
+             ("PICL", "DENSITY"): "25.0", ("PICL", "NEIGHBORWIDTH"): "3.0e-3"},
+        particles=cloud(40, 1.0e-4),
+        checks=["particles_moved", "mass", "momentum", "energy"],
+        same_as=None if n == 1 else "box/pt-work/np1")
 
 
 # The torque path: the gradient of the feedback force reads the same virtual cells

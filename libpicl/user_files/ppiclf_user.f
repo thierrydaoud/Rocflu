@@ -9,7 +9,7 @@
 !                           are still computed
 !                        1: particles move under the forces
 !   qs_flag              1 Gidaspow, 2 Parmar, 3 Osnes
-!   qs_fluct_flag        1 Lattanzi, 2 Osnes
+!   qs_fluct_flag        1 Osnes
 !   am_flag              1 Parmar, 2 Briney
 !   pg_flag              1 pressure gradient (and viscous stress with
 !                          the Navier-Stokes flow model)
@@ -21,6 +21,8 @@
 !                          4 Hinsberg
 !   heattransfer_flag    1 Stokes, 2 RM, 3 Gunn, 4 Fox, 5 Sun
 !   HTUnsteady_flag      1 diffusive-unsteady heat transfer
+!   pseudoTurb_flag      1 Reynolds stress, 2 + heat flux and triple
+!                          velocity correlation
 !   feedback_flag        1 feedback to the gas
 !
 !-----------------------------------------------------------------------
@@ -238,8 +240,8 @@
          if (ViscousUnsteady_flag>=1)
      >      call ppiclf_user_UpdatePlag(i,iStage)
 
-         call ppiclf_user_Feedback(i,f_qs,f_am,f_vu,f_lift,f_coll,
-     >                             tau_hydro,qq)
+         call ppiclf_user_Feedback(i,f_qs,f_pg,f_coll,tau_hydro,
+     >                             qq+qq_du)
          if (feedback_flag==1 .and. pseudoTurb_flag>=1)
      >      call ppiclf_user_PTFeedback(i,Rsg,Tsg,alpha_PT)
 
@@ -422,8 +424,8 @@
 !         Durant et al. (2022), Journal of Applied Physics
 !
 !-----------------------------------------------------------------------
-      subroutine ppiclf_user_Feedback(i,f_qs,f_am,f_vu,f_lift,f_coll,
-     >                                tau_hydro,qq)
+      subroutine ppiclf_user_Feedback(i,f_qs,f_pg,f_coll,tau_hydro,
+     >                                q_gp)
       use ppiclf_data
 !
       implicit none
@@ -431,42 +433,34 @@
       include "PPICLF"
 !
       integer*4 i, k
-      real*8 f_qs(3), f_am(3), f_vu(3), f_lift(3), f_coll(3),
-     >       tau_hydro(3), qq
-      real*8 spl, volp, work
+      real*8 f_qs(3), f_pg(3), f_coll(3), tau_hydro(3), q_gp
+      real*8 spl, volp, work, f_gas, up, ug
 !
       spl  = ppiclf_rprop(PPICLF_R_JSPL,i)
       volp = ppiclf_rprop(PPICLF_R_JVOLP,i)
 
       if (feedback_flag==1) then
-         do k=1,3
-            ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = spl*
-     >         (ppiclf_ydot(PPICLF_JVX+k-1,i)*rmass - f_coll(k))
-         enddo
-
-         ! Added mass works at the gas velocity without the PT model,
-         ! all other forces at the particle velocity
+         ! Work of the force without its pressure-gradient part, Daoud
+         ! et al. (2026). Eq. 17, with the PT model: all at the
+         ! particle velocity, plus the torque. Eq. 18, without: the
+         ! quasi-steady force at the particle velocity, the others at
+         ! the gas velocity
          work = 0.0d0
-         if (pseudoTurb_flag==0) then
-            do k=1,3
-               work = work + (f_qs(k)+f_vu(k)+f_lift(k))
-     >                       *ppiclf_y(PPICLF_JVX+k-1,i)
-            enddo
-            do k=1,3
-               work = work + f_am(k)*ppiclf_rprop(PPICLF_R_JUX+k-1,i)
-            enddo
-         else
-            do k=1,3
-               work = work + (f_qs(k)+f_vu(k)+f_am(k)+f_lift(k))
-     >                       *ppiclf_y(PPICLF_JVX+k-1,i)
-            enddo
-         endif
-#if PPICLF_JOX > 0
          do k=1,3
-            work = work + tau_hydro(k)*ppiclf_y(PPICLF_JOX+k-1,i)
-         enddo
+            up = ppiclf_y(PPICLF_JVX+k-1,i)
+            ug = ppiclf_rprop(PPICLF_R_JUX+k-1,i)
+            f_gas = ppiclf_ydot(PPICLF_JVX+k-1,i)*rmass - f_coll(k)
+            ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = spl*f_gas
+            if (pseudoTurb_flag>=1) then
+               work = work + (f_gas - f_pg(k))*up
+#if PPICLF_JOX > 0
+               work = work + tau_hydro(k)*ppiclf_y(PPICLF_JOX+k-1,i)
 #endif
-         ppiclf_feedbk(PPICLF_P_JE,i) = spl*(work + qq)
+            else
+               work = work + (f_gas - f_pg(k))*ug - f_qs(k)*(ug - up)
+            endif
+         enddo
+         ppiclf_feedbk(PPICLF_P_JE,i) = spl*(work + q_gp)
       else
          do k=1,3
             ppiclf_feedbk(PPICLF_P_JFX+k-1,i) = 0.0d0

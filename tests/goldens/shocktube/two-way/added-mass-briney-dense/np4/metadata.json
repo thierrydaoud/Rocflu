@@ -1,15 +1,11 @@
 {
- "created": "2026-12-19T13:16:56",
+ "created": "2026-12-19T16:20:48",
  "host": "dane5",
- "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-am2run/build/bin",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-energy/build/bin",
  "git": {
-  "commit": "e167845235d73ae72bc9b8c094a70a1266fe14ca",
-  "branch": "am2-run",
-  "modified_sources": [
-   "libpicl/user_files/ppiclf_user.f",
-   "libpicl/user_files/ppiclf_user_AddedMass.f",
-   "libpicl/user_files/ppiclf_user_EvalNearestNeighbor.f"
-  ]
+  "commit": "f230576ddc920125988bc5b2f50c20e631df129f",
+  "branch": "energy-feedback",
+  "modified_sources": []
  },
  "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
 }
