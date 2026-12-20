@@ -305,6 +305,15 @@ add(name="box/resting-heat-exchange/np1",
     inp={**uniform_gas(0.0), **TWO_WAY, ("PICL", "HEATTRANSFER"): 2},
     particles=cloud(40, 2.0e-5),  # small: thermal time ~ dp^2, so T changes measurably
     checks=["particles_heat_exchange", "mass", "energy"])
+add(name="box/unsteady-heat-exchange/np1",
+    description="Hot particles at rest in gas at rest with the diffusive-unsteady heat "
+                "transfer; the gas must gain all the heat the particles lose",
+    nranks=1, grid=BOX, bc="periodic",
+    inp={**uniform_gas(0.0), **TWO_WAY, ("PICL", "HEATTRANSFER"): 2,
+         ("PICL", "VISCOUSUNSTEADY"): 4, ("PICL", "VUSTEPS"): 10,
+         ("PICL", "DU HEATTRANSFER"): 1, ("PICL", "TEMP"): "394.17"},
+    particles=cloud(40, 2.0e-5),
+    checks=["particles_heat_exchange", "mass", "energy"])
 
 # -- Closed box: interpolation of a linear gas field --------------------------
 # Gas at rest at uniform pressure with density linear in x, y, z (a steady
