@@ -163,7 +163,7 @@
             enddo
          endif
 !
-! Collisions (Cundall and Strack 1979), summed in the search
+! Collisions (soft-sphere spring and dashpot), summed in the search
 !
          if (collisional_flag>=1) then
             do k=1,3
