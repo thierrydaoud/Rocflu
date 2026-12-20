@@ -1,0 +1,11 @@
+{
+ "created": "2026-12-19T14:13:28",
+ "host": "dane5",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-tidyref/build/bin",
+ "git": {
+  "commit": "6b43a3bad8e0377dd01d52a2a1c766c2c7a43c27",
+  "branch": "HEAD",
+  "modified_sources": []
+ },
+ "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
+}
