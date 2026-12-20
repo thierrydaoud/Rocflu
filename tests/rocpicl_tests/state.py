@@ -139,6 +139,9 @@ def snapshot(rundir, case, which=-1):
                              _particle_cp(rundir))}
     if centroids:
         snap["_centroids"] = centroids
+    # the first dump after step 0, only for the checks that follow particles from it
+    if which == -1 and any(c in case.checks for c in ("spin_decay", "magnus_lift")):
+        snap["_first"] = snapshot(rundir, case, 1)
     if grad_rhog and "linear_grad_rhog" in case.checks:
         snap["_grad_rhog"] = grad_rhog
     return snap

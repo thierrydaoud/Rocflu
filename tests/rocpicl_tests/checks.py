@@ -808,6 +808,110 @@ def check_fluctuations_active(init, final, case):
 
 
 
+def check_particles_spin(init, final, case):
+    """Guards the torque and lift cases against a run where nothing spins."""
+    spinning = any(p[c] != 0.0 for p in final["particles"].values() for c in SPIN)
+    return [] if spinning else ["no particle spins; the case tests nothing"]
+
+
+def _gas_viscosity(case):
+    """Sutherland viscosity of the uniform gas (INITFLOW RVAL2, RVAL4); reference
+    values and gas constant of the template deck."""
+    temp = float(case.inp[("INITFLOW", "RVAL4")]) / (
+        float(case.inp[("INITFLOW", "RVAL2")]) * 1004.64 * (1.0 - 1.0 / 1.4))
+    return 1.716e-5 * (temp / 273.15) ** 1.5 * (273.15 + 110.4) / (temp + 110.4)
+
+
+SPIN_DECAY_RTOL = 1e-6
+
+
+def check_spin_decay(init, final, case):
+    """Spin of a free particle from the first dump to the last against the Stokes torque
+    pi mu d^3 omega: omega decays as exp(-60 mu t/(rho_p d^2))."""
+    mu, rho = _gas_viscosity(case), float(case.inp[("INITFLOW", "RVAL2")])
+    dt = final["time"] - final["_first"]["time"]
+    errors = []
+    for pid, p in sorted(final["particles"].items(), key=lambda kv: int(kv[0])):
+        w0 = [final["_first"]["particles"][pid][c] for c in SPIN]
+        mag = math.sqrt(sum(w * w for w in w0))
+        re_rot = rho * p["dp"] ** 2 * mag / (4.0 * mu)
+        if not 0.01 < re_rot < 1.0:
+            errors.append("particle %s: rotational Re %.3g outside the Stokes range" % (pid, re_rot))
+            continue
+        decay = math.exp(-60.0 * mu * dt / (p["rhop"] * p["dp"] ** 2))
+        err = max(abs(p[c] - decay * w) for c, w in zip(SPIN, w0)) / mag
+        if err > SPIN_DECAY_RTOL:
+            errors.append("particle %s: spin off the Stokes decay by %.2e" % (pid, err))
+    return errors
+
+
+MAGNUS_RTOL = 1e-5
+
+
+def check_magnus_lift(init, final, case):
+    """Velocity change of a free spinning particle from the first dump to the last against
+    the Magnus lift C_L (pi/8) rho d^3 (slip x omega), Loth & Dorgan (2009), integrated
+    here with the spin's Stokes decay."""
+    mu, rho = _gas_viscosity(case), float(case.inp[("INITFLOW", "RVAL2")])
+    u_gas = (float(case.inp[("INITFLOW", "RVAL3")]), 0.0, 0.0)
+    dt = final["time"] - final["_first"]["time"]
+    errors, largest = [], 0.0
+    for pid, p in sorted(final["particles"].items(), key=lambda kv: int(kv[0])):
+        before, dp = final["_first"]["particles"][pid], p["dp"]
+        v0, w0 = [before[c] for c in VEL], [before[c] for c in SPIN]
+        rate = 60.0 * mu / (p["rhop"] * dp ** 2)
+
+        def accel(t, v):
+            s = [a - b for a, b in zip(u_gas, v)]
+            w = [c * math.exp(-rate * t) for c in w0]
+            smag, wmag = (math.sqrt(sum(c * c for c in a)) for a in (s, w))
+            cl = 1.0 - (0.675 + 0.15 * (1.0 + math.tanh(0.28 * (wmag * dp / smag - 2.0)))) \
+                * math.tanh(0.18 * math.sqrt(rho * smag * dp / mu))
+            k = cl * 0.75 * rho / p["rhop"]
+            return [k * (s[1] * w[2] - s[2] * w[1]), k * (s[2] * w[0] - s[0] * w[2]),
+                    k * (s[0] * w[1] - s[1] * w[0])]
+
+        v, n = list(v0), 100
+        h = dt / n
+        for m in range(n):
+            t = m * h
+            k1 = accel(t, v)
+            k2 = accel(t + h / 2, [a + h / 2 * b for a, b in zip(v, k1)])
+            k3 = accel(t + h / 2, [a + h / 2 * b for a, b in zip(v, k2)])
+            k4 = accel(t + h, [a + h * b for a, b in zip(v, k3)])
+            v = [a + h / 6 * (b + 2 * c + 2 * d + e) for a, b, c, d, e in zip(v, k1, k2, k3, k4)]
+        gain = math.sqrt(sum((a - b) ** 2 for a, b in zip(v, v0)))
+        largest = max(largest, gain)
+        err = math.sqrt(sum((p[c] - a) ** 2 for c, a in zip(VEL, v)))
+        if err > MAGNUS_RTOL * max(gain, 1e-3):
+            errors.append("particle %s: velocity change off the Magnus lift by %.2e of %.3g m/s"
+                          % (pid, err / max(gain, 1e-3), gain))
+    if largest < 1e-3:
+        errors.append("largest velocity change %.2e m/s; the case tests nothing" % largest)
+    return errors
+
+
+AXIS_RTOL = 1e-9
+
+
+def check_axis_symmetry(init, final, case):
+    """Particles 1, 2, 3 start alike along x, y, z: same temperature at the end and the
+    same velocity, its components turned with the direction (x, y, z) -> (y, z, x)."""
+    p = [final["particles"][k] for k in sorted(final["particles"], key=int)]
+    speed = p[0][VEL[0]]
+    errors = []
+    for k in range(3):
+        for l in range(3):
+            same = p[0][VEL[(l - k) % 3]]
+            if abs(p[k][VEL[l]] - same) > AXIS_RTOL * abs(speed):
+                errors.append("particle along %s: %s = %.12g, from the one along x %.12g"
+                              % ("xyz"[k], VEL[l], p[k][VEL[l]], same))
+        if abs(p[k]["Tp"] - p[0]["Tp"]) > AXIS_RTOL * p[0]["Tp"]:
+            errors.append("particle along %s: Tp %.12g, along x %.12g"
+                          % ("xyz"[k], p[k]["Tp"], p[0]["Tp"]))
+    return errors
+
+
 def _rot_z(v, deg):
     a = math.radians(deg)
     c, s = math.cos(a), math.sin(a)
@@ -957,4 +1061,8 @@ PHYSICS = {
     "uniform_gas_cells": check_uniform_gas_cells,
     "linear_grad_rhog": check_linear_grad_rhog,
     "pg_impulse": check_pg_impulse,
+    "particles_spin": check_particles_spin,
+    "spin_decay": check_spin_decay,
+    "magnus_lift": check_magnus_lift,
+    "axis_symmetry": check_axis_symmetry,
 }
