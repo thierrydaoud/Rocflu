@@ -90,11 +90,11 @@
 !
       ! Compute relative angular velocity components
       !    and magnitude
-      omgrx = 0.5d0*ppiclf_rprop(PPICLF_R_JXVOR,i)
+      omgrx = 0.5d0*ppiclf_rprop(PPICLF_R_JVORX,i)
      >          - ppiclf_y(PPICLF_JOX,i)
-      omgry = 0.5d0*ppiclf_rprop(PPICLF_R_JYVOR,i)
+      omgry = 0.5d0*ppiclf_rprop(PPICLF_R_JVORY,i)
      >          - ppiclf_y(PPICLF_JOY,i)
-      omgrz = 0.5d0*ppiclf_rprop(PPICLF_R_JZVOR,i)
+      omgrz = 0.5d0*ppiclf_rprop(PPICLF_R_JVORZ,i)
      >          - ppiclf_y(PPICLF_JOZ,i)
       omgr_mag = sqrt(omgrx*omgrx + omgry*omgry + omgrz*omgrz)
 
@@ -183,9 +183,9 @@
 
       ! Undisturbed torque component
       ! Written using angular velocity = 0.5*vorticity
-      taux_undist = 0.5d0*rIf*ppiclf_rprop(PPICLF_R_JSDOX,i)
-      tauy_undist = 0.5d0*rIf*ppiclf_rprop(PPICLF_R_JSDOY,i)
-      tauz_undist = 0.5d0*rIf*ppiclf_rprop(PPICLF_R_JSDOZ,i)
+      taux_undist = 0.5d0*rIf*ppiclf_rprop(PPICLF_R_JDVORDTX,i)
+      tauy_undist = 0.5d0*rIf*ppiclf_rprop(PPICLF_R_JDVORDTY,i)
+      tauz_undist = 0.5d0*rIf*ppiclf_rprop(PPICLF_R_JDVORDTZ,i)
 
 
       return

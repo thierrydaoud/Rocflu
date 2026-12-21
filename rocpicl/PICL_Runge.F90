@@ -52,54 +52,27 @@
 !*********************************************************************
 !******************************************************************************
 !
-! Purpose: 
+! Purpose: one Runge-Kutta stage of the particles. Hands the gas fields to
+!   ppiclF, which interpolates them to the particles, integrates the
+!   particles, then adds their momentum and energy feedback to the gas
+!   residual and stores the particle volume fraction.
 !
-! Description: none.
-!
-! Input: 
-!
-! Output:
-!
-! Notes: 
-!
-!******************************************************************************
-!
-! $Id: PICL_F90,v 1.0 2022/05/08 bdurant Exp $
-!
-! Copyright: (c) 2002 by the University of Illinois
+! Notation: phi_g, phi_p gas and particle volume fractions; rho_g gas
+!   density; phi_g rho_g the conserved density cv(CV_MIXT_DENS); u_g gas
+!   velocity; D/Dt = d/dt + u_g . grad.
 !
 !******************************************************************************
 
 SUBROUTINE PICL_Runge(pRegion)
 
-!  USE 
-
   USE ModDataTypes
-  USE ModDataStruct, ONLY : t_level,t_region
+  USE ModDataStruct, ONLY : t_region
   USE ModGlobal, ONLY     : t_global
   USE ModError
   USE ModParameters
-  USE ModGrid, ONLY: t_grid
-  USE ModMixture, ONLY: t_mixt
-
-  USE RFLU_ModDifferentiationCells
-  USE RFLU_ModLimiters, ONLY: RFLU_CreateLimiter, &
-                              RFLU_ComputeLimiterBarthJesp, &
-                              RFLU_ComputeLimiterVenkat, &
-                              RFLU_LimitGradCells, &
-                              RFLU_LimitGradCellsSimple, &
-                              RFLU_DestroyLimiter
-  USE RFLU_ModWENO, ONLY: RFLU_WENOGradCellsWrapper, &
-                          RFLU_WENOGradCellsXYZWrapper
 #ifdef PICL
-USE RFLU_ModConvertCv, ONLY: RFLU_ConvertCvCons2Prim, &
-                             RFLU_ConvertCvPrim2Cons
-
- USE ModInterfaces, ONLY: RFLU_DecideWrite !BRAD added for picl
- 
+  USE ModInterfaces, ONLY: RFLU_DecideWrite
 #endif
-
-
 
 #ifdef PICL
 !DEC$ NOFREEFORM
@@ -108,449 +81,277 @@ USE RFLU_ModConvertCv, ONLY: RFLU_ConvertCvCons2Prim, &
 !DEC$ FREEFORM
 #endif
 
-
   IMPLICIT NONE
 
-
-! ... local variables
-  CHARACTER(CHRLEN) :: RCSIdentString
-
-
-TYPE(t_global), POINTER :: global
-TYPE(t_level), POINTER :: levels(:)
-TYPE(t_region), POINTER :: pRegion
-TYPE(t_grid), POINTER :: pGrid
-!INTEGER :: errorFlag
+  TYPE(t_region), POINTER :: pRegion
+  TYPE(t_global), POINTER :: global
 
 #ifdef PICL
-  LOGICAL :: doWrite      
-  INTEGER(KIND=4) :: i,piclIO,nCells
-  INTEGER :: errorFlag,icg      
-  REAL(KIND=8) :: piclDtMin,piclCurrentTime, &
-                  temp_dudtMixt, temp_dvdtMixt, temp_dwdtMixt, energydotg, &
-                  dudx, dudy, dudz, dvdx, dvdy, dvdz, dwdx, dwdy, dwdz, vFrac, Cp
+  ! phi_p is capped at this value (default-real literal, as before)
+  REAL(KIND=8), PARAMETER :: volFracCap = 0.62
 
-  REAL(KIND=8), DIMENSION(3) :: ug      
-  REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: rhoF, uxF, uyF, uzF, csF, tpF, vfP, &
-                                             dpxF, dpyF, dpzF, SDRX, SDRY, SDRZ, rhsR, &
-                                             pGcX, pGcY, pGcZ, PhiP, YTEMP, &
-                                             JFXCell, JFYCell, JFZCell, JFECell, &
-                                             domgdx, domgdy, domgdz, drhodx, drhody, drhodz, &
-                                             dpvxF, dpvyF, dpvzF, SDOX, SDOY, SDOZ
+  LOGICAL :: doWrite
+  INTEGER(KIND=4) :: i, k, nCells, outputStep
+  INTEGER :: errorFlag
+  REAL(KIND=8) :: dtMin, currentTime
 
-  REAL(KIND=8), DIMENSION(:,:,:), POINTER :: pGc 
-  
-  ! TLJ - added for Feedback term - 04/01/2025
-    REAL(KIND=8) :: dodx, dody, dodz,     &
-                  omgx, omgy, omgz,     &
-                  divu,                 &
-                  dprdx, dprdy, dprdz,  &
-                  dpdx, dpdy, dpdz,     &
-                  phirho, ir, ir2 ,     &
-                  dfxdx, dfxdy, dfxdz,  &
-                  dfydx, dfydy, dfydz,  &
-                  dfzdx, dfzdy, dfzdz   
+  ! Per-cell gas fields handed to ppiclF (one value or one 3-vector per cell)
+  ! rho_g
+  REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: gasDensity
+  ! c, speed of sound
+  REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: soundSpeed
+  ! T_g
+  REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: gasTemp
+  ! phi_p, projected from the particles, capped at volFracCap
+  REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: particleVolFrac
+  ! d(phi_g rho_g)/dt
+  REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: dPhiRhoDt
+  ! u_g
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: gasVel
+  ! grad(p)
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: pressureGrad
+  ! Du_g/Dt
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: gasAccel
+  ! grad(phi_g rho_g)
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: phiRhoGrad
+  ! grad(rho_g)
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: gasDensityGrad
+  ! div(tau), divergence of the viscous stress
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: viscousStressDiv
+  ! omega = curl(u_g)
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: vorticity
+  ! D(omega)/Dt
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: vorticityAccel
+  ! F_gp/V, force of the particles on the gas per unit volume, projected
+  ! in the previous stage (piclFeedback)
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: feedbackPerVol
+  ! F_gp and E_gp: momentum and energy the particles give the gas in each
+  ! cell this stage (volume-integrated, added to the residual)
+  REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: feedbackMom
+  REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: feedbackEnergy
 
+  ! Per-cell work values
+  ! velGrad(a,b) = d(u_a)/d(x_b)
+  REAL(KIND=8), DIMENSION(3,3) :: velGrad
+  ! feedbackGrad(a,b) = d(F_gp,a/V)/d(x_b)
+  REAL(KIND=8), DIMENSION(3,3) :: feedbackGrad
+  ! Du_g/Dt from the fluxes alone: pressure part -grad(p)/(phi_g rho_g),
+  ! no particle feedback
+  REAL(KIND=8), DIMENSION(3) :: gasAccelFluxes
+  ! omega and D(omega)/Dt of one cell
+  REAL(KIND=8), DIMENSION(3) :: omega, dOmegaDt
+  ! div(u_g)
+  REAL(KIND=8) :: velDiv
+  ! phi_g rho_g, 1/(phi_g rho_g), 1/(phi_g rho_g)^2
+  REAL(KIND=8) :: phiRho, invPhiRho, invPhiRho2
+  ! 1 - phi_p
+  REAL(KIND=8) :: gasVolFrac
 #endif
+
 !******************************************************************************
 
-  RCSIdentString = '$RCSfile: PICL_Runge.F90,v $ $Revision: 1.0 $'
- 
   global => pRegion%global
-  
-  CALL RegisterFunction(global, 'PICL_Runge',__FILE__ )
 
-! Set pointers ----------------------------------------------------------------
+  CALL RegisterFunction(global,'PICL_Runge',__FILE__)
 
-    !pRegion => regions!pLevel%regions(iReg)
-    pGrid   => pRegion%grid
-
-!PPICLF Integration
 #ifdef PICL
+  dtMin       = REAL(global%dtMin,8)
+  currentTime = REAL(global%currentTime,8)
 
-     piclIO = 100000000
-     piclDtMin = REAL(global%dtMin,8)
-     piclCurrentTime = REAL(global%currentTime,8)
+  ! ppiclF writes its output in a stage whose output step is 1
+  outputStep = 100000000
+  doWrite = RFLU_DecideWrite(global)
+  IF ( doWrite .EQV. .TRUE. ) outputStep = 1
 
-     ! TLJ - 11/23/2024
-     !     - This has now been removed
-     doWrite = RFLU_DecideWrite(global)
-     !Figure out piclIO call, might need to look into timestepping
-     IF((doWrite .EQV. .TRUE.)) piclIO = 1
+  nCells = pRegion%grid%nCells
+  ALLOCATE(gasDensity(nCells),soundSpeed(nCells),gasTemp(nCells), &
+           particleVolFrac(nCells),dPhiRhoDt(nCells),gasVel(nCells,3), &
+           pressureGrad(nCells,3),gasAccel(nCells,3),phiRhoGrad(nCells,3), &
+           gasDensityGrad(nCells,3),viscousStressDiv(nCells,3), &
+           vorticity(nCells,3),vorticityAccel(nCells,3), &
+           feedbackPerVol(nCells,3),feedbackMom(nCells,3), &
+           feedbackEnergy(nCells),STAT=errorFlag)
+  global%error = errorFlag
+  IF ( global%error /= ERR_NONE ) THEN
+    CALL ErrorStop(global,ERR_ALLOCATE,__LINE__,'PICL_Runge: gas fields')
+  END IF ! global%error
 
+  ! piclFeedback is filled for COLLISIONS 2 and above in the gradient phase
+  ! of the stage, and zero otherwise
+  DO k = 1,3
+    feedbackPerVol(1:nCells,k) = pRegion%mixt%piclFeedback(k,1:nCells)
+  END DO ! k
 
-!PARTICLE stuff possbile needed
-!    CALL RFLU_ConvertCvCons2Prim(pRegion,CV_MIXT_STATE_DUVWP)
+! ==============================================================================
+! 1. Gas fields of every cell
+! ==============================================================================
 
+  DO i = 1,nCells
+    phiRho     = pRegion%mixt%cv(CV_MIXT_DENS,i)
+    invPhiRho  = 1.0_RFREAL/phiRho
+    invPhiRho2 = invPhiRho*invPhiRho
 
-!allocate arrays to send to picl
-    nCells = pRegion%grid%nCells
-    ALLOCATE(rhoF(nCells), uxF(nCells), uyF(nCells), uzF(nCells), csF(nCells), &
-             tpF(nCells), vfP(nCells), dpxF(nCells), dpyF(nCells), dpzF(nCells), &
-             SDRX(nCells), SDRY(nCells), SDRZ(nCells), rhsR(nCells), pGcX(nCells), pGcY(nCells), &
-             pGcZ(nCells), JFXCell(nCells), JFYCell(nCells), JFZCell(nCells), JFECell(nCells), &
-             PhiP(nCells), domgdx(nCells), domgdy(nCells), domgdz(nCells), &
-             drhodx(nCells), drhody(nCells), drhodz(nCells), dpvxF(nCells), dpvyF(nCells), &
-             dpvzF(nCells), SDOX(nCells), SDOY(nCells), SDOZ(nCells), STAT=errorFlag)
-    global%error = errorFlag
-    IF(global%error /= ERR_NONE ) THEN
-      CALL ErrorStop(global,ERR_ALLOCATE,__LINE__,'PPICLF:xGrid')
-    END IF ! global%error
+    CALL ppiclf_solve_GetProFld(i,PPICLF_P_JPHIP,particleVolFrac(i))
+    particleVolFrac(i) = particleVolFrac(i)/pRegion%grid%vol(i)
+    IF ( particleVolFrac(i) .GT. volFracCap ) particleVolFrac(i) = volFracCap
+    gasVolFrac = 1.0_RFREAL - particleVolFrac(i)
 
-    IF(pRegion%mixtInput%axiFlag) THEN
-      ALLOCATE(YTEMP(nCells),STAT=errorFlag)
-      global%error = errorFlag
-      IF(global%error /= ERR_NONE ) THEN
-        CALL ErrorStop(global,ERR_ALLOCATE,__LINE__,'PPICLF:xGrid')
-      END IF ! global%error
-    ENDIF
+    gasDensity(i) = phiRho/gasVolFrac
+    soundSpeed(i) = pRegion%mixt%dv(DV_MIXT_SOUN,i)
+    gasTemp(i)    = pRegion%mixt%dv(DV_MIXT_TEMP,i)
+    dPhiRhoDt(i)  = -pRegion%mixt%rhs(CV_MIXT_DENS,i)/pRegion%grid%vol(i)
 
+    DO k = 1,3
+      gasVel(i,k) = pRegion%mixt%cv(CV_MIXT_XMOM+k-1,i)/phiRho
+    END DO ! k
 
-pGc => pRegion%mixt%piclGradCell
-    ! 04/01/2025 - TLJ - we need feedback terms and their gradients to
-    !       calculate the undisturbed torque component
-    ! Internal definitions; some redundancy but just ignore
-    ! We do not need energy, but might in the future
-    ! Filled for COLLISIONS 2 and above in the gradient phase of the stage
-    JFXCell(1:nCells) = pRegion%mixt%piclFeedback(1,1:nCells)
-    JFYCell(1:nCells) = pRegion%mixt%piclFeedback(2,1:nCells)
-    JFZCell(1:nCells) = pRegion%mixt%piclFeedback(3,1:nCells)
-    JFECell = 0.0_RFREAL
+    DO k = 1,3
+      pressureGrad(i,k)     = pRegion%mixt%piclGradCell(k,GRC_MIXT_PRES,i)
+      phiRhoGrad(i,k)       = pRegion%mixt%piclGradCell(k,GRC_MIXT_DENS,i)
+      gasDensityGrad(i,k)   = pRegion%mixt%piclgradRhog(k,1,i)
+      viscousStressDiv(i,k) = pRegion%mixt%diss(CV_MIXT_XMOM+k-1,i) &
+                             /pRegion%grid%vol(i)
+      velGrad(1:3,k)        = pRegion%mixt%piclGradCell(k,GRC_MIXT_XVEL:GRC_MIXT_ZVEL,i)
+      feedbackGrad(1:3,k)   = pRegion%mixt%piclgradFeedback(k,1:3,i)
+    END DO ! k
 
-  ! END - TLJ calculating gradient of feedback force
+    ! rhs holds the full face pressure flux (p n, not times phi_g) and no
+    ! particle feedback yet: the pressure part of gasAccelFluxes is
+    ! -grad(p)/(phi_g rho_g). It is replaced by -grad(p)/rho_g in gasAccel.
+    DO k = 1,3
+      gasAccelFluxes(k) = (-pRegion%mixt%rhs(CV_MIXT_XMOM+k-1,i)/pRegion%grid%vol(i) &
+                           +gasVel(i,k)*pRegion%mixt%rhs(CV_MIXT_DENS,i)/pRegion%grid%vol(i)) &
+                          /phiRho &
+                          +DOT_PRODUCT(gasVel(i,:),pRegion%mixt%piclGradCell(:,GRC_MIXT_XVEL+k-1,i))
+      gasAccel(i,k) = gasAccelFluxes(k) + pressureGrad(i,k)/phiRho &
+                    - pressureGrad(i,k)/gasDensity(i)
+    END DO ! k
 
-!Fill arrays for interp field
-    DO i = 1,pRegion%grid%nCells
-!Zero out phip
-       PhiP(i) = 0.0_RFREAL
+    omega(1) = velGrad(3,2) - velGrad(2,3)
+    omega(2) = velGrad(1,3) - velGrad(3,1)
+    omega(3) = velGrad(2,1) - velGrad(1,2)
+    vorticity(i,1:3) = omega(1:3)
+    velDiv = velGrad(1,1) + velGrad(2,2) + velGrad(3,3)
 
-       ug(XCOORD) = pRegion%mixt%cv(CV_MIXT_XMOM,i)&
-                        /pRegion%mixt%cv(CV_MIXT_DENS,i)
+    ! D(omega)/Dt, term by term (IJMF paper, Eq. 24)
+    ! 1. Vortex stretching, (omega . grad) u_g
+    DO k = 1,3
+      dOmegaDt(k) = omega(1)*velGrad(k,1) + omega(2)*velGrad(k,2) &
+                  + omega(3)*velGrad(k,3)
+    END DO ! k
+    ! 2. Vortex dilatation, -omega div(u_g)
+    DO k = 1,3
+      dOmegaDt(k) = dOmegaDt(k) - omega(k)*velDiv
+    END DO ! k
+    ! 3. Baroclinic, grad(phi_g rho_g) x grad(p) / (phi_g rho_g)^2
+    dOmegaDt(1) = dOmegaDt(1) + (phiRhoGrad(i,2)*pressureGrad(i,3) &
+                               - phiRhoGrad(i,3)*pressureGrad(i,2))*invPhiRho2
+    dOmegaDt(2) = dOmegaDt(2) + (phiRhoGrad(i,3)*pressureGrad(i,1) &
+                               - phiRhoGrad(i,1)*pressureGrad(i,3))*invPhiRho2
+    dOmegaDt(3) = dOmegaDt(3) + (phiRhoGrad(i,1)*pressureGrad(i,2) &
+                               - phiRhoGrad(i,2)*pressureGrad(i,1))*invPhiRho2
+    ! 4. Curl of the force on the gas, -curl(F_gp/V) / (phi_g rho_g)
+    dOmegaDt(1) = dOmegaDt(1) - (feedbackGrad(3,2) - feedbackGrad(2,3))*invPhiRho
+    dOmegaDt(2) = dOmegaDt(2) - (feedbackGrad(1,3) - feedbackGrad(3,1))*invPhiRho
+    dOmegaDt(3) = dOmegaDt(3) - (feedbackGrad(2,1) - feedbackGrad(1,2))*invPhiRho
+    ! 5. Misalignment, grad(phi_g rho_g) x (F_gp/V) / (phi_g rho_g)^2
+    dOmegaDt(1) = dOmegaDt(1) + (phiRhoGrad(i,2)*feedbackPerVol(i,3) &
+                               - phiRhoGrad(i,3)*feedbackPerVol(i,2))*invPhiRho2
+    dOmegaDt(2) = dOmegaDt(2) + (phiRhoGrad(i,3)*feedbackPerVol(i,1) &
+                               - phiRhoGrad(i,1)*feedbackPerVol(i,3))*invPhiRho2
+    dOmegaDt(3) = dOmegaDt(3) + (phiRhoGrad(i,1)*feedbackPerVol(i,2) &
+                               - phiRhoGrad(i,2)*feedbackPerVol(i,1))*invPhiRho2
+    vorticityAccel(i,1:3) = dOmegaDt(1:3)
+  END DO ! i
 
-       ug(YCOORD) = pRegion%mixt%cv(CV_MIXT_YMOM,i)&
-                        /pRegion%mixt%cv(CV_MIXT_DENS,i)
+! ==============================================================================
+! 2. Interpolate the gas fields to the particles. Each slot must be one that
+!    ppiclf_user_Layout lists (AddInterpSlot), given once per stage; ppiclF
+!    stops if a listed slot is missing or an unlisted one is given.
+! ==============================================================================
 
-       ug(ZCOORD) = pRegion%mixt%cv(CV_MIXT_ZMOM,i)&
-                        /pRegion%mixt%cv(CV_MIXT_DENS,i)
-!------------------------------------------------------------------------------------- 
-! Brad's Old formulation. Keep it here for reference
-!         temp_drudtMixt = -pRegion%mixt%rhs(CV_MIXT_XMOM,i)/pRegion%grid%vol(i) &    
-!                   +pRegion%mixt%cvOld(CV_MIXT_DENS,i)*DOT_PRODUCT(ug,pGc(:,2,i)) & 
-!                   +ug(XCOORD)*DOT_PRODUCT(ug,pGc(:,1,i))                           
-!                                                                                    
-!         temp_drvdtMixt = -pRegion%mixt%rhs(CV_MIXT_YMOM,i)/pRegion%grid%vol(i) &    
-!                   +pRegion%mixt%cvOld(CV_MIXT_DENS,i)*DOT_PRODUCT(ug,pGc(:,3,i))&  
-!                   +ug(YCOORD)*DOT_PRODUCT(ug,pGc(:,1,i))                           
-!                                                                                    
-!         temp_drwdtMixt = -pRegion%mixt%rhs(CV_MIXT_ZMOM,i)/pRegion%grid%vol(i) &    
-!                   +pRegion%mixt%cvOld(CV_MIXT_DENS,i)*DOT_PRODUCT(ug,pGc(:,4,i))&  
-!                   +ug(ZCOORD)*DOT_PRODUCT(ug,pGc(:,1,i))                           
-!------------------------------------------------------------------------------------- 
-! IMPORTANT NOTE:
-! 05/25/2025 - Thierry - rhs & diss arrays have to be divided by pRegion%grid%vol(i)
-!                        when being used for interpolating values from Rocflu to ppiclF
-!------------------------------------------------------------------------------------- 
-      
-       ! 03/11/2025 - Thierry - Du/Dt, Dv/Dt, Dw/Dt (not weighted by phi^g or rho^g)
-       ! rhs momentum holds the full face pressure flux (pf*n, not times phi^g) and
-       ! no particle feedback yet, so the pressure part here is -grad(p)/(phi^g rho^g)
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JRHOG,gasDensity)
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JUX,gasVel(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JUY,gasVel(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JUZ,gasVel(:,3))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPDX,pressureGrad(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPDY,pressureGrad(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPDZ,pressureGrad(:,3))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JCS,soundSpeed)
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JTG,gasTemp)
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JPHIP,particleVolFrac)
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDUDTX,gasAccel(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDUDTY,gasAccel(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDUDTZ,gasAccel(:,3))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPHIRHODT,dPhiRhoDt)
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPHIRHODX,phiRhoGrad(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPHIRHODY,phiRhoGrad(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPHIRHODZ,phiRhoGrad(:,3))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JVORX,vorticity(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JVORY,vorticity(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JVORZ,vorticity(:,3))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDRHODX,gasDensityGrad(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDRHODY,gasDensityGrad(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDRHODZ,gasDensityGrad(:,3))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDIVTAUX,viscousStressDiv(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDIVTAUY,viscousStressDiv(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDIVTAUZ,viscousStressDiv(:,3))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDVORDTX,vorticityAccel(:,1))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDVORDTY,vorticityAccel(:,2))
+  CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDVORDTZ,vorticityAccel(:,3))
 
-       temp_dudtMixt  = (-pRegion%mixt%rhs(CV_MIXT_XMOM,i)/pRegion%grid%vol(i)& 
-                         +ug(XCOORD)*pRegion%mixt%rhs(CV_MIXT_DENS,i)/pRegion%grid%vol(i))&
-                         /pRegion%mixt%cv(CV_MIXT_DENS,i)&
-                         +DOT_PRODUCT(ug,pGc(:,2,i))
+! ==============================================================================
+! 3. One Runge-Kutta stage of the particles
+! ==============================================================================
 
-       temp_dvdtMixt  = (-pRegion%mixt%rhs(CV_MIXT_YMOM,i)/pRegion%grid%vol(i)& 
-                         +ug(YCOORD)*pRegion%mixt%rhs(CV_MIXT_DENS,i)/pRegion%grid%vol(i))&
-                         /pRegion%mixt%cv(CV_MIXT_DENS,i)&
-                         +DOT_PRODUCT(ug,pGc(:,3,i))
-                         
-       temp_dwdtMixt  = (-pRegion%mixt%rhs(CV_MIXT_ZMOM,i)/pRegion%grid%vol(i)& 
-                         +ug(ZCOORD)*pRegion%mixt%rhs(CV_MIXT_DENS,i)/pRegion%grid%vol(i))&
-                         /pRegion%mixt%cv(CV_MIXT_DENS,i)&
-                         +DOT_PRODUCT(ug,pGc(:,4,i))
+  CALL ppiclf_solve_IntegrateParticle(1,outputStep,dtMin,currentTime)
 
-       CALL ppiclf_solve_GetProFld(i,PPICLF_P_JPHIP,vfP(i))
-       vfP(i) = vfP(i)/pRegion%grid%vol(i)
-       PhiP(i) = vfP(i)
-       !VOL Frac cap
-       IF(PhiP(i) .GT. 0.62) PhiP(i) = 0.62
-       vfp(i) = PhiP(i)      
+! ==============================================================================
+! 4. Particle feedback on the gas, then the particle volume fraction
+! ==============================================================================
 
-       ! TLJ - 02/07/2025 scaled conserved density by gas-phase volume fraction
-       vFrac = 1.0_RFREAL - PhiP(i)!pRegion%mixt%piclVF(i)
+  IF ( global%piclFeedbackFlag == 1 ) THEN
+    DO i = 1,nCells
+      CALL ppiclf_solve_GetProFld(i,PPICLF_P_JFX,feedbackMom(i,1))
+      CALL ppiclf_solve_GetProFld(i,PPICLF_P_JFY,feedbackMom(i,2))
+      CALL ppiclf_solve_GetProFld(i,PPICLF_P_JFZ,feedbackMom(i,3))
+      ! E_gp includes the work of the forces
+      CALL ppiclf_solve_GetProFld(i,PPICLF_P_JE,feedbackEnergy(i))
 
-       rhoF(i) = pRegion%mixt%cv(CV_MIXT_DENS,i) / vFrac
-       uxF(i) =  pRegion%mixt%cv(CV_MIXT_XMOM,i) &
-                /pRegion%mixt%cv(CV_MIXT_DENS,i)
-       uyF(i) =  pRegion%mixt%cv(CV_MIXT_YMOM,i) &
-                /pRegion%mixt%cv(CV_MIXT_DENS,i)
-       uzF(i) =  pRegion%mixt%cv(CV_MIXT_ZMOM,i) &
-                /pRegion%mixt%cv(CV_MIXT_DENS,i)
+      IF ( IsNan(feedbackMom(i,1)) .OR. IsNan(feedbackMom(i,2)) .OR. &
+           IsNan(feedbackMom(i,3)) .OR. IsNan(feedbackEnergy(i)) ) THEN
+        WRITE(*,*) 'PICL_Runge: NaN particle feedback in cell',i, &
+                   ' momentum',feedbackMom(i,1:3),' energy',feedbackEnergy(i), &
+                   ' cell volume',pRegion%grid%vol(i)
+        CALL ErrorStop(global,ERR_INVALID_VALUE,__LINE__,'PICL_Runge: NaN feedback')
+      END IF
 
-       csF(i) = pRegion%mixt%dv(DV_MIXT_SOUN,i)
-       tpF(i) = pRegion%mixt%dv(DV_MIXT_TEMP,i) 
-       ! Davin - added pressure to interpolation values 02/22/2025
+      DO k = 1,3
+        pRegion%mixt%rhs(CV_MIXT_XMOM+k-1,i) = pRegion%mixt%rhs(CV_MIXT_XMOM+k-1,i) &
+                                             + feedbackMom(i,k)
+      END DO ! k
+      pRegion%mixt%rhs(CV_MIXT_ENER,i) = pRegion%mixt%rhs(CV_MIXT_ENER,i) &
+                                       + feedbackEnergy(i)
+    END DO ! i
+  END IF ! global%piclFeedbackFlag
 
-       dpxF(i) = pRegion%mixt%piclGradCell(XCOORD,GRC_MIXT_PRES,i) ! dp/dx
-       dpyF(i) = pRegion%mixt%piclGradCell(YCOORD,GRC_MIXT_PRES,i) ! dp/dy
-       dpzF(i) = pRegion%mixt%piclGradCell(ZCOORD,GRC_MIXT_PRES,i) ! dp/dz
+  DO i = 1,nCells
+    CALL ppiclf_solve_GetProFld(i,PPICLF_P_JPHIP,particleVolFrac(i))
+    particleVolFrac(i) = particleVolFrac(i)/pRegion%grid%vol(i)
+    IF ( particleVolFrac(i) .GT. volFracCap ) particleVolFrac(i) = volFracCap
+    pRegion%mixt%piclVF(i) = particleVolFrac(i)
+  END DO ! i
 
-       dudx = pRegion%mixt%piclGradCell(XCOORD,GRC_MIXT_XVEL,i)
-       dudy = pRegion%mixt%piclGradCell(YCOORD,GRC_MIXT_XVEL,i)
-       dudz = pRegion%mixt%piclGradCell(ZCOORD,GRC_MIXT_XVEL,i)
-
-       dvdx = pRegion%mixt%piclGradCell(XCOORD,GRC_MIXT_YVEL,i)
-       dvdy = pRegion%mixt%piclGradCell(YCOORD,GRC_MIXT_YVEL,i)
-       dvdz = pRegion%mixt%piclGradCell(ZCOORD,GRC_MIXT_YVEL,i)
-
-       dwdx = pRegion%mixt%piclGradCell(XCOORD,GRC_MIXT_ZVEL,i)
-       dwdy = pRegion%mixt%piclGradCell(YCOORD,GRC_MIXT_ZVEL,i)
-       dwdz = pRegion%mixt%piclGradCell(ZCOORD,GRC_MIXT_ZVEL,i)
-
-       domgdx(i) = dwdy - dvdz
-       domgdy(i) = dudz - dwdx
-       domgdz(i) = dvdx - dudy
-
-       ! 04/01/2025 - TLJ - Calculate the substantial derivative of vorticity
-       ! Internal definitions; some redundancy but just ignore
-       dodx   = 0.0_RFREAL ! D(Omega_x)/DT
-       dody   = 0.0_RFREAL ! D(Omega_y)/DT
-       dodz   = 0.0_RFREAL ! D(Omega_z)/DT
-       omgx   = dwdy - dvdz ! Omega_x
-       omgy   = dudz - dwdx ! Omega_y
-       omgz   = dvdx - dudy ! Omega_z
-       divu   = dudx + dvdy + dwdz ! u_x+v_y+w_z; divergence of velocity
-       dprdx  = pGc(XCOORD,1,i) ! d(rho phi)/dx
-       dprdy  = pGc(YCOORD,1,i) ! d(rho phi)/dy
-       dprdz  = pGc(ZCOORD,1,i) ! d(rho phi)/dz
-       dpdx   = pRegion%mixt%piclGradCell(XCOORD,GRC_MIXT_PRES,i) ! dp/dx
-       dpdy   = pRegion%mixt%piclGradCell(YCOORD,GRC_MIXT_PRES,i) ! dp/dy
-       dpdz   = pRegion%mixt%piclGradCell(ZCOORD,GRC_MIXT_PRES,i) ! dp/dz
-       dfxdx  = pRegion%mixt%piclgradFeedback(XCOORD,1,i) ! dFx/dx
-       dfxdy  = pRegion%mixt%piclgradFeedback(YCOORD,1,i) ! dFx/dy
-       dfxdz  = pRegion%mixt%piclgradFeedback(ZCOORD,1,i) ! dFx/dz
-       dfydx  = pRegion%mixt%piclgradFeedback(XCOORD,2,i) ! dFy/dx
-       dfydy  = pRegion%mixt%piclgradFeedback(YCOORD,2,i) ! dFy/dy
-       dfydz  = pRegion%mixt%piclgradFeedback(ZCOORD,2,i) ! dFy/dz
-       dfzdx  = pRegion%mixt%piclgradFeedback(XCOORD,3,i) ! dFz/dx
-       dfzdy  = pRegion%mixt%piclgradFeedback(YCOORD,3,i) ! dFz/dy
-       dfzdz  = pRegion%mixt%piclgradFeedback(ZCOORD,3,i) ! dFz/dz
-       phirho = pRegion%mixt%cv(CV_MIXT_DENS,i) ! phi_g*rho_g
-       ir     = 1.0_RFREAL / phirho
-       ir2    = ir*ir
-       ! 1. Vortex stretching
-       dodx = omgx*dudx + omgy*dudy + omgz*dudz
-       dody = omgx*dvdx + omgy*dvdy + omgz*dvdz
-       dodz = omgx*dwdx + omgy*dwdy + omgz*dwdz
-       ! 2. Vortex dilatation
-       dodx = dodx - omgx*divu
-       dody = dody - omgy*divu
-       dodz = dodz - omgz*divu
-       ! 3. Baroclinic
-       dodx = dodx + (dprdy*dpdz - dprdz*dpdy)*ir2
-       dody = dody + (dprdz*dpdx - dprdx*dpdz)*ir2
-       dodz = dodz + (dprdx*dpdy - dprdy*dpdx)*ir2
-       ! 4. Curl of the feedback force on the gas, -J/V (piclFeedback is J/V)
-       dodx = dodx - (dfzdy - dfydz)*ir
-       dody = dody - (dfxdz - dfzdx)*ir
-       dodz = dodz - (dfydx - dfxdy)*ir
-       ! 5. Misalignment of phi*rho and the feedback force on the gas
-       dodx = dodx + (dprdy*JFZCell(i) - dprdz*JFYCell(i))*ir2
-       dody = dody + (dprdz*JFXCell(i) - dprdx*JFZCell(i))*ir2
-       dodz = dodz + (dprdx*JFYCell(i) - dprdy*JFXCell(i))*ir2
-       ! 6. Add terms and store
-       SDOX(i) = dodx
-       SDOY(i) = dody
-       SDOZ(i) = dodz
-       ! End - TLJ - Calculate the substantial derivative of vorticity
-
-       ! Undisturbed Du/Dt: pressure part -grad(p)/(phi^g rho^g) from rhs replaced by -grad(p)/rho^g
-       SDRX(i) = temp_dudtMixt + dpxF(i)/pRegion%mixt%cv(CV_MIXT_DENS,i) - dpxF(i)/rhoF(i)
-       SDRY(i) = temp_dvdtMixt + dpyF(i)/pRegion%mixt%cv(CV_MIXT_DENS,i) - dpyF(i)/rhoF(i)
-       SDRZ(i) = temp_dwdtMixt + dpzF(i)/pRegion%mixt%cv(CV_MIXT_DENS,i) - dpzF(i)/rhoF(i)
-
-       rhsR(i) = -pRegion%mixt%rhs(CV_MIXT_DENS,i)/pRegion%grid%vol(i) ! \p(rho*phi)/\p(t)
-
-       pGcX(i) = pGc(XCOORD,1,i) ! d(rho phi)/dx
-       pGcY(i) = pGc(YCOORD,1,i) ! d(rho phi)/dy
-       pGcz(i) = pGc(ZCOORD,1,i) ! d(rho phi)/dz
-
-       ! Gradient of rho^g of mixture (not weighted by phi^g!)
-       ! Using grad(rhog) directly
-       drhodx(i) = pRegion%mixt%piclgradRhog(1,1,i) ! d(rho)/dx
-       drhody(i) = pRegion%mixt%piclgradRhog(2,1,i) ! d(rho)/dy
-       drhodz(i) = pRegion%mixt%piclgradRhog(3,1,i) ! d(rho)/dz
-
-       ! Viscous term of pressure gradient (divergence of tau)
-       dpvxF(i) = pRegion%mixt%diss(CV_MIXT_XMOM,i)/pRegion%grid%vol(i)
-       dpvyF(i) = pRegion%mixt%diss(CV_MIXT_YMOM,i)/pRegion%grid%vol(i)
-       dpvzF(i) = pRegion%mixt%diss(CV_MIXT_ZMOM,i)/pRegion%grid%vol(i)
-     END DO
-
-! Interp field calls
-! TLJ - interpolates various fluid quantities onto the 
-!       the ppiclf particle locations
-! Each slot below must be one of the interpolated slots that
-! ppiclf_user_Layout lists (AddInterpSlot), given once per stage;
-! ppiclF stops if a listed slot is missing or an unlisted one is given.
- 
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JRHOF,rhoF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JUX,uxF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JUY,uyF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JUZ,uzF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPDX,dpxF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPDY,dpyF)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPDZ,dpzF)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JCS,csF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JT,tpF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JPHIP,vfP)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JSDRX,SDRX)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JSDRY,SDRY)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JSDRZ,SDRZ)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JRHSR,rhsR)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JPGCX,pGcX) 
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JPGCY,pGcY) 
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JPGCZ,pGcZ) 
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JXVOR,domgdx)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JYVOR,domgdy)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JZVOR,domgdz)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JRHOGX,drhodx)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JRHOGY,drhody)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JRHOGZ,drhodz)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPVDX,dpvxF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPVDY,dpvyF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JDPVDZ,dpvzF)
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JSDOX,SDOX)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JSDOY,SDOY)  
-      CALL ppiclf_solve_InterpFieldUser(PPICLF_R_JSDOZ,SDOZ)  
-
- ! Solve RK stage of time stepping particle solution
-     CALL ppiclf_solve_IntegrateParticle(1,piclIO,piclDtMin,piclCurrentTime)
-
-!FEED BACK TERMS
-     JFXCell = 0.0_RFREAL
-     JFYCell = 0.0_RFREAL
-     JFZCell = 0.0_RFREAL
-     JFECell = 0.0_RFREAL
-
-
-!Fill arrays for interp field
-IF(global%piclFeedbackFlag == 1) THEN
-    DO i = 1,pRegion%grid%nCells
-       ug(XCOORD) = pRegion%mixt%cv(CV_MIXT_XMOM,i)&
-                        /pRegion%mixt%cv(CV_MIXT_DENS,i)
-
-       ug(YCOORD) = pRegion%mixt%cv(CV_MIXT_YMOM,i)&
-                        /pRegion%mixt%cv(CV_MIXT_DENS,i)
-
-       ug(ZCOORD) = pRegion%mixt%cv(CV_MIXT_ZMOM,i)&
-                          /pRegion%mixt%cv(CV_MIXT_DENS,i)
-
-       
-      ! Just testing to make sure i can get rid of the duplicate variables
-       CALL ppiclf_solve_GetProFld(i,PPICLF_P_JFX,JFXCell(i))  
-       CALL ppiclf_solve_GetProFld(i,PPICLF_P_JFY,JFYCell(i))
-       CALL ppiclf_solve_GetProFld(i,PPICLF_P_JFZ,JFZCell(i))
-       CALL ppiclf_solve_GetProFld(i,PPICLF_P_JE,JFECell(i)) 
-       CALL ppiclf_solve_GetProFld(i,PPICLF_P_JPHIP,vfP(i))
-       PhiP(i) = vfP(i)/pRegion%grid%vol(i)
-
-       !VOL Frac cap
-       IF(PhiP(i) .GT. 0.62) PhiP(i) = 0.62
-       vfp(i) = PhiP(i)      
-
-       ! I need to look more into this, don't really understand it
-       energydotg = JFECell(i) ! includs KE feedback already
-
-       IF(IsNan(JFXCell(i)) .EQV. .TRUE.) THEN
-         write(*,*) "BROKEN-PX",i,JFXCell(i),ug(1),ug(2),ug(3)
-         write(*,*) "JFY",i,JFYCell(i)
-         write(*,*) "JFZ",i,JFZCell(i)
-         write(*,*) "pregionvol", pregion%grid%vol(i)
-         CALL ErrorStop(global,ERR_INVALID_VALUE ,__LINE__,'PPICLF:Broken PX')
-       END IF
-       IF(IsNan(JFYCell(i)) .EQV. .TRUE.) THEN
-         write(*,*) "BROKEN-PY",i,JFYCell(i),ug(1),ug(2),ug(3)
-         write(*,*) "pregionvol", pregion%grid%vol(i)
-         CALL ErrorStop(global,ERR_INVALID_VALUE ,__LINE__,'PPICLF:Broken PY')
-       END IF
-       IF(IsNan(JFZCell(i)) .EQV. .TRUE.) THEN
-         write(*,*) "BROKEN-PZ",i,JFZCell(i),ug(1),ug(2),ug(3)
-         write(*,*) "pregionvol", pregion%grid%vol(i)
-         CALL ErrorStop(global,ERR_INVALID_VALUE ,__LINE__,'PPICLF:Broken PY')
-       END IF
-       IF(IsNan(energydotg) .EQV. .TRUE.) THEN
-         write(*,*) "BROKEN-PE",energydotg,i,JFXCell(i),ug(1),JFYCell(i),ug(2),pregion%grid%vol(i)
-         write(*,*) "pregionvol", pregion%grid%vol(i)
-         CALL ErrorStop(global,ERR_INVALID_VALUE ,__LINE__,'PPICLF:Broken PE')
-       END IF
-
-        pRegion%mixt%rhs(CV_MIXT_XMOM,i) &
-                         = pRegion%mixt%rhs(CV_MIXT_XMOM,i) &
-                         + JFXCell(i)
-        
-        pRegion%mixt%rhs(CV_MIXT_YMOM,i) &
-                         = pRegion%mixt%rhs(CV_MIXT_YMOM,i) &
-                         + JFYCell(i)
-
-        pRegion%mixt%rhs(CV_MIXT_ZMOM,i) &
-                         = pRegion%mixt%rhs(CV_MIXT_ZMOM,i) &
-                         + JFZCell(i)
-
-        pRegion%mixt%rhs(CV_MIXT_ENER,i) &
-                         = pRegion%mixt%rhs(CV_MIXT_ENER,i) &
-                         + energydotg
-    END DO !nCells
-END IF ! global%piclFeedbackFlag
-
-!Due to moving particle integration stuff stoping this for now
-DO i = 1,pRegion%grid%nCells
-!zero out PhiP
-       PhiP(i) = 0.0D0
-       CALL ppiclf_solve_GetProFld(i,PPICLF_P_JPHIP,vfP(i))
-       vfP(i) = vfP(i)/pRegion%grid%vol(i)
-       PhiP(i) = vfP(i)
-!VOL Frac Cap
-! Should we keep this???
-       IF(PhiP(i) .GT. 0.62) PhiP(i) = 0.62
-       pRegion%mixt%piclVF(i) = PhiP(i) 
-END DO
-!Deallocate arrays
-
-
-    IF(pRegion%mixtInput%axiFlag) THEN
-      DEALLOCATE(YTEMP,STAT=errorFlag)
-      global%error = errorFlag
-      IF(global%error /= ERR_NONE ) THEN
-        CALL ErrorStop(global,ERR_DEALLOCATE,__LINE__,'PPICLF:xGrid')
-      END IF ! global%error
-    END IF
-
-    DEALLOCATE(rhoF, uxF, uyF, uzF, csF, tpF, &
-               SDRX, SDRY, SDRZ, rhsR, pGcX, pGcY, pGcZ, &
-               JFXCell, JFYCell, JFZCell, JFECell, &
-               domgdx, domgdy, domgdz, drhodx, drhody, drhodz, &
-               dpvxF, dpvyF, dpvzF, SDOX, SDOY, SDOZ, PhiP, vfP, &
-               dpxF, dpyF, dpzF, &
-               STAT=errorFlag)
-    global%error = errorFlag
-    IF(global%error /= ERR_NONE ) THEN
-      CALL ErrorStop(global,ERR_DEALLOCATE,__LINE__,'PPICLF:xGrid')
-    END IF ! global%error
-!---------------------------------------------------------------  
+  DEALLOCATE(gasDensity,soundSpeed,gasTemp,particleVolFrac,dPhiRhoDt,gasVel, &
+             pressureGrad,gasAccel,phiRhoGrad,gasDensityGrad,viscousStressDiv, &
+             vorticity,vorticityAccel,feedbackPerVol,feedbackMom,feedbackEnergy, &
+             STAT=errorFlag)
+  global%error = errorFlag
+  IF ( global%error /= ERR_NONE ) THEN
+    CALL ErrorStop(global,ERR_DEALLOCATE,__LINE__,'PICL_Runge: gas fields')
+  END IF ! global%error
 #endif
-!PPICLF Integration END
 
-! finalize --------------------------------------------------------------------
-  CALL DeregisterFunction(global )
+  CALL DeregisterFunction(global)
+
 END SUBROUTINE PICL_Runge
-
-!******************************************************************************
-!
-! RCS Revision history:
-!
-! $Log: PICL_.F90,v $
-!
-!
-!******************************************************************************

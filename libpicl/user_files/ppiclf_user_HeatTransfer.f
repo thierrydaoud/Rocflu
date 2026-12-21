@@ -30,7 +30,7 @@
 !
 ! Code:
 !
-      Q_conv = rpi*rkappa*dp*(ppiclf_rprop(PPICLF_R_JT,i) -
+      Q_conv = rpi*rkappa*dp*(ppiclf_rprop(PPICLF_R_JTG,i) -
      >                          ppiclf_y(PPICLF_JT,i) )
 
       Nuss = 0.0d0

@@ -49,13 +49,13 @@
 ! others (ppiclf_solve_InterpFieldUser).
 !
 !     read by the drag, heat transfer and every other model
-      call ppiclf_solve_AddInterpSlot(PPICLF_R_JRHOF)
+      call ppiclf_solve_AddInterpSlot(PPICLF_R_JRHOG)
       call ppiclf_solve_AddInterpSlot(PPICLF_R_JPHIP)
       call ppiclf_solve_AddInterpSlot(PPICLF_R_JUX)
       call ppiclf_solve_AddInterpSlot(PPICLF_R_JUY)
       call ppiclf_solve_AddInterpSlot(PPICLF_R_JUZ)
       call ppiclf_solve_AddInterpSlot(PPICLF_R_JCS)
-      call ppiclf_solve_AddInterpSlot(PPICLF_R_JT)
+      call ppiclf_solve_AddInterpSlot(PPICLF_R_JTG)
 !     pressure gradient: pressure-gradient force, Parmar added mass
       if (pg_flag .eq. 1 .or. am_flag .eq. 1) then
          do jp = PPICLF_R_JDPDX, PPICLF_R_JDPDZ
@@ -65,27 +65,27 @@
 !     Du/Dt, d(rho phi_g)/dt, grad(rho phi_g), grad(rho): added mass
 !     and viscous unsteady force
       if (am_flag .ge. 1 .or. ViscousUnsteady_flag .ge. 1) then
-         do jp = PPICLF_R_JSDRX, PPICLF_R_JPGCZ
+         do jp = PPICLF_R_JDUDTX, PPICLF_R_JDPHIRHODZ
             call ppiclf_solve_AddInterpSlot(jp)
          end do
-         do jp = PPICLF_R_JRHOGX, PPICLF_R_JRHOGZ
+         do jp = PPICLF_R_JDRHODX, PPICLF_R_JDRHODZ
             call ppiclf_solve_AddInterpSlot(jp)
          end do
       endif
 !     vorticity and its substantial derivative: torque and lift
 !     (COLLISIONS 2 and above)
       if (collisional_flag .ge. 2) then
-         do jp = PPICLF_R_JXVOR, PPICLF_R_JZVOR
+         do jp = PPICLF_R_JVORX, PPICLF_R_JVORZ
             call ppiclf_solve_AddInterpSlot(jp)
          end do
-         do jp = PPICLF_R_JSDOX, PPICLF_R_JSDOZ
+         do jp = PPICLF_R_JDVORDTX, PPICLF_R_JDVORDTZ
             call ppiclf_solve_AddInterpSlot(jp)
          end do
       endif
 !     divergence of the viscous stress: pressure-gradient force with
 !     the Navier-Stokes flow model
       if (pg_flag .eq. 1 .and. flow_model .eq. 1) then
-         do jp = PPICLF_R_JDPVDX, PPICLF_R_JDPVDZ
+         do jp = PPICLF_R_JDIVTAUX, PPICLF_R_JDIVTAUZ
             call ppiclf_solve_AddInterpSlot(jp)
          end do
       endif
