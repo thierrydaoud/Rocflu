@@ -123,11 +123,11 @@ SUBROUTINE PICL_Runge(pRegion)
   REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: vorticity
   ! D(omega)/Dt
   REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: vorticityAccel
-  ! F_gp/V, force of the particles on the gas per unit volume, projected
-  ! in the previous stage (piclFeedback)
+  ! F_gp/V, force of the gas on the particles per unit volume, projected in
+  ! the previous stage; the gas feels -F_gp/V (zero without FEEDBACK)
   REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: feedbackPerVol
-  ! F_gp and E_gp: momentum and energy the particles give the gas in each
-  ! cell this stage (volume-integrated, added to the residual)
+  ! F_gp and E_gp of this stage, volume-integrated: momentum and energy the
+  ! gas gives the particles in each cell (added to the residual)
   REAL(KIND=8), DIMENSION(:,:), ALLOCATABLE :: feedbackMom
   REAL(KIND=8), DIMENSION(:), ALLOCATABLE :: feedbackEnergy
 
@@ -202,11 +202,12 @@ SUBROUTINE PICL_Runge(pRegion)
     CALL ErrorStop(global,ERR_ALLOCATE,__LINE__,'PICL_Runge: gas fields')
   END IF ! global%error
 
-  ! piclFeedback is filled for COLLISIONS 2 and above in the gradient phase
-  ! of the stage, and zero otherwise
-  DO k = 1,3
-    feedbackPerVol(1:nCells,k) = pRegion%mixt%piclFeedback(k,1:nCells)
-  END DO ! k
+  DO i = 1,nCells
+    DO k = 1,3
+      CALL ppiclf_solve_GetProFld(i,PPICLF_P_JFX+k-1,feedbackPerVol(i,k))
+      feedbackPerVol(i,k) = feedbackPerVol(i,k)/pRegion%grid%vol(i)
+    END DO ! k
+  END DO ! i
 
 ! ==============================================================================
 ! 1. Gas fields of every cell
@@ -242,15 +243,15 @@ SUBROUTINE PICL_Runge(pRegion)
     END DO ! k
 
     ! rhs holds the full face pressure flux (p n, not times phi_g) and no
-    ! particle feedback yet: the pressure part of gasAccelFluxes is
-    ! -grad(p)/(phi_g rho_g). It is replaced by -grad(p)/rho_g in gasAccel.
+    ! particle feedback yet. gasAccel adds the force on the gas, -F_gp/V,
+    ! whose pressure-gradient part is +phi_p grad(p), so that
+    ! Du_g/Dt = -grad(p)/rho_g - (F_gp/V + phi_p grad(p))/(phi_g rho_g)
     DO k = 1,3
       gasAccelFluxes(k) = (-pRegion%mixt%rhs(CV_MIXT_XMOM+k-1,i)/pRegion%grid%vol(i) &
                            +gasVel(i,k)*pRegion%mixt%rhs(CV_MIXT_DENS,i)/pRegion%grid%vol(i)) &
                           /phiRho &
                           +DOT_PRODUCT(gasVel(i,:),pRegion%mixt%piclGradCell(:,GRC_MIXT_XVEL+k-1,i))
-      gasAccel(i,k) = gasAccelFluxes(k) + pressureGrad(i,k)/phiRho &
-                    - pressureGrad(i,k)/gasDensity(i)
+      gasAccel(i,k) = gasAccelFluxes(k) - feedbackPerVol(i,k)/phiRho
     END DO ! k
 
     omega(1) = velGrad(3,2) - velGrad(2,3)

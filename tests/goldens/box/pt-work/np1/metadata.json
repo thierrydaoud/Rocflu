@@ -1,12 +1,12 @@
 {
- "created": "2026-12-19T16:57:06",
- "host": "dane5",
- "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-pt/build/bin",
+ "created": "2026-12-20T19:54:17",
+ "host": "dane2",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-ptmerge/build/bin",
  "git": {
-  "commit": "e0466cff649ed5fcd39b4a35844bbc7da46a6807",
-  "branch": "pt-cleanup",
+  "commit": "a285460b411ba7d87e695d367a959efc31097bd1",
+  "branch": "pt-merge-runge",
   "modified_sources": [
-   "libpicl/user_files/ppiclf_user.f"
+   "rocpicl/PICL_Runge.F90"
   ]
  },
  "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
