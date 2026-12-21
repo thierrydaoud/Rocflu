@@ -810,10 +810,10 @@
 !
 ! Code:
 !
-      SDrho = ppiclf_rprop(PPICLF_R_JRHSR,i)
-     >         + ppiclf_y(PPICLF_JVX,i) * ppiclf_rprop(PPICLF_R_JPGCX,i)
-     >         + ppiclf_y(PPICLF_JVY,i) * ppiclf_rprop(PPICLF_R_JPGCY,i)
-     >         + ppiclf_y(PPICLF_JVZ,i) * ppiclf_rprop(PPICLF_R_JPGCZ,i)
+      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)
+     >      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)
+     >      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)
+     >      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
 
       ! 03/11/2025 - Thierry - substantial derivative from Rocflu is
       !              weighted by \phi^g.
@@ -824,9 +824,9 @@
       SDrho = SDrho / (rphif)
 
       ! 03/23/2025 - TLJ - added extra term involving grad(rhog)
-      vgradrho = vx*ppiclf_rprop(PPICLF_R_JRHOGX,i) +
-     >           vy*ppiclf_rprop(PPICLF_R_JRHOGY,i) +
-     >           vz*ppiclf_rprop(PPICLF_R_JRHOGZ,i)
+      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +
+     >           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +
+     >           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
 
       ug = ppiclf_rprop(PPICLF_R_JUX,i)
       vg = ppiclf_rprop(PPICLF_R_JUY,i)
@@ -837,11 +837,11 @@
 
       ! D(rhog*ug)/Dt
       ppiclf_drudtMixt(PPICLF_JX,1,i) =
-     >   ug*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JSDRX,i)
+     >   ug*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i)
       ppiclf_drudtMixt(PPICLF_JY,1,i) =
-     >   vg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JSDRY,i)
+     >   vg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTY,i)
       ppiclf_drudtMixt(PPICLF_JZ,1,i) =
-     >   wg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JSDRZ,i)
+     >   wg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTZ,i)
 
       ! d(rhog*up)/dt
       ppiclf_drudtPlag(PPICLF_JX,1,i) =
@@ -851,7 +851,7 @@
       ppiclf_drudtPlag(PPICLF_JZ,1,i) =
      >   wp*SDrho + rhof*ppiclf_ydot(PPICLF_JVZ,i)
 
-      ppiclf_TMixt(1,i) = ppiclf_rprop(PPICLF_R_JT,i)
+      ppiclf_TMixt(1,i) = ppiclf_rprop(PPICLF_R_JTG,i)
       ppiclf_TPlag(1,i) = ppiclf_y(PPICLF_JT,i)
 
       ! Set the old step equal to the first one initially

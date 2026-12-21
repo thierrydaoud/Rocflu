@@ -82,9 +82,9 @@
       if (vmag .lt. 1.d-8) return
 
       ! Compute gas-phase vorticity components and magnitude
-      omgx = ppiclf_rprop(PPICLF_R_JXVOR,i)
-      omgy = ppiclf_rprop(PPICLF_R_JYVOR,i)
-      omgz = ppiclf_rprop(PPICLF_R_JZVOR,i)
+      omgx = ppiclf_rprop(PPICLF_R_JVORX,i)
+      omgy = ppiclf_rprop(PPICLF_R_JVORY,i)
+      omgz = ppiclf_rprop(PPICLF_R_JVORZ,i)
       omg_mag = sqrt(omgx*omgx + omgy*omgy + omgz*omgz)
 
       ! Compute Mei correction

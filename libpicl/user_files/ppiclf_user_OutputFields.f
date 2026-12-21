@@ -63,7 +63,7 @@
 !
       if (out_gas_flag .ge. 1) then
          call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JRHOF, 'rho_g')
+     >                                 PPICLF_R_JRHOG, 'rho_g')
          call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
      >                                 PPICLF_R_JUX, 'ug_x')
          call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
@@ -73,7 +73,7 @@
          call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
      >                                 PPICLF_R_JCS, 'c_g')
          call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JT, 'T_g')
+     >                                 PPICLF_R_JTG, 'T_g')
       endif
 !
 ! GRADGAS_WRT
@@ -85,30 +85,30 @@
          call ppiclf_user_AddGasField(PPICLF_R_JDPDY, 'dpdy_g')
          call ppiclf_user_AddGasField(PPICLF_R_JDPDZ, 'dpdz_g')
          ! substantial derivative of the gas velocity, Du/Dt
-         call ppiclf_user_AddGasField(PPICLF_R_JSDRX, 'DuDt_g_x')
-         call ppiclf_user_AddGasField(PPICLF_R_JSDRY, 'DuDt_g_y')
-         call ppiclf_user_AddGasField(PPICLF_R_JSDRZ, 'DuDt_g_z')
+         call ppiclf_user_AddGasField(PPICLF_R_JDUDTX, 'DuDt_g_x')
+         call ppiclf_user_AddGasField(PPICLF_R_JDUDTY, 'DuDt_g_y')
+         call ppiclf_user_AddGasField(PPICLF_R_JDUDTZ, 'DuDt_g_z')
          ! d(rho phi_g)/dt and grad(rho phi_g)
-         call ppiclf_user_AddGasField(PPICLF_R_JRHSR, 'drhophidt_g')
-         call ppiclf_user_AddGasField(PPICLF_R_JPGCX, 'drhophidx_g')
-         call ppiclf_user_AddGasField(PPICLF_R_JPGCY, 'drhophidy_g')
-         call ppiclf_user_AddGasField(PPICLF_R_JPGCZ, 'drhophidz_g')
+         call ppiclf_user_AddGasField(PPICLF_R_JDPHIRHODT,'drhophidt_g')
+         call ppiclf_user_AddGasField(PPICLF_R_JDPHIRHODX,'drhophidx_g')
+         call ppiclf_user_AddGasField(PPICLF_R_JDPHIRHODY,'drhophidy_g')
+         call ppiclf_user_AddGasField(PPICLF_R_JDPHIRHODZ,'drhophidz_g')
          ! vorticity
-         call ppiclf_user_AddGasField(PPICLF_R_JXVOR, 'vort_g_x')
-         call ppiclf_user_AddGasField(PPICLF_R_JYVOR, 'vort_g_y')
-         call ppiclf_user_AddGasField(PPICLF_R_JZVOR, 'vort_g_z')
+         call ppiclf_user_AddGasField(PPICLF_R_JVORX, 'vort_g_x')
+         call ppiclf_user_AddGasField(PPICLF_R_JVORY, 'vort_g_y')
+         call ppiclf_user_AddGasField(PPICLF_R_JVORZ, 'vort_g_z')
          ! gas density gradient
-         call ppiclf_user_AddGasField(PPICLF_R_JRHOGX, 'drhodx_g')
-         call ppiclf_user_AddGasField(PPICLF_R_JRHOGY, 'drhody_g')
-         call ppiclf_user_AddGasField(PPICLF_R_JRHOGZ, 'drhodz_g')
+         call ppiclf_user_AddGasField(PPICLF_R_JDRHODX, 'drhodx_g')
+         call ppiclf_user_AddGasField(PPICLF_R_JDRHODY, 'drhody_g')
+         call ppiclf_user_AddGasField(PPICLF_R_JDRHODZ, 'drhodz_g')
          ! divergence of the viscous stress
-         call ppiclf_user_AddGasField(PPICLF_R_JDPVDX, 'divtau_g_x')
-         call ppiclf_user_AddGasField(PPICLF_R_JDPVDY, 'divtau_g_y')
-         call ppiclf_user_AddGasField(PPICLF_R_JDPVDZ, 'divtau_g_z')
+         call ppiclf_user_AddGasField(PPICLF_R_JDIVTAUX, 'divtau_g_x')
+         call ppiclf_user_AddGasField(PPICLF_R_JDIVTAUY, 'divtau_g_y')
+         call ppiclf_user_AddGasField(PPICLF_R_JDIVTAUZ, 'divtau_g_z')
          ! substantial derivative of the vorticity
-         call ppiclf_user_AddGasField(PPICLF_R_JSDOX, 'DvortDt_g_x')
-         call ppiclf_user_AddGasField(PPICLF_R_JSDOY, 'DvortDt_g_y')
-         call ppiclf_user_AddGasField(PPICLF_R_JSDOZ, 'DvortDt_g_z')
+         call ppiclf_user_AddGasField(PPICLF_R_JDVORDTX, 'DvortDt_g_x')
+         call ppiclf_user_AddGasField(PPICLF_R_JDVORDTY, 'DvortDt_g_y')
+         call ppiclf_user_AddGasField(PPICLF_R_JDVORDTZ, 'DvortDt_g_z')
       endif
 !
 ! MODEL_WRT: only the models that are on

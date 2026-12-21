@@ -3,7 +3,7 @@
 #
 # CMake reads this file when it configures a build and writes
 # PPICLF_LAYOUT.h, which defines PPICLF_<name> as the slot number for
-# every slot name below (PPICLF_JX, PPICLF_R_JRHOF, PPICLF_P_JFX, ...).
+# every slot name below (PPICLF_JX, PPICLF_R_JRHOG, PPICLF_P_JFX, ...).
 # Within each array the slots of the groups a build includes are numbered
 # 1, 2, 3, ... in the order of this file; the slots of the other groups
 # are defined as 0.
@@ -66,22 +66,22 @@ rprop  pt       R_XIPAR R_XIPERP R_XIT
 rprop  am2      R_WDOTX R_WDOTY R_WDOTZ
 # --- Gas at the particle: interpolated from Rocflu every stage
 #     (the slots ppiclf_user_Layout lists with AddInterpSlot; PICL_Runge
-#     hands each over with InterpFieldUser). JPHIP: the projected particle
-#     volume fraction, interpolated back to the particle
-rprop  gas      R_JRHOF R_JPHIP R_JUX R_JUY R_JUZ R_JCS R_JT
-#     pressure gradient
+#     hands each over with InterpFieldUser)
+#     rho_g gas density; phi_p, the projected particle volume fraction
+#     interpolated back to the particle; u_g; c speed of sound; T_g
+rprop  gas      R_JRHOG R_JPHIP R_JUX R_JUY R_JUZ R_JCS R_JTG
+#     grad(p)
 rprop  dpdx     R_JDPDX R_JDPDY R_JDPDZ
-#     substantial derivative of the gas velocity Du/Dt, d(rho phi_g)/dt
-#     and grad(rho phi_g)
-rprop  amvu     R_JSDRX R_JSDRY R_JSDRZ R_JRHSR R_JPGCX R_JPGCY R_JPGCZ
-#     vorticity
-rprop  spin     R_JXVOR R_JYVOR R_JZVOR
-#     gas density gradient
-rprop  amvu     R_JRHOGX R_JRHOGY R_JRHOGZ
-#     divergence of the viscous stress
-rprop  divtau   R_JDPVDX R_JDPVDY R_JDPVDZ
-#     substantial derivative of the vorticity
-rprop  spin     R_JSDOX R_JSDOY R_JSDOZ
+#     Du_g/Dt, d(phi_g rho_g)/dt and grad(phi_g rho_g)
+rprop  amvu     R_JDUDTX R_JDUDTY R_JDUDTZ R_JDPHIRHODT R_JDPHIRHODX R_JDPHIRHODY R_JDPHIRHODZ
+#     omega = curl(u_g)
+rprop  spin     R_JVORX R_JVORY R_JVORZ
+#     grad(rho_g)
+rprop  amvu     R_JDRHODX R_JDRHODY R_JDRHODZ
+#     div(tau), divergence of the viscous stress
+rprop  divtau   R_JDIVTAUX R_JDIVTAUY R_JDIVTAUZ
+#     D(omega)/Dt
+rprop  spin     R_JDVORDTX R_JDVORDTY R_JDVORDTZ
 # --- Pseudo-turbulence diagnostics (PSEUDOTURB), output only
 rprop  ptdiag   R_RTildePar R_RTildePerp R_R11 R_R22 R_R33 R_KMehra
 rprop  ptdiag   R_KOsnes R_RparMehra R_RperpMehra R_RTerm2Par R_RTerm2Perp
@@ -98,8 +98,8 @@ pro    pt       P_JAlphaPT11 P_JAlphaPT12 P_JAlphaPT13 P_JAlphaPT21 P_JAlphaPT22
 
 # Vectors (x slot; y and z follow)
 vec    y        JX JVX JOX
-vec    rprop    R_FLUCTFX R_WDOTX R_JUX R_JDPDX R_JSDRX R_JPGCX R_JXVOR
-vec    rprop    R_JRHOGX R_JDPVDX R_JSDOX
+vec    rprop    R_FLUCTFX R_WDOTX R_JUX R_JDPDX R_JDUDTX R_JDPHIRHODX R_JVORX
+vec    rprop    R_JDRHODX R_JDIVTAUX R_JDVORDTX
 vec    pro      P_JFX P_JPHIPU P_JTSG1
 
 # Tensors (11 slot; 12 to 33 follow)

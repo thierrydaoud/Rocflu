@@ -161,7 +161,7 @@
      >                    ppiclf_rprop(PPICLF_R_JDPDX+k-1,i)
                if (flow_model==1) f_pg(k) = f_pg(k) +
      >                    ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >                    ppiclf_rprop(PPICLF_R_JDPVDX+k-1,i)
+     >                    ppiclf_rprop(PPICLF_R_JDIVTAUX+k-1,i)
             enddo
          endif
 !
@@ -286,7 +286,7 @@
          rmu = rmu_ref
       elseif (rmu_flag==rmu_suth_param) then
          ! Sutherland law
-         temp = ppiclf_rprop(PPICLF_R_JT,i)
+         temp = ppiclf_rprop(PPICLF_R_JTG,i)
          rmu  = rmu_ref*sqrt(temp/tref)
      >             *(1.0d0+suth/tref)/(1.0d0+suth/temp)
       else
@@ -298,7 +298,7 @@
       dp     = ppiclf_rprop(PPICLF_R_JDP,i)
       rmass  = ppiclf_rprop(PPICLF_R_JVOLP,i)*rhop
 
-      rhof   = ppiclf_rprop(PPICLF_R_JRHOF,i)
+      rhof   = ppiclf_rprop(PPICLF_R_JRHOG,i)
       asndf  = ppiclf_rprop(PPICLF_R_JCS,i)
       rnu    = rmu/rhof
 

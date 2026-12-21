@@ -55,10 +55,10 @@
 
       !NEW Added mass, using how rocflu does it
       !1st Derivative, substantial how rocflu does it
-      SDrho = ppiclf_rprop(PPICLF_R_JRHSR,i) 
-     >      + ppiclf_y(PPICLF_JVX,i) * ppiclf_rprop(PPICLF_R_JPGCX,i)
-     >      + ppiclf_y(PPICLF_JVY,i) * ppiclf_rprop(PPICLF_R_JPGCY,i)
-     >      + ppiclf_y(PPICLF_JVZ,i) * ppiclf_rprop(PPICLF_R_JPGCZ,i)
+      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i) 
+     >      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)
+     >      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)
+     >      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
 
       ! 03/11/2025 - Thierry - substantial derivative from Rocflu is 
       !              weighted by \phi^g.
@@ -69,22 +69,22 @@
       SDrho = SDrho / (rphif) 
 
       ! 03/23/2025 - TLJ - added extra term involving grad(rhog)
-      vgradrho = vx*ppiclf_rprop(PPICLF_R_JRHOGX,i) +
-     >           vy*ppiclf_rprop(PPICLF_R_JRHOGY,i) +
-     >           vz*ppiclf_rprop(PPICLF_R_JRHOGZ,i)
+      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +
+     >           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +
+     >           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
 
       ug = ppiclf_rprop(PPICLF_R_JUX,i)
       vg = ppiclf_rprop(PPICLF_R_JUY,i)
       wg = ppiclf_rprop(PPICLF_R_JUZ,i)
 
       famx = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (vx*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRX,i) + ug*vgradrho)
+     >   (vx*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i) + ug*vgradrho)
 
       famy = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (vy*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRY,i) + vg*vgradrho)
+     >   (vy*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTY,i) + vg*vgradrho)
 
       famz = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (vz*SDrho + rhof*ppiclf_rprop(PPICLF_R_JSDRZ,i) + wg*vgradrho)
+     >   (vz*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTZ,i) + wg*vgradrho)
 
 
       if (1==2) then
@@ -99,7 +99,7 @@
       !    but this was before we realized that the conserved Rocflu
       !    variable was phig*rhog*ug
       famx_Brad = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (ppiclf_rprop(PPICLF_R_JSDRX,i) - ppiclf_y(PPICLF_JVX,i)*SDrho)
+     >   (ppiclf_rprop(PPICLF_R_JDUDTX,i)-ppiclf_y(PPICLF_JVX,i)*SDrho)
 
       ! writing data only for the median particle
       if((ppiclf_iprop(5,i).eq.29.0) .and. (ppiclf_iprop(6,i).eq.0.0)
@@ -110,8 +110,8 @@
      >            rcd_am, ppiclf_rprop(PPICLF_R_JVOLP,i),
      >            rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i),
      >            vx, SDrho, vx*SDrho,
-     >            rhof, ppiclf_rprop(PPICLF_R_JSDRX,i),
-     >            rhof*ppiclf_rprop(PPICLF_R_JSDRX,i),
+     >            rhof, ppiclf_rprop(PPICLF_R_JDUDTX,i),
+     >            rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i),
      >            ug, vgradrho,
      >            ug*vgradrho,
      >            famx_Ling-rmass_add*ppiclf_ydot(PPICLF_JVX,i),
@@ -321,22 +321,22 @@
       real*8 rho_accel(3), slip(3), SDrho, vgradrho
 !
       ! drho/dt following the particle: Rocflu's is weighted by phi_g
-      SDrho = ppiclf_rprop(PPICLF_R_JRHSR,i)
-     >      + ppiclf_y(PPICLF_JVX,i) * ppiclf_rprop(PPICLF_R_JPGCX,i)
-     >      + ppiclf_y(PPICLF_JVY,i) * ppiclf_rprop(PPICLF_R_JPGCY,i)
-     >      + ppiclf_y(PPICLF_JVZ,i) * ppiclf_rprop(PPICLF_R_JPGCZ,i)
+      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)
+     >      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)
+     >      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)
+     >      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
       SDrho = SDrho / rphif
 
-      vgradrho = vx*ppiclf_rprop(PPICLF_R_JRHOGX,i) +
-     >           vy*ppiclf_rprop(PPICLF_R_JRHOGY,i) +
-     >           vz*ppiclf_rprop(PPICLF_R_JRHOGZ,i)
+      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +
+     >           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +
+     >           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
 
       slip(1) = vx
       slip(2) = vy
       slip(3) = vz
       do k=1,3
          rho_accel(k) = slip(k)*SDrho
-     >                + rhof*ppiclf_rprop(PPICLF_R_JSDRX+k-1,i)
+     >                + rhof*ppiclf_rprop(PPICLF_R_JDUDTX+k-1,i)
      >                + ppiclf_rprop(PPICLF_R_JUX+k-1,i)*vgradrho
       enddo
 

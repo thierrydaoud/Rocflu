@@ -268,7 +268,7 @@ cmake --build build/staging/mine -j 16 --target rflump   # executables in build/
 ppiclF stores each particle's state in `ppiclf_y` (position, velocity, temperature,
 spin) and its properties and the gas values at the particle in `ppiclf_rprop`; the
 fields it projects to the gas are in `ppiclf_feedbk`. Every entry ("slot") has a name,
-`PPICLF_JX`, `PPICLF_R_JRHOF`, `PPICLF_P_JFX`, ..., used in ppiclF and Rocflu.
+`PPICLF_JX`, `PPICLF_R_JRHOG`, `PPICLF_P_JFX`, ..., used in ppiclF and Rocflu.
 
 The slots are listed in `libpicl/user_files/ppiclf_slots.txt`, in groups by the
 physics that needs them, with a rule for each optional group:
