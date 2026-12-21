@@ -1,14 +1,20 @@
 {
- "created": "2026-12-19T17:21:51",
- "host": "dane5",
- "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-energy/build/bin",
+ "created": "2026-12-20T18:23:36",
+ "host": "dane2",
+ "exe_dir": "/p/lustre3/daoud1/Rocflu-wt-runge/build/bin",
  "git": {
-  "commit": "3084f7b8859836d49f04a9b994b6be793e075fb8",
-  "branch": "energy-feedback",
+  "commit": "8afe886242c09ae94c654dfeba5fa9da131809d5",
+  "branch": "picl-runge-cleanup",
   "modified_sources": [
    "libpicl/user_files/ppiclf_user.f",
-   "libpicl/user_files/ppiclf_user_Fluctuations.f",
-   "rocflu/RFLU_PrintSetup.F90"
+   "libpicl/user_files/ppiclf_user_AddedMass.f",
+   "libpicl/user_files/ppiclf_user_HeatTransfer.f",
+   "libpicl/user_files/ppiclf_user_Layout.f",
+   "libpicl/user_files/ppiclf_user_Lift.f",
+   "libpicl/user_files/ppiclf_user_OutputFields.f",
+   "libpicl/user_files/ppiclf_user_Torque.f",
+   "libpicl/user_files/ppiclf_user_ViscousUnsteady.f",
+   "rocpicl/PICL_Runge.F90"
   ]
  },
  "modules": "jobutils/1.0:texlive/20220321:StdEnv:cmake/3.30.5:gcc/13.3.1:openmpi/4.1.2"
