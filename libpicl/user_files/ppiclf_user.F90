@@ -38,8 +38,8 @@
       common /RFLU_ppiclf_misc01/ ppiclf_rcp_part
 
 ! Forces (x,y,z) and torques of a particle
-      real*8 f_qs(3), f_fluct(3), f_am(3), f_pg(3), f_vu(3),
-     >       f_lift(3), f_coll(3), tau(3), tau_hydro(3)
+      real*8 f_qs(3), f_fluct(3), f_am(3), f_pg(3), f_vu(3),&
+     &       f_lift(3), f_coll(3), tau(3), tau_hydro(3)
       real*8 beta, rmass_add, rmass_therm, rmass_omega
 
 ! Heat transfer
@@ -70,8 +70,8 @@
       ! Print dt and time every time step (from -v 2 on)
       if (ppiclf_nid==0 .and. ppiclf_verbose>0) then
         if (iStage .eq. 1) then
-          write(6,'(a,2x,2(1pe14.6),2x,i3)') '*** PPICLF dt, time = ',
-     >      ppiclf_dt,ppiclf_time
+          write(6,'(a,2x,2(1pe14.6),2x,i3)') '*** PPICLF dt, time = ',&
+     &      ppiclf_dt,ppiclf_time
         endif
       endif
 
@@ -85,19 +85,19 @@
 
       if (ViscousUnsteady_flag>=1) call ppiclf_user_prop2plag
 
-      search_neighbors = am_flag==2 .or. collisional_flag>=1
-     >                   .or. qs_fluct_flag>=1
+      search_neighbors = am_flag==2 .or. collisional_flag>=1&
+     &                   .or. qs_fluct_flag>=1
       if (search_neighbors) then
-        allocate(SBin_start(0:
-     >   (FLOOR((ppiclf_bins_dx(1)+2*ppiclf_nndist)/ppiclf_nndist)+1)*
-     >   (FLOOR((ppiclf_bins_dx(2)+2*ppiclf_nndist)/ppiclf_nndist)+1)*
-     >   (FLOOR((ppiclf_bins_dx(3)+2*ppiclf_nndist)/ppiclf_nndist)+1)),
-     >   SBin_list(MAX(ppiclf_npart+ppiclf_npart_gp,1)))
-        call ppiclf_user_subbinMap(i_Bin, n_SBin, tot_SBin
-     >                               ,SBin_start ,SBin_list)
-        if (collisional_flag>=1 .and. ppiclf_nwall>0
-     >      .and. ppiclf_npart>0)
-     >     call ppiclf_solve_WallSubbins(i_Bin, n_SBin, tot_SBin)
+        allocate(SBin_start(0:&
+     &   (FLOOR((ppiclf_bins_dx(1)+2*ppiclf_nndist)/ppiclf_nndist)+1)*&
+     &   (FLOOR((ppiclf_bins_dx(2)+2*ppiclf_nndist)/ppiclf_nndist)+1)*&
+     &   (FLOOR((ppiclf_bins_dx(3)+2*ppiclf_nndist)/ppiclf_nndist)+1)),&
+     &   SBin_list(MAX(ppiclf_npart+ppiclf_npart_gp,1)))
+        call ppiclf_user_subbinMap(i_Bin, n_SBin, tot_SBin&
+     &                               ,SBin_start ,SBin_list)
+        if (collisional_flag>=1 .and. ppiclf_nwall>0&
+     &      .and. ppiclf_npart>0)&
+     &     call ppiclf_solve_WallSubbins(i_Bin, n_SBin, tot_SBin)
       endif
 
       do i=1,ppiclf_npart
@@ -113,22 +113,22 @@
 !
          call ppiclf_user_ZeroNeighborSums
          ! Before the search, which adds the pair terms to Fam
-         if (am_flag==2) call ppiclf_user_AM_Briney_Unary(i,iStage,
-     >                        f_am(1),f_am(2),f_am(3),rmass_add)
+         if (am_flag==2) call ppiclf_user_AM_Briney_Unary(i,iStage,&
+     &                        f_am(1),f_am(2),f_am(3),rmass_add)
          if (search_neighbors) then
-            if (qs_fluct_flag>=1 .and. vmag>1.d-8)
-     >         call ppiclf_user_StartFluctMeans(i)
-            call ppiclf_solve_NearestNeighborSB(
-     >           i,tot_SBin,SBin_start,SBin_list,n_SBin)
-            if (collisional_flag>=1 .and. ppiclf_nwall>0)
-     >         call ppiclf_solve_WallContacts(i)
+            if (qs_fluct_flag>=1 .and. vmag>1.d-8)&
+     &         call ppiclf_user_StartFluctMeans(i)
+            call ppiclf_solve_NearestNeighborSB(&
+     &           i,tot_SBin,SBin_start,SBin_list,n_SBin)
+            if (collisional_flag>=1 .and. ppiclf_nwall>0)&
+     &         call ppiclf_solve_WallContacts(i)
          endif
 !
 ! Quasi-steady force and its fluctuation
 !
          call ppiclf_user_QS_driver(i,beta)
-         if (qs_fluct_flag==1)
-     >      call ppiclf_user_QS_fluct_Osnes(i,iStage,f_fluct)
+         if (qs_fluct_flag==1)&
+     &      call ppiclf_user_QS_fluct_Osnes(i,iStage,f_fluct)
          f_qs(1) = beta*vx + f_fluct(1)
          f_qs(2) = beta*vy + f_fluct(2)
          f_qs(3) = beta*vz + f_fluct(3)
@@ -141,22 +141,22 @@
 ! Added mass
 !
          if (am_flag==1) then
-            call ppiclf_user_AM_Parmar(i,iStage,
-     >           f_am(1),f_am(2),f_am(3),rmass_add)
+            call ppiclf_user_AM_Parmar(i,iStage,&
+     &           f_am(1),f_am(2),f_am(3),rmass_add)
          elseif (am_flag==2) then
-            call ppiclf_user_AM_Briney_Binary(i,iStage,
-     >           f_am(1),f_am(2),f_am(3),rmass_add)
+            call ppiclf_user_AM_Briney_Binary(i,iStage,&
+     &           f_am(1),f_am(2),f_am(3),rmass_add)
          endif
 !
 ! Pressure gradient, and viscous stress with Navier-Stokes
 !
          if (pg_flag==1) then
             do k=1,3
-               f_pg(k) = -ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >                    ppiclf_rprop(PPICLF_R_JDPDX+k-1,i)
-               if (flow_model==1) f_pg(k) = f_pg(k) +
-     >                    ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     >                    ppiclf_rprop(PPICLF_R_JDIVTAUX+k-1,i)
+               f_pg(k) = -ppiclf_rprop(PPICLF_R_JVOLP,i)*&
+     &                    ppiclf_rprop(PPICLF_R_JDPDX+k-1,i)
+               if (flow_model==1) f_pg(k) = f_pg(k) +&
+     &                    ppiclf_rprop(PPICLF_R_JVOLP,i)*&
+     &                    ppiclf_rprop(PPICLF_R_JDIVTAUX+k-1,i)
             enddo
          endif
 !
@@ -183,12 +183,12 @@
             do k=1,3
                tau(k) = ppiclf_ydotc(PPICLF_JOX+k-1,i)
             enddo
-            call ppiclf_user_Torque_driver(i,iStage,
-     >           tau(1),tau(2),tau(3),
-     >           tau_hydro(1),tau_hydro(2),tau_hydro(3))
+            call ppiclf_user_Torque_driver(i,iStage,&
+     &           tau(1),tau(2),tau(3),&
+     &           tau_hydro(1),tau_hydro(2),tau_hydro(3))
          endif
-         if (collisional_flag==4) call ppiclf_user_Lift_driver(i,iStage,
-     >                                 f_lift(1),f_lift(2),f_lift(3))
+         if (collisional_flag==4) call ppiclf_user_Lift_driver(i,iStage,&
+     &                                 f_lift(1),f_lift(2),f_lift(3))
 !
 ! Equations of motion
 !
@@ -196,9 +196,9 @@
          rmass_omega = rmass*dp*dp/10.0d0
          do k=1,3
             ppiclf_ydot(PPICLF_JX+k-1,i)  = ppiclf_y(PPICLF_JVX+k-1,i)
-            ppiclf_ydot(PPICLF_JVX+k-1,i) =
-     >         (f_qs(k)+f_am(k)+f_pg(k)+f_vu(k)+f_lift(k)+f_coll(k))/
-     >         (rmass+rmass_add)
+            ppiclf_ydot(PPICLF_JVX+k-1,i) =&
+     &         (f_qs(k)+f_am(k)+f_pg(k)+f_vu(k)+f_lift(k)+f_coll(k))/&
+     &         (rmass+rmass_add)
 #if PPICLF_JOX > 0
             ppiclf_ydot(PPICLF_JOX+k-1,i) = tau(k)/rmass_omega
 #endif
@@ -215,8 +215,8 @@
 #endif
          endif
 
-         if (ViscousUnsteady_flag>=1)
-     >      call ppiclf_user_UpdatePlag(i,iStage)
+         if (ViscousUnsteady_flag>=1)&
+     &      call ppiclf_user_UpdatePlag(i,iStage)
 
          call ppiclf_user_Feedback(i,f_qs,f_pg,f_coll,qq+qq_du)
 
@@ -262,8 +262,8 @@
       elseif (rmu_flag==rmu_suth_param) then
          ! Sutherland law
          temp = ppiclf_rprop(PPICLF_R_JTG,i)
-         rmu  = rmu_ref*sqrt(temp/tref)
-     >             *(1.0d0+suth/tref)/(1.0d0+suth/temp)
+         rmu  = rmu_ref*sqrt(temp/tref)&
+     &             *(1.0d0+suth/tref)/(1.0d0+suth/temp)
       else
          call ppiclf_exittr('Unknown viscosity law$', 0.0d0, 0)
       endif
@@ -345,10 +345,10 @@
       icpmean = 1
 
       if (qs_fluct_filter_flag==1) then
-         maxFilter = MAX(ppiclf_filter(1),ppiclf_filter(2),
-     >                   ppiclf_filter(3))
-         gkern = sqrt(rpi*maxFilter**2/
-     >                (4.0d0*log(2.0d0)))**(-ppiclf_ndim)
+         maxFilter = MAX(ppiclf_filter(1),ppiclf_filter(2),&
+     &                   ppiclf_filter(3))
+         gkern = sqrt(rpi*maxFilter**2/&
+     &                (4.0d0*log(2.0d0)))**(-ppiclf_ndim)
          phipmean = gkern*phipmean
          upmean   = gkern*upmean*volp
          vpmean   = gkern*vpmean*volp
@@ -405,11 +405,11 @@
       endif
 
       ppiclf_feedbk(PPICLF_P_JPHIP,i)  = volp*spl
-      ppiclf_feedbk(PPICLF_P_JPHIPD,i) =
-     >   volp*ppiclf_rprop(PPICLF_R_JRHOP,i)
+      ppiclf_feedbk(PPICLF_P_JPHIPD,i) =&
+     &   volp*ppiclf_rprop(PPICLF_R_JRHOP,i)
       do k=1,3
-         ppiclf_feedbk(PPICLF_P_JPHIPU+k-1,i) =
-     >      volp*ppiclf_y(PPICLF_JVX+k-1,i)
+         ppiclf_feedbk(PPICLF_P_JPHIPU+k-1,i) =&
+     &      volp*ppiclf_y(PPICLF_JVX+k-1,i)
       enddo
       ppiclf_feedbk(PPICLF_P_JPHIPT,i) = volp*ppiclf_y(PPICLF_JT,i)
 
@@ -435,8 +435,8 @@
       nbad = 0
       rhop_bad = -1.0d0
       do i=1,ppiclf_npart
-         if (abs(ppiclf_rprop(PPICLF_R_JRHOP,i)-rhop_in) .gt.
-     >       1.0d-9*rhop_in) then
+         if (abs(ppiclf_rprop(PPICLF_R_JRHOP,i)-rhop_in) .gt.&
+     &       1.0d-9*rhop_in) then
             nbad = nbad + 1
             rhop_bad = max(rhop_bad,ppiclf_rprop(PPICLF_R_JRHOP,i))
          endif

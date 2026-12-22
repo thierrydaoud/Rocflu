@@ -120,7 +120,7 @@ MODULE PICL_ModGradients
 ! Purpose: Which gradients the particle models use, from the input flags.
 !
 ! Description: Same conditions as the interpolated slots in
-!   libpicl/user_files/ppiclf_user_Layout.f; change both together.
+!   libpicl/user_files/ppiclf_user_Layout.F90; change both together.
 !
 ! Output:
 !   needPres  grad p: pressure gradient, Parmar added mass, baroclinic term

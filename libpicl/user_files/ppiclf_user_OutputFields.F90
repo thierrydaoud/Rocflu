@@ -33,10 +33,10 @@
       call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JVZ, 'vp_z')
       ! particle volume fraction: the projected particle volume,
       ! interpolated back to the particle
-      call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP, PPICLF_R_JPHIP,
-     >                              'phi_p')
-      call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP, PPICLF_R_JDP,
-     >                              'dp')
+      call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP, PPICLF_R_JPHIP,&
+     &                              'phi_p')
+      call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP, PPICLF_R_JDP,&
+     &                              'dp')
       ! ID: index on the rank that created the particle, that rank,
       ! and the cycle it was created on
       call ppiclf_io_AddOutputField(PPICLF_OUT_TAG, 1, 'id')
@@ -47,33 +47,33 @@
 !
       if (out_particle_flag .ge. 1) then
          call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JT, 'Tp')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JOX,
-     >                                 'omp_x')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JOY,
-     >                                 'omp_y')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JOZ,
-     >                                 'omp_z')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JRHOP, 'rhop')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JVOLP, 'volp')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JOX,&
+     &                                 'omp_x')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JOY,&
+     &                                 'omp_y')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_Y, PPICLF_JOZ,&
+     &                                 'omp_z')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JRHOP, 'rhop')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JVOLP, 'volp')
       endif
 !
 ! GAS_WRT
 !
       if (out_gas_flag .ge. 1) then
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JRHOG, 'rho_g')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JUX, 'ug_x')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JUY, 'ug_y')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JUZ, 'ug_z')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JCS, 'c_g')
-         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                 PPICLF_R_JTG, 'T_g')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JRHOG, 'rho_g')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JUX, 'ug_x')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JUY, 'ug_y')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JUZ, 'ug_z')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JCS, 'c_g')
+         call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                 PPICLF_R_JTG, 'T_g')
       endif
 !
 ! GRADGAS_WRT
@@ -116,21 +116,21 @@
       if (out_model_flag .ge. 1) then
          if (qs_fluct_flag .ge. 1) then
             ! fluctuating quasi-steady force
-            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                    PPICLF_R_FLUCTFX, 'Ffluct_x')
-            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                    PPICLF_R_FLUCTFY, 'Ffluct_y')
-            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                    PPICLF_R_FLUCTFZ, 'Ffluct_z')
+            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                    PPICLF_R_FLUCTFX, 'Ffluct_x')
+            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                    PPICLF_R_FLUCTFY, 'Ffluct_y')
+            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                    PPICLF_R_FLUCTFZ, 'Ffluct_z')
          endif
          if (am_flag .eq. 2) then
             ! density-weighted relative acceleration (binary added mass)
-            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                    PPICLF_R_WDOTX, 'Wdot_x')
-            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                    PPICLF_R_WDOTY, 'Wdot_y')
-            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,
-     >                                    PPICLF_R_WDOTZ, 'Wdot_z')
+            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                    PPICLF_R_WDOTX, 'Wdot_x')
+            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                    PPICLF_R_WDOTY, 'Wdot_y')
+            call ppiclf_io_AddOutputField(PPICLF_OUT_RPROP,&
+     &                                    PPICLF_R_WDOTZ, 'Wdot_z')
          endif
       endif
 

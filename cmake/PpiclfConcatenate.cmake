@@ -1,4 +1,4 @@
-# Script mode: writes ppiclf.f, the two layout headers followed by every
+# Script mode: writes ppiclf.F90, the two layout headers followed by every
 # ppiclF source in SOURCES (order matters: modules first).
 # Inputs: SOURCES ("|"-separated), OUTPUT.
 

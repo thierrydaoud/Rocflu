@@ -38,17 +38,17 @@
       real*8 f_vu(3), qq_du
 !
       if (ViscousUnsteady_flag==1) then
-         call ppiclf_user_history_uniformtrap
-     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+         call ppiclf_user_history_uniformtrap&
+     &        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
       elseif (ViscousUnsteady_flag==2) then
-         call ppiclf_user_history_variabletrap
-     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+         call ppiclf_user_history_variabletrap&
+     &        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
       elseif (ViscousUnsteady_flag==3) then
-         call ppiclf_user_history_modifiedtrap
-     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+         call ppiclf_user_history_modifiedtrap&
+     &        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
       elseif (ViscousUnsteady_flag==4) then
-         call ppiclf_user_history_hinsberg
-     >        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
+         call ppiclf_user_history_hinsberg&
+     &        (i,iStage,f_vu(1),f_vu(2),f_vu(3),qq_du)
       else
          f_vu  = 0.0d0
          qq_du = 0.0d0
@@ -66,8 +66,8 @@
 !               rocflu/RFLU_TimeStepping.F90
 !               see line 507
 !
-      subroutine ppiclf_user_history_uniformtrap
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
+      subroutine ppiclf_user_history_uniformtrap&
+     &           (i,iStage,fvux,fvuy,fvuz,qq_du)
       use ppiclf_data
 !
       use ppiclf_unsteady
@@ -105,8 +105,8 @@
 
       ! Diffusive-unsteady Heat Transfer
       factor_du = 2.0d0*(dp**2)*sqrt(rpi*rkappa*rhof*rcp_fluid)
-      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))
-     >       *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
+      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))&
+     &       *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
 
       ! For uniform time step
       dti = ppiclf_dt
@@ -117,25 +117,25 @@
 
             ! Viscous-unsteady
             A  = (4.0d0*rpi*time*rnu/(dp**2))**(.25d0)
-            B  = (rpi*(vmag**3)*(time**2)/ 
-     >                 (dp*rnu*(fH**3)))**(.5d0)
+            B  = (rpi*(vmag**3)*(time**2)/& 
+     &                 (dp*rnu*(fH**3)))**(.5d0)
 
             kernelVU = factor*(A+B)**(-2)
 
-            fvux = fvux + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
-            fvuy = fvuy + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
-            fvuz = fvuz + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
+            fvux = fvux + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
+            fvuy = fvuy + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
+            fvuz = fvuz + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
          
             ! Diffusive-unsteady
             kernel_du = exp(-b_du*vmag*time/dp)/sqrt(time)
-            qq_du = qq_du + dti * factor_du*kernel_du*
-     >                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
+            qq_du = qq_du + dti * factor_du*kernel_du*&
+     &                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
 
 
 !           if(ppiclf_iprop(5,i) .eq. 7 .and.
@@ -161,23 +161,23 @@
 
          ! Viscous-unsteady
          A  = (4.0d0*rpi*time*rnu/(dp**2))**(.25d0)
-         B  = (rpi*(vmag**3)*(time**2)/ 
-     >                 (dp*rnu*(fH**3)))**(.5d0)
+         B  = (rpi*(vmag**3)*(time**2)/& 
+     &                 (dp*rnu*(fH**3)))**(.5d0)
          kernelVU = 0.5d0*factor*(A+B)**(-2)
-         fvux = fvux + dti * kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JX,iT,i) )
-         fvuy = fvuy + dti * kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JY,iT,i) )
-         fvuz = fvuz + dti * kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
+         fvux = fvux + dti * kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JX,iT,i) )
+         fvuy = fvuy + dti * kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JY,iT,i) )
+         fvuz = fvuz + dti * kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
 
          ! Diffusive-unsteady
          kernel_du = 0.5d0*exp(-b_du*vmag*time/dp)/sqrt(time)
-         qq_du = qq_du + dti * factor_du*kernel_du*
-     >             (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
+         qq_du = qq_du + dti * factor_du*kernel_du*&
+     &             (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
 
 
 !        if(ppiclf_iprop(5,i) .eq. 7 .and.
@@ -206,8 +206,8 @@
 !
 !     Trapezoidal Method with non-uniform time steps
 !
-      subroutine ppiclf_user_history_variabletrap
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
+      subroutine ppiclf_user_history_variabletrap&
+     &           (i,iStage,fvux,fvuy,fvuz,qq_du)
       use ppiclf_data
 !
       use ppiclf_unsteady
@@ -246,8 +246,8 @@
 
       ! Diffusive-unsteady Heat Transfer
       factor_du = 2.0d0*(dp**2)*sqrt(rpi*rkappa*rhof*rcp_fluid)
-      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))
-     >    *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
+      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))&
+     &    *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
 
       if (ppiclf_nTimeBH > 1) then
          do iT = 3,ppiclf_nTimeBH
@@ -256,42 +256,42 @@
             time = ppiclf_timeBH(iT)
             ! Viscous-unsteady
             A  = (4.0d0*rpi*time*rnu/(dp**2))**(.25d0)
-            B  = (rpi*(vmag**3)*(time**2)/ 
-     >                 (dp*rnu*(fH**3)))**(.5d0)
+            B  = (rpi*(vmag**3)*(time**2)/& 
+     &                 (dp*rnu*(fH**3)))**(.5d0)
             kernelVU = 0.5d0 * factor*(A+B)**(-2)
-            fvux = fvux + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
-            fvuy = fvuy + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
-            fvuz = fvuz + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
+            fvux = fvux + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
+            fvuy = fvuy + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
+            fvuz = fvuz + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
             ! Diffusive-unsteady
             kernel_du = 0.5d0 * exp(-b_du*vmag*time/dp)/sqrt(time)
-            qq_du = qq_du + dti * factor_du*kernel_du*
-     >                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
+            qq_du = qq_du + dti * factor_du*kernel_du*&
+     &                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
 
             time = ppiclf_timeBH(iT-1)
             ! Viscous-unsteady
             A  = (4.0d0*rpi*time*rnu/(dp**2))**(.25d0)
-            B  = (rpi*(vmag**3)*(time**2)/ 
-     >                 (dp*rnu*(fH**3)))**(.5d0)
+            B  = (rpi*(vmag**3)*(time**2)/& 
+     &                 (dp*rnu*(fH**3)))**(.5d0)
             kernelVU = 0.5d0 * factor*(A+B)**(-2)
-            fvux = fvux + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
-            fvuy = fvuy + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
-            fvuz = fvuz + dti * kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
+            fvux = fvux + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
+            fvuy = fvuy + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
+            fvuz = fvuz + dti * kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
             ! Diffusive-unsteady
             kernel_du = 0.5d0 * exp(-b_du*vmag*time/dp)/sqrt(time)
-            qq_du = qq_du + dti * factor_du*kernel_du*
-     >                (ppiclf_dTdtMixt(iT-1,i) -ppiclf_dTdtPlag(iT-1,i))
+            qq_du = qq_du + dti * factor_du*kernel_du*&
+     &                (ppiclf_dTdtMixt(iT-1,i) -ppiclf_dTdtPlag(iT-1,i))
 
 
 !           if(ppiclf_iprop(5,i) .eq. i1 .and.
@@ -321,22 +321,22 @@
          dti = ppiclf_timeBH(2)-ppiclf_timeBH(1)
          ! Viscous-unsteady
          A  = (4.0d0*rpi*time*rnu/(dp**2))**(.25d0)
-         B  = (rpi*(vmag**3)*(time**2)/ 
-     >                 (dp*rnu*(fH**3)))**(.5d0)
+         B  = (rpi*(vmag**3)*(time**2)/& 
+     &                 (dp*rnu*(fH**3)))**(.5d0)
          kernelVU = 0.5d0*factor*(A+B)**(-2)
-         fvux = fvux + dti * kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JX,iT,i) )
-         fvuy = fvuy + dti * kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JY,iT,i) )
-         fvuz = fvuz + dti * kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
+         fvux = fvux + dti * kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JX,iT,i) )
+         fvuy = fvuy + dti * kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JY,iT,i) )
+         fvuz = fvuz + dti * kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
          ! Diffusive-unsteady
          kernel_du = 0.5d0*exp(-b_du*vmag*time/dp)/sqrt(time)
-         qq_du = qq_du + dti * factor_du*kernel_du*
-     >             (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
+         qq_du = qq_du + dti * factor_du*kernel_du*&
+     &             (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
 
 
 !        if(ppiclf_iprop(5,i) .eq. i1 .and.
@@ -370,8 +370,8 @@
 !     Modified Trapezodial Method with non-uniform time steps
 !       This subroutines factors out 1/sqrt(s) integrable singularity
 !
-      subroutine ppiclf_user_history_modifiedtrap
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
+      subroutine ppiclf_user_history_modifiedtrap&
+     &           (i,iStage,fvux,fvuy,fvuz,qq_du)
       use ppiclf_data
 !
       use ppiclf_unsteady
@@ -413,8 +413,8 @@
 
       ! Diffusive-unsteady Heat Transfer
       factor_du = 2.0d0*(dp**2)*sqrt(rpi*rkappa*rhof*rcp_fluid)
-      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))
-     >       *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
+      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))&
+     &       *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
 
       if (ppiclf_nTimeBH > 1) then
          ! Do interval [t_i,t_i-1],  i=2,...,N-1
@@ -426,33 +426,33 @@
             ! Viscous-unsteady
             ! at s1 = s(i-1)
             A  = (4.0d0*rpi*rnu/(dp**2))**(.25d0)
-            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)
-     >           * (s1**0.75d0)
+            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)&
+     &           * (s1**0.75d0)
             kernelVU = factor*(A+B)**(-2)
-            sx1 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
-            sy1 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
-            sz1 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
+            sx1 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
+            sy1 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
+            sz1 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
 
             ! at s2 = s(i)
             A  = (4.0d0*rpi*rnu/(dp**2))**(.25d0)
-            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)
-     >           * (s2**0.75d0)
+            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)&
+     &           * (s2**0.75d0)
             kernelVU = factor*(A+B)**(-2)
-            sx2 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
-            sy2 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
-            sz2 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
+            sx2 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
+            sy2 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
+            sz2 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
 
             fvux = fvux + (sx1 + sx2)*dsi
             fvuy = fvuy + (sy1 + sy2)*dsi
@@ -461,12 +461,12 @@
             ! Diffusive-unsteady Heat Transfer
             ! at s1 = s(i-1)
             kernel_du = exp(-b_du*vmag*s1/dp)
-            g1 = factor_du*kernel_du*
-     >                (ppiclf_dTdtMixt(iT-1,i) -ppiclf_dTdtPlag(iT-1,i))
+            g1 = factor_du*kernel_du*&
+     &                (ppiclf_dTdtMixt(iT-1,i) -ppiclf_dTdtPlag(iT-1,i))
             ! at s2 = s(i)
             kernel_du = exp(-b_du*vmag*s2/dp)
-            g2 = factor_du*kernel_du*
-     >                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
+            g2 = factor_du*kernel_du*&
+     &                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
 
             qq_du = qq_du + (g1+g2)*dsi
 
@@ -499,8 +499,8 @@
 !
 !     Hinsberg Method with non-uniform time steps
 !
-      subroutine ppiclf_user_history_hinsberg
-     >           (i,iStage,fvux,fvuy,fvuz,qq_du)
+      subroutine ppiclf_user_history_hinsberg&
+     &           (i,iStage,fvux,fvuy,fvuz,qq_du)
       use ppiclf_data
 !
       use ppiclf_unsteady
@@ -545,8 +545,8 @@
 
       ! Diffusive-unsteady Heat Transfer
       factor_du = 2.0d0*(dp**2)*sqrt(rpi*rkappa*rhof*rcp_fluid)
-      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))
-     >       *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
+      b_du = (1.63d0 - 0.92d0*erf(0.017*(Pe - 80.0d0)))&
+     &       *(1.0d0 - 0.4d0*exp(-Pe/16.0d0)-0.6d0*exp(-Pe**2/30.0d0))
 
       if (ppiclf_nTimeBH > 1) then
          do iT = 3,ppiclf_nTimeBH
@@ -560,32 +560,32 @@
 
             ! Viscous-unsteady
             A  = (4.0d0*rpi*rnu/(dp**2))**(.25d0)
-            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)
-     >           * (s1**0.75d0)
+            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)&
+     &           * (s1**0.75d0)
             kernelVU = factor*(A+B)**(-2)
-            sx1 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
-            sy1 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
-            sz1 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
+            sx1 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
+            sy1 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
+            sz1 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
 
             A  = (4.0d0*rpi*rnu/(dp**2))**(.25d0)
-            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)
-     >           * (s2**0.75d0)
+            B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)&
+     &           * (s2**0.75d0)
             kernelVU = factor*(A+B)**(-2)
-            sx2 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
-            sy2 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
-            sz2 = kernelVU*
-     >                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -
-     >                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
+            sx2 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JX,iT,i) )
+            sy2 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JY,iT,i) )
+            sz2 = kernelVU*&
+     &                   ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -&
+     &                     ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
 
             gx = 2.0d0*(sx1*dsi2-sx2*dsi1)+TwoThirds*(sx2-sx1)*dsi3
             gy = 2.0d0*(sy1*dsi2-sy2*dsi1)+TwoThirds*(sy2-sy1)*dsi3
@@ -597,11 +597,11 @@
          
             ! Diffusive-unsteady
             kernel_du = exp(-b_du*vmag*s1/dp)
-            g1 = factor_du*kernel_du*
-     >                (ppiclf_dTdtMixt(iT-1,i) -ppiclf_dTdtPlag(iT-1,i))
+            g1 = factor_du*kernel_du*&
+     &                (ppiclf_dTdtMixt(iT-1,i) -ppiclf_dTdtPlag(iT-1,i))
             kernel_du = exp(-b_du*vmag*s2/dp)
-            g2 = factor_du*kernel_du*
-     >                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
+            g2 = factor_du*kernel_du*&
+     &                (ppiclf_dTdtMixt(iT,i) -ppiclf_dTdtPlag(iT,i))
 
             g = 2.0d0*(g1*dsi2-g2*dsi1)+TwoThirds*(g2-g1)*dsi3
             qq_du = qq_du + g
@@ -637,32 +637,32 @@
          ! Viscous-unsteady
          iT = 2
          A  = (4.0d0*rpi*rnu/(dp**2))**(.25d0)
-         B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)
-     >        * (s2**0.75d0)
+         B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)&
+     &        * (s2**0.75d0)
          kernelVU = factor*(A+B)**(-2)
-         sx2 = kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JX,iT,i) )
-         sy2 = kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JY,iT,i) )
-         sz2 = kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
+         sx2 = kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JX,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JX,iT,i) )
+         sy2 = kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JY,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JY,iT,i) )
+         sz2 = kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JZ,iT,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JZ,iT,i) )
          
          A  = (4.0d0*rpi*rnu/(dp**2))**(.25d0)
-         B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)
-     >        * (s1**0.75d0)
+         B  = (rpi*(vmag**3)/(dp*rnu*(fH**3)))**(.5d0)&
+     &        * (s1**0.75d0)
          kernelVU = factor*(A+B)**(-2)
-         sx1 = kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
-         sy1 = kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
-         sz1 = kernelVU*
-     >                ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -
-     >                  ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
+         sx1 = kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JX,iT-1,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JX,iT-1,i) )
+         sy1 = kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JY,iT-1,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JY,iT-1,i) )
+         sz1 = kernelVU*&
+     &                ( ppiclf_drudtMixt(PPICLF_JZ,iT-1,i) -&
+     &                  ppiclf_drudtPlag(PPICLF_JZ,iT-1,i) )
 
          gx = (sx2+sx1)*dsi4
          gy = (sy2+sy1)*dsi4
@@ -674,12 +674,12 @@
          
          ! Diffusive-unsteady Heat Transfer
          kernel_du = exp(-b_du*vmag*s2/dp)
-         g2 = factor_du*kernel_du*
-     >           (ppiclf_dTdtMixt(iT,i)-ppiclf_dTdtPlag(iT,i))
+         g2 = factor_du*kernel_du*&
+     &           (ppiclf_dTdtMixt(iT,i)-ppiclf_dTdtPlag(iT,i))
 
          kernel_du = exp(-b_du*vmag*s1/dp)
-         g1 = factor_du*kernel_du*
-     >           (ppiclf_dTdtMixt(iT-1,i)-ppiclf_dTdtPlag(iT-1,i))
+         g1 = factor_du*kernel_du*&
+     &           (ppiclf_dTdtMixt(iT-1,i)-ppiclf_dTdtPlag(iT-1,i))
 
          g = (g2+g1)*dsi4
          qq_du = qq_du + g
@@ -739,19 +739,19 @@
 !
       do i=1,ppiclf_npart
          do iT = ppiclf_nUnsteadyData,2,-1
-            ppiclf_drudtMixt(PPICLF_JX,iT,i) = 
-     >                      ppiclf_drudtMixt(PPICLF_JX,iT-1,i)
-            ppiclf_drudtMixt(PPICLF_JY,iT,i) = 
-     >                      ppiclf_drudtMixt(PPICLF_JY,iT-1,i)
-            ppiclf_drudtMixt(PPICLF_JZ,iT,i) = 
-     >                      ppiclf_drudtMixt(PPICLF_JZ,iT-1,i)
+            ppiclf_drudtMixt(PPICLF_JX,iT,i) =& 
+     &                      ppiclf_drudtMixt(PPICLF_JX,iT-1,i)
+            ppiclf_drudtMixt(PPICLF_JY,iT,i) =& 
+     &                      ppiclf_drudtMixt(PPICLF_JY,iT-1,i)
+            ppiclf_drudtMixt(PPICLF_JZ,iT,i) =& 
+     &                      ppiclf_drudtMixt(PPICLF_JZ,iT-1,i)
 
-            ppiclf_drudtPlag(PPICLF_JX,iT,i) = 
-     >                      ppiclf_drudtPlag(PPICLF_JX,iT-1,i)
-            ppiclf_drudtPlag(PPICLF_JY,iT,i) = 
-     >                      ppiclf_drudtPlag(PPICLF_JY,iT-1,i)
-            ppiclf_drudtPlag(PPICLF_JZ,iT,i) = 
-     >                      ppiclf_drudtPlag(PPICLF_JZ,iT-1,i)
+            ppiclf_drudtPlag(PPICLF_JX,iT,i) =& 
+     &                      ppiclf_drudtPlag(PPICLF_JX,iT-1,i)
+            ppiclf_drudtPlag(PPICLF_JY,iT,i) =& 
+     &                      ppiclf_drudtPlag(PPICLF_JY,iT-1,i)
+            ppiclf_drudtPlag(PPICLF_JZ,iT,i) =& 
+     &                      ppiclf_drudtPlag(PPICLF_JZ,iT-1,i)
 
             ppiclf_dTdtMixt(iT,i) = ppiclf_dTdtMixt(iT-1,i)
             ppiclf_dTdtPlag(iT,i) = ppiclf_dTdtPlag(iT-1,i)
@@ -788,7 +788,7 @@
 !
 ! Note: index 1 is for current time
 !
-! See libpicl/user_files/ppiclf_user_AddedMass.f
+! See libpicl/user_files/ppiclf_user_AddedMass.F90
 !
 !-----------------------------------------------------------------------
 !
@@ -810,10 +810,10 @@
 !
 ! Code:
 !
-      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)
-     >      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)
-     >      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)
-     >      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
+      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)&
+     &      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)&
+     &      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)&
+     &      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
 
       ! 03/11/2025 - Thierry - substantial derivative from Rocflu is
       !              weighted by \phi^g.
@@ -824,9 +824,9 @@
       SDrho = SDrho / (rphif)
 
       ! 03/23/2025 - TLJ - added extra term involving grad(rhog)
-      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +
-     >           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +
-     >           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
+      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +&
+     &           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +&
+     &           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
 
       ug = ppiclf_rprop(PPICLF_R_JUX,i)
       vg = ppiclf_rprop(PPICLF_R_JUY,i)
@@ -836,20 +836,20 @@
       wp = ppiclf_y(PPICLF_JVZ,i)
 
       ! D(rhog*ug)/Dt
-      ppiclf_drudtMixt(PPICLF_JX,1,i) =
-     >   ug*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i)
-      ppiclf_drudtMixt(PPICLF_JY,1,i) =
-     >   vg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTY,i)
-      ppiclf_drudtMixt(PPICLF_JZ,1,i) =
-     >   wg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTZ,i)
+      ppiclf_drudtMixt(PPICLF_JX,1,i) =&
+     &   ug*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i)
+      ppiclf_drudtMixt(PPICLF_JY,1,i) =&
+     &   vg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTY,i)
+      ppiclf_drudtMixt(PPICLF_JZ,1,i) =&
+     &   wg*(SDrho+vgradrho) + rhof*ppiclf_rprop(PPICLF_R_JDUDTZ,i)
 
       ! d(rhog*up)/dt
-      ppiclf_drudtPlag(PPICLF_JX,1,i) =
-     >   up*SDrho + rhof*ppiclf_ydot(PPICLF_JVX,i)
-      ppiclf_drudtPlag(PPICLF_JY,1,i) =
-     >   vp*SDrho + rhof*ppiclf_ydot(PPICLF_JVY,i)
-      ppiclf_drudtPlag(PPICLF_JZ,1,i) =
-     >   wp*SDrho + rhof*ppiclf_ydot(PPICLF_JVZ,i)
+      ppiclf_drudtPlag(PPICLF_JX,1,i) =&
+     &   up*SDrho + rhof*ppiclf_ydot(PPICLF_JVX,i)
+      ppiclf_drudtPlag(PPICLF_JY,1,i) =&
+     &   vp*SDrho + rhof*ppiclf_ydot(PPICLF_JVY,i)
+      ppiclf_drudtPlag(PPICLF_JZ,1,i) =&
+     &   wp*SDrho + rhof*ppiclf_ydot(PPICLF_JVZ,i)
 
       ppiclf_TMixt(1,i) = ppiclf_rprop(PPICLF_R_JTG,i)
       ppiclf_TPlag(1,i) = ppiclf_y(PPICLF_JT,i)

@@ -20,8 +20,8 @@
 !
 !-----------------------------------------------------------------------
 !
-      subroutine ppiclf_user_Torque_driver(i,iStage,taux,tauy,tauz,
-     >                                 taux_hydro,tauy_hydro,tauz_hydro)
+      subroutine ppiclf_user_Torque_driver(i,iStage,taux,tauy,tauz,&
+     &                                 taux_hydro,tauy_hydro,tauz_hydro)
       use ppiclf_data
 !
       implicit none
@@ -90,12 +90,12 @@
 !
       ! Compute relative angular velocity components
       !    and magnitude
-      omgrx = 0.5d0*ppiclf_rprop(PPICLF_R_JVORX,i)
-     >          - ppiclf_y(PPICLF_JOX,i)
-      omgry = 0.5d0*ppiclf_rprop(PPICLF_R_JVORY,i)
-     >          - ppiclf_y(PPICLF_JOY,i)
-      omgrz = 0.5d0*ppiclf_rprop(PPICLF_R_JVORZ,i)
-     >          - ppiclf_y(PPICLF_JOZ,i)
+      omgrx = 0.5d0*ppiclf_rprop(PPICLF_R_JVORX,i)&
+     &          - ppiclf_y(PPICLF_JOX,i)
+      omgry = 0.5d0*ppiclf_rprop(PPICLF_R_JVORY,i)&
+     &          - ppiclf_y(PPICLF_JOY,i)
+      omgrz = 0.5d0*ppiclf_rprop(PPICLF_R_JVORZ,i)&
+     &          - ppiclf_y(PPICLF_JOZ,i)
       omgr_mag = sqrt(omgrx*omgrx + omgry*omgry + omgrz*omgrz)
 
       ! Particle rotational Reynolds number
@@ -160,8 +160,8 @@
 !
 !-----------------------------------------------------------------------
 !
-      subroutine Torque_Undisturbed(i, 
-     >           taux_undist,tauy_undist,tauz_undist)
+      subroutine Torque_Undisturbed(i,& 
+     &           taux_undist,tauy_undist,tauz_undist)
       use ppiclf_data
 !
       implicit none

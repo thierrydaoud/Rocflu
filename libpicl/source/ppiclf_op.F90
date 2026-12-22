@@ -1,4 +1,4 @@
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_gop( x, w, op, n)
       use ppiclf_data
 ! 
@@ -18,17 +18,17 @@ c-----------------------------------------------------------------------
       integer*4 i, ie
 !
       if (op.eq.'+  ') then
-      call mpi_allreduce
-     >        (x,w,n,MPI_DOUBLE_PRECISION,mpi_sum,ppiclf_comm,ie)
+      call mpi_allreduce&
+     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_sum,ppiclf_comm,ie)
       elseif (op.EQ.'M  ') then
-      call mpi_allreduce
-     >        (x,w,n,MPI_DOUBLE_PRECISION,mpi_max,ppiclf_comm,ie)
+      call mpi_allreduce&
+     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_max,ppiclf_comm,ie)
       elseif (op.EQ.'m  ') then
-      call mpi_allreduce
-     >        (x,w,n,MPI_DOUBLE_PRECISION,mpi_min,ppiclf_comm,ie)
+      call mpi_allreduce&
+     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_min,ppiclf_comm,ie)
       elseif (op.EQ.'*  ') then
-      call mpi_allreduce
-     >        (x,w,n,MPI_DOUBLE_PRECISION,mpi_prod,ppiclf_comm,ie)
+      call mpi_allreduce&
+     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_prod,ppiclf_comm,ie)
       endif
 
       do i=1,n
@@ -37,7 +37,7 @@ c-----------------------------------------------------------------------
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_igop( x, w, op, n)
       use ppiclf_data
 ! 
@@ -72,7 +72,7 @@ c-----------------------------------------------------------------------
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       integer*4 function ppiclf_iglsum(a,n)
 ! 
       implicit none
@@ -97,7 +97,7 @@ c-----------------------------------------------------------------------
       ppiclf_iglsum=tmp(1)
       return
       end
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       real*8 function ppiclf_glsum (x,n)
 ! 
       implicit none
@@ -118,7 +118,7 @@ C-----------------------------------------------------------------------
       ppiclf_GLSUM = TMP(1)
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       real*8 function ppiclf_glmax(a,n)
 ! 
       implicit none
@@ -139,7 +139,7 @@ c-----------------------------------------------------------------------
       ppiclf_GLMAX=TMP(1)
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       integer*4 function ppiclf_iglmax(a,n)
 ! 
       implicit none
@@ -160,7 +160,7 @@ c-----------------------------------------------------------------------
       ppiclf_iglmax=tmp(1)
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       real*8 function ppiclf_glmin(a,n)
 ! 
       implicit none
@@ -181,7 +181,7 @@ c-----------------------------------------------------------------------
       ppiclf_GLMIN = TMP(1)
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       integer*4 function ppiclf_iglmin(a,n)
 ! 
       implicit none
@@ -202,7 +202,7 @@ c-----------------------------------------------------------------------
       ppiclf_iglmin=tmp(1)
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       real*8 function ppiclf_vlmin(vec,n)
 ! 
       implicit none
@@ -220,7 +220,7 @@ c-----------------------------------------------------------------------
       ppiclf_VLMIN = TMIN
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       real*8 function ppiclf_vlmax(vec,n)
 ! 
       implicit none
@@ -238,7 +238,7 @@ c-----------------------------------------------------------------------
       ppiclf_VLMAX = TMAX
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_copy(a,b,n)
 ! 
       implicit none
@@ -256,7 +256,7 @@ c-----------------------------------------------------------------------
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_icopy(a,b,n)
 ! 
       implicit none
@@ -271,7 +271,7 @@ c-----------------------------------------------------------------------
  100     A(I) = B(I)
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_chcopy(a,b,n)
 ! 
       implicit none
@@ -286,7 +286,7 @@ c-----------------------------------------------------------------------
  100     A(I) = B(I)
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_exittr(stringi,rdata,idata)
       use ppiclf_data
 ! 
@@ -310,12 +310,12 @@ c-----------------------------------------------------------------------
     1 format('PPICLF: ERROR (rank ',i6,') ',a,1x,1p1e14.6,i10)
       flush(6)
 
-c     call mpi_finalize (ierr)
+!     call mpi_finalize (ierr)
       call mpi_abort(ppiclf_comm, 1, ierr)
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_printsri(stringi,rdata,idata)
       use ppiclf_data
 ! 
@@ -336,15 +336,15 @@ c-----------------------------------------------------------------------
 
       call mpi_barrier(ppiclf_comm,ierr)
 
-      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)
-     >   write(6,1) stringi(1:ilen), rdata, idata
+      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)&
+     &   write(6,1) stringi(1:ilen), rdata, idata
     1 format('PPICLF: ',a,1x,1p1e14.6,i10)
 
       call mpi_barrier(ppiclf_comm,ierr)
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_printsi(stringi,idata)
       use ppiclf_data
 ! 
@@ -364,15 +364,15 @@ c-----------------------------------------------------------------------
 
       call mpi_barrier(ppiclf_comm,ierr)
 
-      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)
-     >   write(6,1) stringi(1:ilen), idata
+      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)&
+     &   write(6,1) stringi(1:ilen), idata
     1 format('PPICLF: ',a,1x,i9)
 
       call mpi_barrier(ppiclf_comm,ierr)
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_printsr(stringi,rdata)
       use ppiclf_data
 ! 
@@ -393,15 +393,15 @@ c-----------------------------------------------------------------------
 
       call mpi_barrier(ppiclf_comm,ierr)
 
-      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)
-     >   write(6,1) stringi(1:ilen), rdata
+      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)&
+     &   write(6,1) stringi(1:ilen), rdata
     1 format('PPICLF: ',a,1x,1p1e14.6)
 
       call mpi_barrier(ppiclf_comm,ierr)
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_prints(stringi)
       use ppiclf_data
 ! 
@@ -421,15 +421,15 @@ c-----------------------------------------------------------------------
 
       call mpi_barrier(ppiclf_comm,ierr)
 
-      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)
-     >   write(6,1) stringi(1:ilen)
+      if (ppiclf_nid.eq.0 .and. ppiclf_verbose.gt.0)&
+     &   write(6,1) stringi(1:ilen)
     1 format('PPICLF: ',a)
 
       call mpi_barrier(ppiclf_comm,ierr)
 
       return
       end
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       SUBROUTINE PPICLF_BLANK(A,N)
 ! 
       implicit none
@@ -443,13 +443,13 @@ c-----------------------------------------------------------------------
       DATA        BLNK /' '/
       integer*4 i,n
 !
-C
+!
       DO 10 I=1,N
          A(I)=BLNK
    10 CONTINUE
       RETURN
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       INTEGER*4 FUNCTION PPICLF_INDX1(S1,S2)
 ! 
       implicit none
@@ -462,17 +462,17 @@ c-----------------------------------------------------------------------
       N1=132
       PPICLF_INDX1=0
       IF (N1.LT.1) return
-C
+!
       DO 100 I=1,N1
          IF (S1(I).EQ.S2) THEN
             PPICLF_INDX1=I
             return
          ENDIF
   100 CONTINUE
-C
+!
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       character*132 FUNCTION PPICLF_CHSTR(S1,indx1)
 ! 
       implicit none
@@ -486,7 +486,7 @@ c-----------------------------------------------------------------------
       PPICLF_CHSTR = S1(1:indx1)
       return
       END
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
       subroutine ppiclf_byte_open_mpi(fnamei,mpi_fh,ifro,ierr)
       use ppiclf_data
 ! 
@@ -511,12 +511,12 @@ c-----------------------------------------------------------------------
         imode = MPI_MODE_RDONLY 
       endif
 
-      call MPI_file_open(ppiclf_comm,fnamei,imode,
+      call MPI_file_open(ppiclf_comm,fnamei,imode,&
      &                   MPI_INFO_NULL,mpi_fh,ierr)
 
       return
       end
-C--------------------------------------------------------------------------
+!--------------------------------------------------------------------------
       subroutine ppiclf_byte_read_mpi(buf,icount,mpi_fh,ierr)
       use ppiclf_data
 ! 
@@ -532,12 +532,12 @@ C--------------------------------------------------------------------------
 !
 
       iout = icount ! icount is in 4-byte words
-      call MPI_file_read_all(mpi_fh,buf,iout,MPI_REAL,
+      call MPI_file_read_all(mpi_fh,buf,iout,MPI_REAL,&
      &                       MPI_STATUS_IGNORE,ierr)
 
       return
       end
-c--------------------------------------------------------------------------
+!--------------------------------------------------------------------------
       subroutine ppiclf_byte_write_mpi(buf,icount,iorank,mpi_fh,ierr)
       use ppiclf_data
 ! 
@@ -554,12 +554,12 @@ c--------------------------------------------------------------------------
 
       iout = icount ! icount is in 4-byte words
       if(iorank.ge.0 .and. ppiclf_nid.ne.iorank) iout = 0
-      call MPI_file_write_all(mpi_fh,buf,iout,MPI_REAL,
+      call MPI_file_write_all(mpi_fh,buf,iout,MPI_REAL,&
      &                        MPI_STATUS_IGNORE,ierr)
 
       return
       end
-c--------------------------------------------------------------------------
+!--------------------------------------------------------------------------
       subroutine ppiclf_byte_close_mpi(mpi_fh,ierr)
 ! 
       implicit none
@@ -575,7 +575,7 @@ c--------------------------------------------------------------------------
 
       return
       end
-c--------------------------------------------------------------------------
+!--------------------------------------------------------------------------
       subroutine ppiclf_byte_set_view(ioff_in,mpi_fh)
 ! 
       implicit none
@@ -587,12 +587,12 @@ c--------------------------------------------------------------------------
       integer*8 ioff_in
       integer*4 mpi_fh, ierr
 !
-      call MPI_file_set_view(mpi_fh,ioff_in,MPI_BYTE,MPI_BYTE,
+      call MPI_file_set_view(mpi_fh,ioff_in,MPI_BYTE,MPI_BYTE,&
      &                       'native',MPI_INFO_NULL,ierr)
 
       return
       end
-C--------------------------------------------------------------------------
+!--------------------------------------------------------------------------
       subroutine ppiclf_bcast(buf,len)
       use ppiclf_data
 ! 
@@ -611,7 +611,7 @@ C--------------------------------------------------------------------------
 
       return
       end
-C--------------------------------------------------------------------------
+!--------------------------------------------------------------------------
 !-----------------------------------------------------------------------
 ! Uniform random numbers from a particle's own stream: splitmix32, as
 ! MFC's s_prng_splitmix32 (hashed Weyl sequence: different seeds give
@@ -651,8 +651,8 @@ C--------------------------------------------------------------------------
 !
       integer*8 a, b
 !
-      ppiclf_op_MulMod32 = iand(a*iand(b,65535_8)
-     >   + iand(a*ishft(b,-16),65535_8)*65536_8, 4294967295_8)
+      ppiclf_op_MulMod32 = iand(a*iand(b,65535_8)&
+     &   + iand(a*ishft(b,-16),65535_8)*65536_8, 4294967295_8)
 !
       return
       end

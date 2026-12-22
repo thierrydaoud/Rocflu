@@ -25,29 +25,29 @@ target_link_libraries(gs PUBLIC MPI::MPI_C)
 # Compiled as one file, as the Makefile did: the core and user files are
 # concatenated behind the two headers that define the layout macros.
 set(PPICLF_SOURCES
-    ${PPICLF_SOURCE_DIR}/ppiclf_unsteady.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_data.f
-    ${PPICLF_USER_DIR}/ppiclf_user.f
-    ${PPICLF_USER_DIR}/ppiclf_user_subbinMap.f
-    ${PPICLF_USER_DIR}/ppiclf_user_QuasiSteady.f
-    ${PPICLF_USER_DIR}/ppiclf_user_Fluctuations.f
-    ${PPICLF_USER_DIR}/ppiclf_user_AddedMass.f
-    ${PPICLF_USER_DIR}/Added_Mass/ppiclf_user_AddedMass_functions.f
-    ${PPICLF_USER_DIR}/Added_Mass/ppiclf_user_AddedMass_subroutines.f
-    ${PPICLF_USER_DIR}/ppiclf_user_HeatTransfer.f
-    ${PPICLF_USER_DIR}/ppiclf_user_Torque.f
-    ${PPICLF_USER_DIR}/ppiclf_user_Lift.f
-    ${PPICLF_USER_DIR}/ppiclf_user_ViscousUnsteady.f
-    ${PPICLF_USER_DIR}/ppiclf_user_EvalNearestNeighbor.f
-    ${PPICLF_USER_DIR}/ppiclf_user_OutputFields.f
-    ${PPICLF_USER_DIR}/ppiclf_user_Layout.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_comm.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_bincounts.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_op.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_io.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_solve.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_wall.f
-    ${PPICLF_SOURCE_DIR}/ppiclf_mxm.f)
+    ${PPICLF_SOURCE_DIR}/ppiclf_unsteady.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_data.F90
+    ${PPICLF_USER_DIR}/ppiclf_user.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_subbinMap.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_QuasiSteady.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_Fluctuations.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_AddedMass.F90
+    ${PPICLF_USER_DIR}/Added_Mass/ppiclf_user_AddedMass_functions.F90
+    ${PPICLF_USER_DIR}/Added_Mass/ppiclf_user_AddedMass_subroutines.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_HeatTransfer.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_Torque.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_Lift.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_ViscousUnsteady.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_EvalNearestNeighbor.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_OutputFields.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_Layout.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_comm.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_bincounts.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_op.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_io.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_solve.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_wall.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_mxm.F90)
 
 # The user's headers come first so they win over any copy in source/.
 set(PPICLF_HEADERS
@@ -82,18 +82,18 @@ add_custom_command(
   VERBATIM)
 
 add_custom_command(
-  OUTPUT ${PPICLF_GEN_DIR}/ppiclf.f
-  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${PPICLF_GEN_DIR}/ppiclf.f
+  OUTPUT ${PPICLF_GEN_DIR}/ppiclf.F90
+  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${PPICLF_GEN_DIR}/ppiclf.F90
           "-DSOURCES=${sources_arg}"
           -P ${PROJECT_SOURCE_DIR}/cmake/PpiclfConcatenate.cmake
   DEPENDS ${PPICLF_SOURCES} ${PROJECT_SOURCE_DIR}/cmake/PpiclfConcatenate.cmake
-  COMMENT "Concatenating ppiclF sources into ppiclf.f"
+  COMMENT "Concatenating ppiclF sources into ppiclf.F90"
   VERBATIM)
 
-add_library(ppiclF STATIC ${PPICLF_GEN_DIR}/ppiclf.f ${PPICLF_GEN_DIR}/PPICLF)
+add_library(ppiclF STATIC ${PPICLF_GEN_DIR}/ppiclf.F90 ${PPICLF_GEN_DIR}/PPICLF)
 set_source_files_properties(${PPICLF_GEN_DIR}/PPICLF PROPERTIES HEADER_FILE_ONLY TRUE)
 set_target_properties(ppiclF PROPERTIES
-  Fortran_FORMAT FIXED
+  Fortran_FORMAT FREE
   Fortran_PREPROCESS ON
   Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/modules/ppiclF)
 target_include_directories(ppiclF PRIVATE

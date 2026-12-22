@@ -136,7 +136,7 @@ describe one material. The values are in `rocpicl/PICL_ReadPiclSection.F90`.
 | `flour` | 1530 | 2 | 0.30 | 0.70 | 0.5 | 0 | density of the flour (fine corn flour) of Rodriguez et al. 2013, *Phys. Rev. E* 88, 063011 (Table I); E: AFM modulus of dry native starch granules (about 2.0 GPa dynamic, 1.4 GPa by indentation; *J. Food Eng.*, 2014, "High resolution imaging of native wheat and potato starch granules based on local mechanical contrast"); ν assumed (glassy polymers); e as chosen by Koneru et al. 2020, *Phys. Fluids* 32, 093301; μ: middle of the 0.2–0.8 range of wheat-flour DEM calibrations, not measured. Flour is cohesive; the contact model has no adhesion |
 | (no `MATERIAL`) | `DENSITY` | 1 | 0.35 | `EREST` | 0.4 | 0.06 | built-in values |
 
-How each property is used (`libpicl/user_files/ppiclf_user_EvalNearestNeighbor.f`):
+How each property is used (`libpicl/user_files/ppiclf_user_EvalNearestNeighbor.F90`):
 
 - The normal stiffness is the smaller of k₁ = m*(π² + ln²e)/(`KSP`·dt)², with which a
   linear contact lasts `KSP` time steps and ends with restitution e, and the Hertzian

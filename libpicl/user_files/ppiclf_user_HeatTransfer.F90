@@ -30,8 +30,8 @@
 !
 ! Code:
 !
-      Q_conv = rpi*rkappa*dp*(ppiclf_rprop(PPICLF_R_JTG,i) -
-     >                          ppiclf_y(PPICLF_JT,i) )
+      Q_conv = rpi*rkappa*dp*(ppiclf_rprop(PPICLF_R_JTG,i) -&
+     &                          ppiclf_y(PPICLF_JT,i) )
 
       Nuss = 0.0d0
       if (heattransfer_flag == 1) then
@@ -176,9 +176,9 @@
       vg = rphif
 
       ! define Nusselt number Nu = Nu(Pr,Re,phi)
-      Nuss = (7.0d0-10.0d0*vg+5.0d0*vg*vg)
-     >           *(1.0d0+0.7d0*(rem**0.2d0)*(rpr**OneThird))
-     >     + (1.33d0-2.4d0*vg+1.2d0*vg*vg)*(rem**0.7d0)*(rpr**OneThird)
+      Nuss = (7.0d0-10.0d0*vg+5.0d0*vg*vg)&
+     &           *(1.0d0+0.7d0*(rem**0.2d0)*(rpr**OneThird))&
+     &     + (1.33d0-2.4d0*vg+1.2d0*vg*vg)*(rem**0.7d0)*(rpr**OneThird)
 
       return
       end
@@ -225,9 +225,9 @@
       ! M/Re = mu/(rho*c*dp) does not depend on the slip, so use it
       ! directly: rmachp/rep is 0/0 at zero slip
       Ma_Re = rmu/(rhof*asndf*dp)
-      Nuss = 2.0d0*exp(-rmachp)/(1.0d0+17.0d0*Ma_Re)
-     >     + 0.495d0*(rpr**OneThird)*(rep**0.55d0)*
-     >       ((1.0d0+0.5d0*exp(-17.0d0*Ma_Re))/1.5d0)
+      Nuss = 2.0d0*exp(-rmachp)/(1.0d0+17.0d0*Ma_Re)&
+     &     + 0.495d0*(rpr**OneThird)*(rep**0.55d0)*&
+     &       ((1.0d0+0.5d0*exp(-17.0d0*Ma_Re))/1.5d0)
 
       return
       end
@@ -299,11 +299,11 @@
 ! Code:
 !
       ef = 1.0d0 - es
-      Nu_bulk = (-0.46d0 + 1.77d0*ef + 0.69d0*ef**2)*(ef**(-3))
-     >        + (1.37d0 - 2.4d0*ef + 1.2d0*ef**2)
-     >         *(Re_mean**0.7d0)*(rpr**OneThird)
-      theta = 1.0d0 - 1.6d0*es*ef
-     >      - 3.0d0*es*ef**4*exp(-(Re_mean**0.4d0)*es)
+      Nu_bulk = (-0.46d0 + 1.77d0*ef + 0.69d0*ef**2)*(ef**(-3))&
+     &        + (1.37d0 - 2.4d0*ef + 1.2d0*ef**2)&
+     &         *(Re_mean**0.7d0)*(rpr**OneThird)
+      theta = 1.0d0 - 1.6d0*es*ef&
+     &      - 3.0d0*es*ef**4*exp(-(Re_mean**0.4d0)*es)
 
       return
       end

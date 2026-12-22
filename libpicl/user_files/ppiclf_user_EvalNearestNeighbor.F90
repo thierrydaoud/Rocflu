@@ -19,8 +19,8 @@
 !     hydrodynamic torque is left to be calculated.
 !-----------------------------------------------------------------------
 !
-      subroutine ppiclf_user_EvalNearestNeighbor
-     >    (i,j,yi,rpropi,yj,rpropj)
+      subroutine ppiclf_user_EvalNearestNeighbor&
+     &    (i,j,yi,rpropi,yj,rpropj)
       use ppiclf_data
 !
       implicit none
@@ -39,10 +39,10 @@
 !
 ! Internal:
 !
-      real*8 pi2, rthresh, rxdiff, rydiff, rzdiff, rdiff, rm1, rm2,
-     >       rmult, eta_n, rbot, rn_12x, rn_12y, rn_12z, rdelta12,
-     >       rv12_mag, rv12_mage, rksp_max, rnmag, rksp_wall, rextra,
-     >       JDP_i,JDP_j
+      real*8 pi2, rthresh, rxdiff, rydiff, rzdiff, rdiff, rm1, rm2,&
+     &       rmult, eta_n, rbot, rn_12x, rn_12y, rn_12z, rdelta12,&
+     &       rv12_mag, rv12_mage, rksp_max, rnmag, rksp_wall, rextra,&
+     &       JDP_i,JDP_j
       real*8 eps
 
       ! Sam - from TLJ for box filter
@@ -140,8 +140,8 @@
             ! Only valid for monodispersed particles
             rad = 0.5d0*rpropi(PPICLF_R_JDP)
 
-            call resistance_pair(rxdiff1, rydiff1, rzdiff1, 
-     >           alpha_local, rad, R_pair)
+            call resistance_pair(rxdiff1, rydiff1, rzdiff1,& 
+     &           alpha_local, rad, R_pair)
             
             ! accumulate number of neighbors
             nneighbors = nneighbors + 1
@@ -157,8 +157,8 @@
 
                ! accumulate neighbor acceleration
                kk = PPICLF_R_WDOTX + (k-1)
-               Wdot_neighbor_mean(k) = Wdot_neighbor_mean(k)
-     >                               + rpropj(kk)
+               Wdot_neighbor_mean(k) = Wdot_neighbor_mean(k)&
+     &                               + rpropj(kk)
             end do ! k-loop
          end if ! am_flag==2 .and. rdiff <= ppiclf_nndist
 
@@ -220,9 +220,9 @@
 #endif
 
             rdelta12 = rthresh - rdiff
-            call ppiclf_user_ContactForce(i,rn_12x,rn_12y,rn_12z,
-     >           rdelta12,u12x,u12y,u12z,rmult,Rstar,r1,r12,
-     >           omgrx,omgry,omgrz)
+            call ppiclf_user_ContactForce(i,rn_12x,rn_12y,rn_12z,&
+     &           rdelta12,u12x,u12y,u12z,rmult,Rstar,r1,r12,&
+     &           omgrx,omgry,omgrz)
 
          end if ! rdiff lt rthresh
 
@@ -273,23 +273,23 @@
          else if (qs_fluct_filter_flag==1) then
             ! See https://dpzwick.github.io/ppiclF-doc/algorithms/overlap_mesh.html
             dist = sqrt(xdist2**2 + ydist2**2 + zdist2**2)
-            gkern = sqrt(pi*dist2**2/
-     >              (4.0d0*log(2.0d0)))**(-ppiclf_ndim) * 
-     >              exp(-dist**2/(dist2**2/(4.0d0*log(2.0d0))))
+            gkern = sqrt(pi*dist2**2/&
+     &              (4.0d0*log(2.0d0)))**(-ppiclf_ndim) *& 
+     &              exp(-dist**2/(dist2**2/(4.0d0*log(2.0d0))))
 
             phipmean = phipmean + gkern*rpropj(PPICLF_R_JVOLP)
-            upmean   = upmean +
-     >                 gkern*yj(PPICLF_JVX)*rpropj(PPICLF_R_JVOLP)
-            vpmean   = vpmean +
-     >                 gkern*yj(PPICLF_JVY)*rpropj(PPICLF_R_JVOLP)
-            wpmean   = wpmean +
-     >                 gkern*yj(PPICLF_JVZ)*rpropj(PPICLF_R_JVOLP)
-            u2pmean  = u2pmean +
-     >                gkern*(yj(PPICLF_JVX)**2)*rpropj(PPICLF_R_JVOLP)
-            v2pmean  = v2pmean +
-     >                gkern*(yj(PPICLF_JVY)**2)*rpropj(PPICLF_R_JVOLP)
-            w2pmean  = w2pmean +
-     >                gkern*(yj(PPICLF_JVZ)**2)*rpropj(PPICLF_R_JVOLP)
+            upmean   = upmean +&
+     &                 gkern*yj(PPICLF_JVX)*rpropj(PPICLF_R_JVOLP)
+            vpmean   = vpmean +&
+     &                 gkern*yj(PPICLF_JVY)*rpropj(PPICLF_R_JVOLP)
+            wpmean   = wpmean +&
+     &                 gkern*yj(PPICLF_JVZ)*rpropj(PPICLF_R_JVOLP)
+            u2pmean  = u2pmean +&
+     &                gkern*(yj(PPICLF_JVX)**2)*rpropj(PPICLF_R_JVOLP)
+            v2pmean  = v2pmean +&
+     &                gkern*(yj(PPICLF_JVY)**2)*rpropj(PPICLF_R_JVOLP)
+            w2pmean  = w2pmean +&
+     &                gkern*(yj(PPICLF_JVZ)**2)*rpropj(PPICLF_R_JVOLP)
             icpmean = icpmean + 1
          end if
          end if
@@ -352,13 +352,13 @@
       endif
 
 #if PPICLF_JOX > 0
-      call ppiclf_user_ContactForce(i,rn(1),rn(2),rn(3),
-     >     rdelta,u12x,u12y,u12z,rm1,rad1,rad1,rad1,
-     >     yi(PPICLF_JOX),yi(PPICLF_JOY),yi(PPICLF_JOZ))
+      call ppiclf_user_ContactForce(i,rn(1),rn(2),rn(3),&
+     &     rdelta,u12x,u12y,u12z,rm1,rad1,rad1,rad1,&
+     &     yi(PPICLF_JOX),yi(PPICLF_JOY),yi(PPICLF_JOZ))
 #else
-      call ppiclf_user_ContactForce(i,rn(1),rn(2),rn(3),
-     >     rdelta,u12x,u12y,u12z,rm1,rad1,rad1,rad1,
-     >     0.0d0,0.0d0,0.0d0)
+      call ppiclf_user_ContactForce(i,rn(1),rn(2),rn(3),&
+     &     rdelta,u12x,u12y,u12z,rm1,rad1,rad1,rad1,&
+     &     0.0d0,0.0d0,0.0d0)
 #endif
 
       return
@@ -379,9 +379,9 @@
 !
 !-----------------------------------------------------------------------
 !
-      subroutine ppiclf_user_ContactForce(i,rn_12x,rn_12y,rn_12z,
-     >     rdelta12,u12x,u12y,u12z,rmult,Rstar,rad1,r12,
-     >     omgrx,omgry,omgrz)
+      subroutine ppiclf_user_ContactForce(i,rn_12x,rn_12y,rn_12z,&
+     &     rdelta12,u12x,u12y,u12z,rmult,Rstar,rad1,r12,&
+     &     omgrx,omgry,omgrz)
       use ppiclf_data
 !
       implicit none
@@ -391,17 +391,17 @@
 ! Input:
 !
       integer*4 i
-      real*8 rn_12x, rn_12y, rn_12z, rdelta12, u12x, u12y, u12z,
-     >       rmult, Rstar, rad1, r12, omgrx, omgry, omgrz
+      real*8 rn_12x, rn_12y, rn_12z, rdelta12, u12x, u12y, u12z,&
+     &       rmult, Rstar, rad1, r12, omgrx, omgry, omgrz
 !
 ! Internal:
 !
-      real*8 pi2, ksp1, ksp2, ksp_min, eta_n, E1, E2, nu1, nu2, Estar,
-     >       rv12_mag, rksp_max, rv12_mage, rnmag, Fn_mag,
-     >       unx, uny, unz, utx, uty, utz, ut_mag,
-     >       rt_12x, rt_12y, rt_12z, Ftmin, mu_c, eta_t,
-     >       tcx, tcy, tcz, trx, try, trz, thetar, omgr_mag,
-     >       Ftx, Fty, Ftz
+      real*8 pi2, ksp1, ksp2, ksp_min, eta_n, E1, E2, nu1, nu2, Estar,&
+     &       rv12_mag, rksp_max, rv12_mage, rnmag, Fn_mag,&
+     &       unx, uny, unz, utx, uty, utz, ut_mag,&
+     &       rt_12x, rt_12y, rt_12z, Ftmin, mu_c, eta_t,&
+     &       tcx, tcy, tcz, trx, try, trz, thetar, omgr_mag,&
+     &       Ftx, Fty, Ftz
 !
 ! Code:
 !
@@ -426,14 +426,14 @@
       ! kn = min(k1,k2)
       ksp_min = min(ksp1,ksp2)
 
-      eta_n = -2.0d0*sqrt(ksp_min)*log(erest)
-     >        /sqrt(log(erest)**2+pi2)
-     >        *sqrt(rmult)
+      eta_n = -2.0d0*sqrt(ksp_min)*log(erest)&
+     &        /sqrt(log(erest)**2+pi2)&
+     &        *sqrt(rmult)
 
       ! Compute (u_ij \cdot n_ij)
-      rv12_mag = u12x*rn_12x
-     >         + u12y*rn_12y
-     >         + u12z*rn_12z
+      rv12_mag = u12x*rn_12x&
+     &         + u12y*rn_12y&
+     &         + u12z*rn_12z
          
       ! Normal force: spring and dashpot. While the pair separates
       ! the dashpot term can exceed the spring term near the end of
@@ -499,24 +499,24 @@
       !   that involve nearest neighbors
 
       ! Particle velocities
-      ppiclf_ydotc(PPICLF_JVX,i) = ppiclf_ydotc(PPICLF_JVX,i)
-     >                           + rnmag*rn_12x
-     >                           + Ftmin*rt_12x
-      ppiclf_ydotc(PPICLF_JVY,i) = ppiclf_ydotc(PPICLF_JVY,i)
-     >                           + rnmag*rn_12y
-     >                           + Ftmin*rt_12y
-      ppiclf_ydotc(PPICLF_JVZ,i) = ppiclf_ydotc(PPICLF_JVZ,i)
-     >                           + rnmag*rn_12z
-     >                           + Ftmin*rt_12z
+      ppiclf_ydotc(PPICLF_JVX,i) = ppiclf_ydotc(PPICLF_JVX,i)&
+     &                           + rnmag*rn_12x&
+     &                           + Ftmin*rt_12x
+      ppiclf_ydotc(PPICLF_JVY,i) = ppiclf_ydotc(PPICLF_JVY,i)&
+     &                           + rnmag*rn_12y&
+     &                           + Ftmin*rt_12y
+      ppiclf_ydotc(PPICLF_JVZ,i) = ppiclf_ydotc(PPICLF_JVZ,i)&
+     &                           + rnmag*rn_12z&
+     &                           + Ftmin*rt_12z
 
       ! Particle angular velocities
 #if PPICLF_JOX > 0
-      ppiclf_ydotc(PPICLF_JOX,i) = ppiclf_ydotc(PPICLF_JOX,i)
-     >                           + tcx + trx
-      ppiclf_ydotc(PPICLF_JOY,i) = ppiclf_ydotc(PPICLF_JOY,i)
-     >                           + tcy + try
-      ppiclf_ydotc(PPICLF_JOZ,i) = ppiclf_ydotc(PPICLF_JOZ,i)
-     >                           + tcz + trz
+      ppiclf_ydotc(PPICLF_JOX,i) = ppiclf_ydotc(PPICLF_JOX,i)&
+     &                           + tcx + trx
+      ppiclf_ydotc(PPICLF_JOY,i) = ppiclf_ydotc(PPICLF_JOY,i)&
+     &                           + tcy + try
+      ppiclf_ydotc(PPICLF_JOZ,i) = ppiclf_ydotc(PPICLF_JOZ,i)&
+     &                           + tcz + trz
 #endif
 
       return

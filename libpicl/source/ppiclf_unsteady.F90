@@ -6,7 +6,7 @@
 ! otherwise. ppiclf_rprop3 packs the per-particle history so it moves
 ! with the particle between ranks (ppiclf_user_plag2prop/prop2plag).
 !
-! Must come first in ppiclf.f (before ppiclf_data.f): the routines
+! Must come first in ppiclf.F90 (before ppiclf_data.F90): the routines
 ! below USE it.
 !
 !-----------------------------------------------------------------------

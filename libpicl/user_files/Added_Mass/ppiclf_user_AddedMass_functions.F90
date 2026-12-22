@@ -62,8 +62,8 @@
       asym = 0.5*(3.0/64.0 * (2.0/d)**6 + 9.0/256.0*(2.0/d)**8) 
 
       hot = 0.059/((d-1.9098)*(d-0.4782)**2 * (d**3))
-      alpha_corr = (alpha*alpha - 0.0902*alpha) 
-     >                 * 70.7731/((d+2.0936)**6)
+      alpha_corr = (alpha*alpha - 0.0902*alpha)& 
+     &                 * 70.7731/((d+2.0936)**6)
       
       B11_11 = asym + hot + alpha_corr
       
@@ -84,8 +84,8 @@
       real*8 A, B
           
       ! Beguin et al. 2016
-      asym = 0.5*(3.0/256.0 * (2.0/d)**6 + 3.0/256.0 
-     >               *(2.0/d)**8) 
+      asym = 0.5*(3.0/256.0 * (2.0/d)**6 + 3.0/256.0& 
+     &               *(2.0/d)**8) 
       
       A = 0.0003 + 0.0262*alpha*alpha - 0.0012*alpha
       B = 1.3127 + 1.0401*alpha*alpha - 1.2519*alpha
@@ -107,12 +107,12 @@
       real*8 asym, hot, alpha_corr
       
       ! Beguin et al. 2016
-      asym = 0.5*(-3.0/8.0*(2.0/d)**3 - 3.0/512.0
-     >               *(2.0/d)**9) 
+      asym = 0.5*(-3.0/8.0*(2.0/d)**3 - 3.0/512.0&
+     &               *(2.0/d)**9) 
 
       hot = -0.0006/((d-1.5428)**5)
-      alpha_corr = -0.7913*alpha
-     >               *exp(-(0.9801 - 0.1075*alpha)*d)
+      alpha_corr = -0.7913*alpha&
+     &               *exp(-(0.9801 - 0.1075*alpha)*d)
       
       B12_11 = asym + hot + alpha_corr
 
@@ -133,8 +133,8 @@
       asym = 0.5*(3.0/16.0 * (2.0/d)**3 + 3.0/4096.0 * (2.0/d)**9) 
           
       ! includes alpha correction
-      hot = (-0.1985 + 16.7372*alpha)/(d**6)
-     >           + (1.3907 - 48.2604*alpha)/(d**8) 
+      hot = (-0.1985 + 16.7372*alpha)/(d**6)&
+     &           + (1.3907 - 48.2604*alpha)/(d**8) 
       
       B12_22 = asym + hot
       
@@ -167,15 +167,15 @@
       ! B11
       term1 = (5.0*maxr**2 + 9.0)/(10.0*maxr**5)
           
-      term2 = ((0.00720826 - 0.0150737 * maxr) * log(maxr - 1.9098)
-     >         - 0.120023 * maxr * log(maxr - 0.4782) 
-     >         + 0.057395 * log(maxr - 0.4782) 
-     >         + (0.135097 * maxr - 0.0646033) * log(maxr) - 0.0861828)
-     >                                           /(maxr - 0.4782)
+      term2 = ((0.00720826 - 0.0150737 * maxr) * log(maxr - 1.9098)&
+     &         - 0.120023 * maxr * log(maxr - 0.4782)& 
+     &         + 0.057395 * log(maxr - 0.4782)& 
+     &         + (0.135097 * maxr - 0.0646033) * log(maxr) - 0.0861828)&
+     &                                           /(maxr - 0.4782)
       
-      term3 = (alpha**2 - 0.0902*alpha) 
-     >     * (0.333333 * maxr**2 + 0.348933 * maxr + 0.146105)
-     >     /(maxr + 2.0936)**5
+      term3 = (alpha**2 - 0.0902*alpha)& 
+     &     * (0.333333 * maxr**2 + 0.348933 * maxr + 0.146105)&
+     &     /(maxr + 2.0936)**5
       
       B11 = term1 + term2 + term3
       
@@ -184,8 +184,8 @@
       
       numerator = 0.0262*alpha**2 - 0.0012*alpha + 0.0003
       c = -1.0401*alpha**2 + 1.2519*alpha - 1.3127
-      term2 = numerator * (10.0*maxr**2 + 5.0*maxr*c + c**2) 
-     >             / (30.0*(maxr+c)**5)
+      term2 = numerator * (10.0*maxr**2 + 5.0*maxr*c + c**2)& 
+     &             / (30.0*(maxr+c)**5)
       
       B22 = term1 + term2
       
@@ -212,13 +212,13 @@
       ! B11
       term1 = -1.0/(4.0*maxr**6) 
       
-      term2 = -6.0e-4 * (0.5*maxr**2 - 0.516067*maxr + 0.199744)
-     >             /(1.5482 - maxr)**4
+      term2 = -6.0e-4 * (0.5*maxr**2 - 0.516067*maxr + 0.199744)&
+     &             /(1.5482 - maxr)**4
       
       prefactor = -0.7913*alpha
       c = 0.9801 - 0.1075*alpha
-      term3 = prefactor * (maxr *c *(maxr *c + 2.0) + 2.0) 
-     >                       * exp((-maxr *c))/c**3
+      term3 = prefactor * (maxr *c *(maxr *c + 2.0) + 2.0)& 
+     &                       * exp((-maxr *c))/c**3
       
       B11 = term1 + term2 + term3
       
@@ -260,33 +260,33 @@
       real*8 r, alpha
       
       ! local vars
-      real*8  eta, d, mu, alpha0, beta0, denom_gamma, 
-     >              gamma, omega, kappa
-      real*8  alpha1, beta, rstar, gm, gsig, Brad, Arad, delta, 
-     >               Crad, g2
+      real*8  eta, d, mu, alpha0, beta0, denom_gamma,& 
+     &              gamma, omega, kappa
+      real*8  alpha1, beta, rstar, gm, gsig, Brad, Arad, delta,& 
+     &               Crad, g2
       
       eta = alpha
       
-      d   = (2.0*eta*(eta*eta - 3.0*eta - 3.0
-     >     + sqrt(3.0*(eta**4-2.0*(eta**3)
-     >     +eta**2+6.0*eta+3.0))))**(1.0/3.0)
+      d   = (2.0*eta*(eta*eta - 3.0*eta - 3.0&
+     &     + sqrt(3.0*(eta**4-2.0*(eta**3)&
+     &     +eta**2+6.0*eta+3.0))))**(1.0/3.0)
       
       !mu    = (2.0*eta/(1.0-eta))*(-1.0-(d/(2.0*eta))-(eta/d))
       mu    = (2.0*eta/(1.0-eta))*(-1.0-(d/(2.0*eta))+(eta/d)) ! see erratum
       
-      alpha0 = (2.0*eta/(1.0-eta))
-     >         *(-1.0+(d/(4.0*eta))-(eta/(2.0*d)))
+      alpha0 = (2.0*eta/(1.0-eta))&
+     &         *(-1.0+(d/(4.0*eta))-(eta/(2.0*d)))
       
-      beta0 = (2.0*eta/(1.0-eta))*sqrt(3.0)
-     >         *(-(d/(4.0*eta))-(eta/(2.0*d)))
+      beta0 = (2.0*eta/(1.0-eta))*sqrt(3.0)&
+     &         *(-(d/(4.0*eta))-(eta/(2.0*d)))
       
-      denom_gamma = (alpha0**2 + beta0**2 - 2.0*mu*alpha0)
-     >         *(1.0 + 0.5*eta) - mu*(1.0 + 2.0*eta) ! erratum
+      denom_gamma = (alpha0**2 + beta0**2 - 2.0*mu*alpha0)&
+     &         *(1.0 + 0.5*eta) - mu*(1.0 + 2.0*eta) ! erratum
       
-      gamma = atan(-(1.0/beta0)*((alpha0*(alpha0**2+beta0**2)
-     >         -mu*(alpha0**2-beta0**2))*(1.0+0.5*eta)
-     >         +(alpha0**2+beta0**2-mu*alpha0)*(1.0+2.0*eta))
-     >         /(denom_gamma)) ! erratum
+      gamma = atan(-(1.0/beta0)*((alpha0*(alpha0**2+beta0**2)&
+     &         -mu*(alpha0**2-beta0**2))*(1.0+0.5*eta)&
+     &         +(alpha0**2+beta0**2-mu*alpha0)*(1.0+2.0*eta))&
+     &         /(denom_gamma)) ! erratum
       
       !gamma = atan(-(1.0/beta0)*((alpha0*(alpha0**2+beta0**2)
       ! > -mu*(alpha0**2+beta0**2))*(1.0+0.5*eta)+
@@ -302,16 +302,16 @@
       
       rstar = 2.0116-1.0647*eta+0.0538*eta*eta
       
-      gm    = 1.0286-0.6095*eta+3.5781*(eta**2)-21.3651*(eta**3)
-     >             +42.6344*(eta**4)-33.8485*(eta**5)
+      gm    = 1.0286-0.6095*eta+3.5781*(eta**2)-21.3651*(eta**3)&
+     &             +42.6344*(eta**4)-33.8485*(eta**5)
       
-      gsig  = (1.0/(4.0*eta))*(((1.0+eta+(eta**2)-(2.0/3.0)*(eta**3)
-     >             -(2.0/3.0)*(eta**4))/((1.0-eta)**3))-1.0)
+      gsig  = (1.0/(4.0*eta))*(((1.0+eta+(eta**2)-(2.0/3.0)*(eta**3)&
+     &             -(2.0/3.0)*(eta**4))/((1.0-eta)**3))-1.0)
       
-      Brad = (gm-(gsig/rstar)*exp(mu*(rstar - 1.0)))
-     >           *rstar/(cos(beta*(rstar-1.0)+gamma)
-     >           *exp(alpha1*(rstar-1.0))
-     >           -cos(gamma)*exp(mu*(rstar-1.0)))
+      Brad = (gm-(gsig/rstar)*exp(mu*(rstar - 1.0)))&
+     &           *rstar/(cos(beta*(rstar-1.0)+gamma)&
+     &           *exp(alpha1*(rstar-1.0))&
+     &           -cos(gamma)*exp(mu*(rstar-1.0)))
       
       Arad = gsig - Brad*cos(gamma)
       
@@ -319,8 +319,8 @@
       
       Crad = rstar*(gm-1.0)*exp(kappa*rstar)/cos(omega*rstar+delta)
       
-      g2 = (Arad/r)*exp(mu*(r-1.0)) + (Brad/r)
-     >         *cos(beta*(r-1.0)+gamma)*exp(alpha1*(r-1.0))
+      g2 = (Arad/r)*exp(mu*(r-1.0)) + (Brad/r)&
+     &         *cos(beta*(r-1.0)+gamma)*exp(alpha1*(r-1.0))
       
       if (r > rstar) then
          g2 = 1.0 +(Crad/r)*cos(omega*r+delta)*exp(-kappa*r)

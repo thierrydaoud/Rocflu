@@ -1078,7 +1078,7 @@ when the run starts.
 | Properties a ghost carries | `rprop_gp` (with `y`) | `PPICLF_LRP_GHOST` 6 | `ppiclf_lrp_ghost` |
 
 - **One user routine sets them.** `ppiclf_user_Layout`
-  (`libpicl/user_files/ppiclf_user_Layout.f`) sets `ppiclf_lrs`, `ppiclf_lrp` and
+  (`libpicl/user_files/ppiclf_user_Layout.F90`) sets `ppiclf_lrs`, `ppiclf_lrp` and
   `ppiclf_lrp_pro`. It lists the interpolated slots (`ppiclf_solve_AddInterpSlot`) and
   the slots ghosts carry (`ppiclf_solve_AddGhostSlot`). `PICL_InitSolver` calls it
   once through `ppiclf_solve_InitLayout`, after the PICL flags are read and before any
@@ -1364,7 +1364,7 @@ as above. With the formula corrected, 4,261 still failed.
 
 ### The new count
 
-`ppiclf_comm_BinCounts` (`libpicl/source/ppiclf_bincounts.f`, [0688f68](https://github.com/thierrydaoud/Rocflu/commit/0688f68)) starts from one
+`ppiclf_comm_BinCounts` (`libpicl/source/ppiclf_bincounts.F90`, [0688f68](https://github.com/thierrydaoud/Rocflu/commit/0688f68)) starts from one
 bin and keeps adding a bin to the direction whose bins are longest, among the directions
 where one more bin keeps the total within the ranks and the bins at least `BinMinLen`
 long. It stops when no direction can take another bin. Every step keeps the layout

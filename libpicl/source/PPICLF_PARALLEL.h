@@ -1,25 +1,25 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
-c Communication
-      COMMON /PPICLF_PARALLEL_COMM_I/ PPICLF_COMM, PPICLF_NP, PPICLF_NID
-     >                               ,PPICLF_CR_HNDL, PPICLF_FP_HNDL
-     >                               ,PPICLF_COMM_NID, PPICLF_VERBOSE
-      INTEGER*4 PPICLF_COMM, PPICLF_NP, PPICLF_NID, PPICLF_CR_HNDL
-     >         ,PPICLF_FP_HNDL, PPICLF_COMM_NID
-c Rocflu's verbosity: 0 run log only, 1 detailed messages, 2 debugging
+! Communication
+      COMMON /PPICLF_PARALLEL_COMM_I/ PPICLF_COMM, PPICLF_NP, PPICLF_NID&
+     &                               ,PPICLF_CR_HNDL, PPICLF_FP_HNDL&
+     &                               ,PPICLF_COMM_NID, PPICLF_VERBOSE
+      INTEGER*4 PPICLF_COMM, PPICLF_NP, PPICLF_NID, PPICLF_CR_HNDL&
+     &         ,PPICLF_FP_HNDL, PPICLF_COMM_NID
+! Rocflu's verbosity: 0 run log only, 1 detailed messages, 2 debugging
       INTEGER*4 PPICLF_VERBOSE
       DATA PPICLF_NID /0/
 
-c Bins
+! Bins
       INTEGER*4 PPICLF_N_BINS(3) 
       COMMON /PPICLF_PARALLEL_BIN_GLOBAL_N/ PPICLF_N_BINS
 
-      REAL*8 PPICLF_BINS_DX(3), PPICLF_BINB(6), PPICLF_BIN_POS(2,3)
-     >       ,PPICLF_PREVIOUSBINB(6)
-      COMMON /PPICLF_PARALLEL_BIN_GLOBAL_R/ PPICLF_BINS_DX, PPICLF_BINB
-     >        ,PPICLF_BIN_POS, PPICLF_PREVIOUSBINB
+      REAL*8 PPICLF_BINS_DX(3), PPICLF_BINB(6), PPICLF_BIN_POS(2,3)&
+     &       ,PPICLF_PREVIOUSBINB(6)
+      COMMON /PPICLF_PARALLEL_BIN_GLOBAL_R/ PPICLF_BINS_DX, PPICLF_BINB&
+     &        ,PPICLF_BIN_POS, PPICLF_PREVIOUSBINB
 
-C Ghost particles (rprop_gp, iprop_gp, cp_map: module ppiclf_data)
+! Ghost particles (rprop_gp, iprop_gp, cp_map: module ppiclf_data)
       INTEGER*4 PPICLF_PARTICLEMOVED
       COMMON /PPICLF_PARALLEL_GHOST_I/ PPICLF_PARTICLEMOVED
 

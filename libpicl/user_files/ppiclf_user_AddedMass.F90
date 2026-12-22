@@ -13,8 +13,8 @@
 !
 !-----------------------------------------------------------------------
 !
-      subroutine ppiclf_user_AM_Parmar(i,iStage,
-     >                 famx,famy,famz,rmass_add)
+      subroutine ppiclf_user_AM_Parmar(i,iStage,&
+     &                 famx,famy,famz,rmass_add)
       use ppiclf_data
 !
       implicit none
@@ -55,10 +55,10 @@
 
       !NEW Added mass, using how rocflu does it
       !1st Derivative, substantial how rocflu does it
-      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i) 
-     >      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)
-     >      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)
-     >      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
+      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)& 
+     &      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)&
+     &      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)&
+     &      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
 
       ! 03/11/2025 - Thierry - substantial derivative from Rocflu is 
       !              weighted by \phi^g.
@@ -69,53 +69,53 @@
       SDrho = SDrho / (rphif) 
 
       ! 03/23/2025 - TLJ - added extra term involving grad(rhog)
-      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +
-     >           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +
-     >           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
+      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +&
+     &           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +&
+     &           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
 
       ug = ppiclf_rprop(PPICLF_R_JUX,i)
       vg = ppiclf_rprop(PPICLF_R_JUY,i)
       wg = ppiclf_rprop(PPICLF_R_JUZ,i)
 
-      famx = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (vx*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i) + ug*vgradrho)
+      famx = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *&
+     &   (vx*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i) + ug*vgradrho)
 
-      famy = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (vy*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTY,i) + vg*vgradrho)
+      famy = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *&
+     &   (vy*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTY,i) + vg*vgradrho)
 
-      famz = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (vz*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTZ,i) + wg*vgradrho)
+      famz = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *&
+     &   (vz*SDrho + rhof*ppiclf_rprop(PPICLF_R_JDUDTZ,i) + wg*vgradrho)
 
 
       if (1==2) then
       ! This is Ling's 2012 formulation where he replaced
       !   D(rhog*ug) with -grad(pg)
-      famx_Ling = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i)*
-     > (-ppiclf_rprop(PPICLF_R_JDPDX,i) - ppiclf_y(PPICLF_JVX,i)*SDrho)
+      famx_Ling = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i)*&
+     & (-ppiclf_rprop(PPICLF_R_JDPDX,i) - ppiclf_y(PPICLF_JVX,i)*SDrho)
 
       ! Original version
       ! /home/tlj/Codes_Rocflu/Rocflu_picl_tlj/ppiclf/source/ppiclf_user.f
       ! In the original version JSDRX was assumed to be D(rhog*ug)/Dt,
       !    but this was before we realized that the conserved Rocflu
       !    variable was phig*rhog*ug
-      famx_Brad = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *
-     >   (ppiclf_rprop(PPICLF_R_JDUDTX,i)-ppiclf_y(PPICLF_JVX,i)*SDrho)
+      famx_Brad = rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i) *&
+     &   (ppiclf_rprop(PPICLF_R_JDUDTX,i)-ppiclf_y(PPICLF_JVX,i)*SDrho)
 
       ! writing data only for the median particle
-      if((ppiclf_iprop(5,i).eq.29.0) .and. (ppiclf_iprop(6,i).eq.0.0)
-     >   .and. (ppiclf_iprop(7,i).eq.151.0)) then
+      if((ppiclf_iprop(5,i).eq.29.0) .and. (ppiclf_iprop(6,i).eq.0.0)&
+     &   .and. (ppiclf_iprop(7,i).eq.151.0)) then
       
       open(unit=20,file='fort.20',position='append') 
-      write(20,*) ppiclf_time,famx-rmass_add*ppiclf_ydot(PPICLF_JVX,i),
-     >            rcd_am, ppiclf_rprop(PPICLF_R_JVOLP,i),
-     >            rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i),
-     >            vx, SDrho, vx*SDrho,
-     >            rhof, ppiclf_rprop(PPICLF_R_JDUDTX,i),
-     >            rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i),
-     >            ug, vgradrho,
-     >            ug*vgradrho,
-     >            famx_Ling-rmass_add*ppiclf_ydot(PPICLF_JVX,i),
-     >            famx_Brad-rmass_add*ppiclf_ydot(PPICLF_JVX,i)
+      write(20,*) ppiclf_time,famx-rmass_add*ppiclf_ydot(PPICLF_JVX,i),&
+     &            rcd_am, ppiclf_rprop(PPICLF_R_JVOLP,i),&
+     &            rcd_am*ppiclf_rprop(PPICLF_R_JVOLP,i),&
+     &            vx, SDrho, vx*SDrho,&
+     &            rhof, ppiclf_rprop(PPICLF_R_JDUDTX,i),&
+     &            rhof*ppiclf_rprop(PPICLF_R_JDUDTX,i),&
+     &            ug, vgradrho,&
+     &            ug*vgradrho,&
+     &            famx_Ling-rmass_add*ppiclf_ydot(PPICLF_JVX,i),&
+     &            famx_Brad-rmass_add*ppiclf_ydot(PPICLF_JVX,i)
       flush(20)
       endif
       endif
@@ -162,8 +162,8 @@
 !
 !
 !
-      subroutine ppiclf_user_AM_Briney_Unary(i,iStage,
-     >                 famx,famy,famz,rmass_add)
+      subroutine ppiclf_user_AM_Briney_Unary(i,iStage,&
+     &                 famx,famy,famz,rmass_add)
       use ppiclf_data
 !
       implicit none
@@ -228,8 +228,8 @@
 !-----------------------------------------------------------------------
 !
 !
-      subroutine ppiclf_user_AM_Briney_Binary(i,iStage,
-     >                 famx,famy,famz,rmass_add)
+      subroutine ppiclf_user_AM_Briney_Binary(i,iStage,&
+     &                 famx,famy,famz,rmass_add)
       use ppiclf_data
 !
       implicit none
@@ -258,7 +258,7 @@
       ! In the example program binary_model.f90, the nearest
       ! neighbor calculations are done here at this point to
       ! calculate wdot. However, these have been previously 
-      ! calculated in ppiclf_user.f in a separate do loop
+      ! calculated in ppiclf_user.F90 in a separate do loop
       ! over 1 <= i <= ppiclf_npart
 
       ! Model only valid for local volume fraction
@@ -273,8 +273,8 @@
          II = II_analytical(dr_max, rad, alpha) ! neighbor acceleration (induced)
       else
          if (ppiclf_nid==0 .and. iStage==1) then
-             print*, "***WARNING*** - NUMERICAL 
-     >               FUNCTIONS USED IN ADDED MASS"
+             print*, "***WARNING*** - NUMERICAL                         &
+     &               FUNCTIONS USED IN ADDED MASS"
          endif
          IA = IA_numerical(dr_max, rad, alpha)
          II = II_numerical(dr_max, rad, alpha)
@@ -283,9 +283,9 @@
       do j=1,3
          jj = PPICLF_R_WDOTX + (j-1)
          Fam(j) = Fam(j) + IA*ppiclf_rprop(jj, i) ! added mass
-         if (nneighbors .gt. 0)
-     >   Fam(j) = Fam(j) + II*Wdot_neighbor_mean(j) 
-     >                               / nneighbors ! induced added mass
+         if (nneighbors .gt. 0)&
+     &   Fam(j) = Fam(j) + II*Wdot_neighbor_mean(j)& 
+     &                               / nneighbors ! induced added mass
       end do
 
       ! multiply by volume before adding unary term
@@ -321,23 +321,23 @@
       real*8 rho_accel(3), slip(3), SDrho, vgradrho
 !
       ! drho/dt following the particle: Rocflu's is weighted by phi_g
-      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)
-     >      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)
-     >      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)
-     >      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
+      SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)&
+     &      + ppiclf_y(PPICLF_JVX,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODX,i)&
+     &      + ppiclf_y(PPICLF_JVY,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODY,i)&
+     &      + ppiclf_y(PPICLF_JVZ,i)*ppiclf_rprop(PPICLF_R_JDPHIRHODZ,i)
       SDrho = SDrho / rphif
 
-      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +
-     >           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +
-     >           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
+      vgradrho = vx*ppiclf_rprop(PPICLF_R_JDRHODX,i) +&
+     &           vy*ppiclf_rprop(PPICLF_R_JDRHODY,i) +&
+     &           vz*ppiclf_rprop(PPICLF_R_JDRHODZ,i)
 
       slip(1) = vx
       slip(2) = vy
       slip(3) = vz
       do k=1,3
-         rho_accel(k) = slip(k)*SDrho
-     >                + rhof*ppiclf_rprop(PPICLF_R_JDUDTX+k-1,i)
-     >                + ppiclf_rprop(PPICLF_R_JUX+k-1,i)*vgradrho
+         rho_accel(k) = slip(k)*SDrho&
+     &                + rhof*ppiclf_rprop(PPICLF_R_JDUDTX+k-1,i)&
+     &                + ppiclf_rprop(PPICLF_R_JUX+k-1,i)*vgradrho
       enddo
 
       return
@@ -364,8 +364,8 @@
          call ppiclf_user_ParticleState(i)
          call ppiclf_user_AM_GasAccel(i,rho_accel)
          do k=1,3
-            ppiclf_rprop(PPICLF_R_WDOTX+k-1,i) = rho_accel(k)
-     >                         - rhof*ppiclf_ydot(PPICLF_JVX+k-1,i)
+            ppiclf_rprop(PPICLF_R_WDOTX+k-1,i) = rho_accel(k)&
+     &                         - rhof*ppiclf_ydot(PPICLF_JVX+k-1,i)
          enddo
       enddo
 

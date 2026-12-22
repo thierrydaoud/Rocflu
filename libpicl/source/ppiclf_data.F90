@@ -18,16 +18,16 @@
 !                     int_fld_input, pro_fld)
 !   ppiclf_maxwall  : particle-wall triangles
 !
-! Comes right after ppiclf_unsteady.f in ppiclf.f: the routines below
+! Comes right after ppiclf_unsteady.F90 in ppiclf.F90: the routines below
 ! USE it.
 !
 !-----------------------------------------------------------------------
       module ppiclf_data
       implicit none
-      integer*4 ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,
-     >          ppiclf_maxfv, ppiclf_maxwall
-      data ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,
-     >     ppiclf_maxfv, ppiclf_maxwall /5*0/
+      integer*4 ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,&
+     &          ppiclf_maxfv, ppiclf_maxwall
+      data ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,&
+     &     ppiclf_maxfv, ppiclf_maxwall /5*0/
 
 ! Rows per cell of fluid_grid and picl_grid (ppiclf_lgrid): centroid
 ! (1-3), cell lengths (4-6), volume (7), number of boundary faces (8),
@@ -60,13 +60,13 @@
 !                     step to step, properties), saved in the particle dump
 !                     with those of the particle output,
 !                     ppiclf_restart_slots(1:ppiclf_lrp_restart)
-      integer*4 ppiclf_lrs, ppiclf_lrp, ppiclf_lrp_int, ppiclf_lrp_pro,
-     >          ppiclf_lrp_ghost, ppiclf_lrp_gp, ppiclf_lrp_restart
-      data ppiclf_lrs, ppiclf_lrp, ppiclf_lrp_int, ppiclf_lrp_pro,
-     >     ppiclf_lrp_ghost, ppiclf_lrp_gp, ppiclf_lrp_restart /7*0/
-      integer*4, allocatable :: ppiclf_int_slots(:),
-     >                          ppiclf_ghost_slots(:),
-     >                          ppiclf_restart_slots(:)
+      integer*4 ppiclf_lrs, ppiclf_lrp, ppiclf_lrp_int, ppiclf_lrp_pro,&
+     &          ppiclf_lrp_ghost, ppiclf_lrp_gp, ppiclf_lrp_restart
+      data ppiclf_lrs, ppiclf_lrp, ppiclf_lrp_int, ppiclf_lrp_pro,&
+     &     ppiclf_lrp_ghost, ppiclf_lrp_gp, ppiclf_lrp_restart /7*0/
+      integer*4, allocatable :: ppiclf_int_slots(:),&
+     &                          ppiclf_ghost_slots(:),&
+     &                          ppiclf_restart_slots(:)
 
 ! Interpolated fields handed over by the fluid solver this stage
 ! (ppiclf_solve_InterpFieldUser): ppiclf_int_given(k) is true once
@@ -77,9 +77,9 @@
       data ppiclf_int_ngiven /0/
 
 ! Real particles
-      real*8, allocatable :: ppiclf_y(:,:), ppiclf_y1(:,:),
-     >   ppiclf_ydot(:,:), ppiclf_ydotc(:,:), ppiclf_rprop(:,:),
-     >   ppiclf_feedbk(:,:)
+      real*8, allocatable :: ppiclf_y(:,:), ppiclf_y1(:,:),&
+     &   ppiclf_ydot(:,:), ppiclf_ydotc(:,:), ppiclf_rprop(:,:),&
+     &   ppiclf_feedbk(:,:)
       integer*4, allocatable :: ppiclf_iprop(:,:)
 
 ! Ghost particles, and the real particles' copy for the neighbour search.
@@ -92,16 +92,16 @@
 ! Overlap grid. PPICLF_PART2CELL_DIST(ip,i): squared particle-to-cell-
 ! center offset, each direction scaled by that cell's length,
 ! sum_l (dx_l/L_l)**2
-      real*8, allocatable :: ppiclf_fluid_grid(:,:),
-     >   ppiclf_int_fld_input(:,:), ppiclf_pro_fld(:,:)
-      real*8, allocatable :: ppiclf_picl_grid(:,:),
-     >   ppiclf_int_fld(:,:), ppiclf_pro_fld_picl(:,:)
-      integer*4, allocatable :: ppiclf_cell_map(:,:),
-     >   ppiclf_cell_map_orig(:,:), ppiclf_cell_map_interp(:,:),
-     >   ppiclf_cell_map_proj(:,:)
+      real*8, allocatable :: ppiclf_fluid_grid(:,:),&
+     &   ppiclf_int_fld_input(:,:), ppiclf_pro_fld(:,:)
+      real*8, allocatable :: ppiclf_picl_grid(:,:),&
+     &   ppiclf_int_fld(:,:), ppiclf_pro_fld_picl(:,:)
+      integer*4, allocatable :: ppiclf_cell_map(:,:),&
+     &   ppiclf_cell_map_orig(:,:), ppiclf_cell_map_interp(:,:),&
+     &   ppiclf_cell_map_proj(:,:)
       real*8, allocatable :: ppiclf_part2cell_dist(:,:)
-      integer*4, allocatable :: ppiclf_part2cell_map(:,:),
-     >   ppiclf_npart2cell(:)
+      integer*4, allocatable :: ppiclf_part2cell_map(:,:),&
+     &   ppiclf_npart2cell(:)
 
 ! Particle walls
       real*8, allocatable :: ppiclf_wall_c(:,:), ppiclf_wall_n(:,:)
@@ -121,8 +121,8 @@
       integer*4, parameter :: ppiclf_max_out = 80
       integer*4 ppiclf_nout
       data ppiclf_nout /-1/
-      integer*4 ppiclf_out_source(ppiclf_max_out),
-     >          ppiclf_out_slot(ppiclf_max_out)
+      integer*4 ppiclf_out_source(ppiclf_max_out),&
+     &          ppiclf_out_slot(ppiclf_max_out)
       character*24 ppiclf_out_name(ppiclf_max_out)
 
 ! Restart (ppiclf_io_ReadRestart): the bin box of the dump. The first
@@ -151,8 +151,8 @@
       else
         allocate(t(n,size(a,2)), stat=ierr)
       end if
-      if (ierr .ne. 0) call ppiclf_exittr(
-     >   'Cannot grow a ppiclF array$',0.0d0,n)
+      if (ierr .ne. 0) call ppiclf_exittr(&
+     &   'Cannot grow a ppiclF array$',0.0d0,n)
       t = 0.0d0
       m = min(size(a,idim), n)
       if (m .gt. 0) then
@@ -174,8 +174,8 @@
       else
         allocate(t(n,size(a,2)), stat=ierr)
       end if
-      if (ierr .ne. 0) call ppiclf_exittr(
-     >   'Cannot grow a ppiclF array$',0.0d0,n)
+      if (ierr .ne. 0) call ppiclf_exittr(&
+     &   'Cannot grow a ppiclF array$',0.0d0,n)
       t = 0
       m = min(size(a,idim), n)
       if (m .gt. 0) then
@@ -193,8 +193,8 @@
       integer*4 n, m, ierr
       integer*4, allocatable :: t(:)
       allocate(t(n), stat=ierr)
-      if (ierr .ne. 0) call ppiclf_exittr(
-     >   'Cannot grow a ppiclF array$',0.0d0,n)
+      if (ierr .ne. 0) call ppiclf_exittr(&
+     &   'Cannot grow a ppiclF array$',0.0d0,n)
       t = 0
       m = min(size(a), n)
       if (m .gt. 0) t(1:m) = a(1:m)
@@ -207,8 +207,8 @@
       integer*4 n, m, ierr
       real*8, allocatable :: t(:,:,:)
       allocate(t(size(a,1),size(a,2),n), stat=ierr)
-      if (ierr .ne. 0) call ppiclf_exittr(
-     >   'Cannot grow a ppiclF array$',0.0d0,n)
+      if (ierr .ne. 0) call ppiclf_exittr(&
+     &   'Cannot grow a ppiclF array$',0.0d0,n)
       t = 0.0d0
       m = min(size(a,3), n)
       if (m .gt. 0) t(:,:,1:m) = a(:,:,1:m)
@@ -237,20 +237,20 @@
 !
       integer*4 n, ierr
 !
-      if (ppiclf_lrs .le. 0) call ppiclf_exittr(
-     >   'Call ppiclf_solve_InitLayout before allocating$',0.0d0,0)
+      if (ppiclf_lrs .le. 0) call ppiclf_exittr(&
+     &   'Call ppiclf_solve_InitLayout before allocating$',0.0d0,0)
       ierr = 0
       if (.not. allocated(ppiclf_y)) then
         n = ppiclf_maxpart
-        allocate(ppiclf_y(ppiclf_lrs,n), ppiclf_y1(ppiclf_lrs,n),
-     >     ppiclf_ydot(ppiclf_lrs,n), ppiclf_ydotc(ppiclf_lrs,n),
-     >     ppiclf_rprop(ppiclf_lrp,n),
-     >     ppiclf_feedbk(ppiclf_lrp_pro,n), ppiclf_iprop(PPICLF_LIP,n),
-     >     ppiclf_cp_map(ppiclf_lrs+ppiclf_lrp,n),
-     >     ppiclf_part2cell_dist(n,27), ppiclf_part2cell_map(n,27),
-     >     ppiclf_npart2cell(n), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the particle arrays$',0.0d0,n)
+        allocate(ppiclf_y(ppiclf_lrs,n), ppiclf_y1(ppiclf_lrs,n),&
+     &     ppiclf_ydot(ppiclf_lrs,n), ppiclf_ydotc(ppiclf_lrs,n),&
+     &     ppiclf_rprop(ppiclf_lrp,n),&
+     &     ppiclf_feedbk(ppiclf_lrp_pro,n), ppiclf_iprop(PPICLF_LIP,n),&
+     &     ppiclf_cp_map(ppiclf_lrs+ppiclf_lrp,n),&
+     &     ppiclf_part2cell_dist(n,27), ppiclf_part2cell_map(n,27),&
+     &     ppiclf_npart2cell(n), stat=ierr)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the particle arrays$',0.0d0,n)
         ppiclf_y = 0.0d0
         ppiclf_y1 = 0.0d0
         ppiclf_ydot = 0.0d0
@@ -266,21 +266,21 @@
 
       if (.not. allocated(ppiclf_rprop_gp)) then
         n = ppiclf_maxghost
-        allocate(ppiclf_rprop_gp(ppiclf_lrp_gp,n),
-     >     ppiclf_iprop_gp(PPICLF_LIP_GP,n), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the ghost arrays$',0.0d0,n)
+        allocate(ppiclf_rprop_gp(ppiclf_lrp_gp,n),&
+     &     ppiclf_iprop_gp(PPICLF_LIP_GP,n), stat=ierr)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the ghost arrays$',0.0d0,n)
         ppiclf_rprop_gp = 0.0d0
         ppiclf_iprop_gp = 0
       end if
 
       if (.not. allocated(ppiclf_fluid_grid)) then
         n = ppiclf_maxfv
-        allocate(ppiclf_fluid_grid(ppiclf_lgrid,n),
-     >     ppiclf_int_fld_input(n,ppiclf_lrp_int),
-     >     ppiclf_pro_fld(n,ppiclf_lrp_pro), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the fluid-cell arrays$',0.0d0,n)
+        allocate(ppiclf_fluid_grid(ppiclf_lgrid,n),&
+     &     ppiclf_int_fld_input(n,ppiclf_lrp_int),&
+     &     ppiclf_pro_fld(n,ppiclf_lrp_pro), stat=ierr)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the fluid-cell arrays$',0.0d0,n)
         ppiclf_fluid_grid = 0.0d0
         ppiclf_int_fld_input = 0.0d0
         ppiclf_pro_fld = 0.0d0
@@ -288,15 +288,15 @@
 
       if (.not. allocated(ppiclf_picl_grid)) then
         n = ppiclf_maxcell
-        allocate(ppiclf_picl_grid(ppiclf_lgrid,n),
-     >     ppiclf_int_fld(ppiclf_lrp_int,n),
-     >     ppiclf_pro_fld_picl(ppiclf_lrp_pro,n),
-     >     ppiclf_cell_map(PPICLF_LRMAX,n),
-     >     ppiclf_cell_map_orig(PPICLF_LRMAX,n),
-     >     ppiclf_cell_map_interp(PPICLF_LRMAX,n),
-     >     ppiclf_cell_map_proj(PPICLF_LRMAX,n), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the overlap-grid arrays$',0.0d0,n)
+        allocate(ppiclf_picl_grid(ppiclf_lgrid,n),&
+     &     ppiclf_int_fld(ppiclf_lrp_int,n),&
+     &     ppiclf_pro_fld_picl(ppiclf_lrp_pro,n),&
+     &     ppiclf_cell_map(PPICLF_LRMAX,n),&
+     &     ppiclf_cell_map_orig(PPICLF_LRMAX,n),&
+     &     ppiclf_cell_map_interp(PPICLF_LRMAX,n),&
+     &     ppiclf_cell_map_proj(PPICLF_LRMAX,n), stat=ierr)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the overlap-grid arrays$',0.0d0,n)
         ppiclf_picl_grid = 0.0d0
         ppiclf_int_fld = 0.0d0
         ppiclf_pro_fld_picl = 0.0d0
@@ -309,8 +309,8 @@
       if (.not. allocated(ppiclf_wall_c)) then
         n = ppiclf_maxwall
         allocate(ppiclf_wall_c(9,n), ppiclf_wall_n(4,n), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the wall arrays$',0.0d0,n)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the wall arrays$',0.0d0,n)
         ppiclf_wall_c = 0.0d0
         ppiclf_wall_n = 0.0d0
       end if
@@ -322,16 +322,16 @@
         ! history packed per particle: drudt Mixt/Plag (3 each),
         ! dTdt Mixt/Plag, T Mixt/Plag
         ppiclf_lrp3 = 10*n
-        allocate(ppiclf_rprop3(ppiclf_lrp3,ppiclf_maxpart),
-     >     ppiclf_TimeBH(n),
-     >     ppiclf_drudtPlag(3,n,ppiclf_maxpart),
-     >     ppiclf_drudtMixt(3,n,ppiclf_maxpart),
-     >     ppiclf_dTdtPlag(n,ppiclf_maxpart),
-     >     ppiclf_dTdtMixt(n,ppiclf_maxpart),
-     >     ppiclf_TMixt(n,ppiclf_maxpart),
-     >     ppiclf_TPlag(n,ppiclf_maxpart), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the unsteady history$',0.0d0,n)
+        allocate(ppiclf_rprop3(ppiclf_lrp3,ppiclf_maxpart),&
+     &     ppiclf_TimeBH(n),&
+     &     ppiclf_drudtPlag(3,n,ppiclf_maxpart),&
+     &     ppiclf_drudtMixt(3,n,ppiclf_maxpart),&
+     &     ppiclf_dTdtPlag(n,ppiclf_maxpart),&
+     &     ppiclf_dTdtMixt(n,ppiclf_maxpart),&
+     &     ppiclf_TMixt(n,ppiclf_maxpart),&
+     &     ppiclf_TPlag(n,ppiclf_maxpart), stat=ierr)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the unsteady history$',0.0d0,n)
       end if
 
       return
@@ -444,15 +444,15 @@
       if (allocated(ppiclf_fluid_grid)) then
         deallocate(ppiclf_fluid_grid)
         allocate(ppiclf_fluid_grid(nrow,ppiclf_maxfv), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the fluid-cell arrays$',0.0d0,nrow)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the fluid-cell arrays$',0.0d0,nrow)
         ppiclf_fluid_grid = 0.0d0
       end if
       if (allocated(ppiclf_picl_grid)) then
         deallocate(ppiclf_picl_grid)
         allocate(ppiclf_picl_grid(nrow,ppiclf_maxcell), stat=ierr)
-        if (ierr .ne. 0) call ppiclf_exittr(
-     >     'Cannot allocate the overlap-grid arrays$',0.0d0,nrow)
+        if (ierr .ne. 0) call ppiclf_exittr(&
+     &     'Cannot allocate the overlap-grid arrays$',0.0d0,nrow)
         ppiclf_picl_grid = 0.0d0
       end if
 

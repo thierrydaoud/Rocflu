@@ -5,39 +5,39 @@
 !
 ! General useage
 !
-      integer*4 :: velocity_model, qs_flag, am_flag, pg_flag,
-     >   collisional_flag, heattransfer_flag, feedback_flag,
-     >   qs_fluct_flag, rmu_flag,
-     >   rmu_fixed_param, rmu_suth_param, qs_fluct_filter_flag,
-     >   qs_fluct_filter_adapt_flag,
-     >   ViscousUnsteady_flag, ppiclf_nUnsteadyData,ppiclf_nTimeBH,
-     >   sbNearest_flag, flow_model,
-     >   HTUnsteady_flag, out_particle_flag, out_gas_flag,
-     >   out_gradgas_flag, out_model_flag
-      real*8 :: rmu_ref, tref, suth, ksp, erest, youngs, poisson,
-     >   mu_slide, theta_roll
-      common /RFLU_ppiclF/ rmu_ref, tref, suth, ksp, erest,
-     >   youngs, poisson, mu_slide, theta_roll,
-     >   velocity_model, qs_flag, am_flag, pg_flag,
-     >   collisional_flag, heattransfer_flag, feedback_flag,
-     >   qs_fluct_flag, rmu_flag,
-     >   rmu_fixed_param, rmu_suth_param, qs_fluct_filter_flag,
-     >   qs_fluct_filter_adapt_flag,
-     >   ViscousUnsteady_flag, ppiclf_nUnsteadyData,ppiclf_nTimeBH,
-     >   sbNearest_flag, flow_model,
-     >   HTUnsteady_flag, out_particle_flag, out_gas_flag,
-     >   out_gradgas_flag, out_model_flag
+      integer*4 :: velocity_model, qs_flag, am_flag, pg_flag,&
+     &   collisional_flag, heattransfer_flag, feedback_flag,&
+     &   qs_fluct_flag, rmu_flag,&
+     &   rmu_fixed_param, rmu_suth_param, qs_fluct_filter_flag,&
+     &   qs_fluct_filter_adapt_flag,&
+     &   ViscousUnsteady_flag, ppiclf_nUnsteadyData,ppiclf_nTimeBH,&
+     &   sbNearest_flag, flow_model,&
+     &   HTUnsteady_flag, out_particle_flag, out_gas_flag,&
+     &   out_gradgas_flag, out_model_flag
+      real*8 :: rmu_ref, tref, suth, ksp, erest, youngs, poisson,&
+     &   mu_slide, theta_roll
+      common /RFLU_ppiclF/ rmu_ref, tref, suth, ksp, erest,&
+     &   youngs, poisson, mu_slide, theta_roll,&
+     &   velocity_model, qs_flag, am_flag, pg_flag,&
+     &   collisional_flag, heattransfer_flag, feedback_flag,&
+     &   qs_fluct_flag, rmu_flag,&
+     &   rmu_fixed_param, rmu_suth_param, qs_fluct_filter_flag,&
+     &   qs_fluct_filter_adapt_flag,&
+     &   ViscousUnsteady_flag, ppiclf_nUnsteadyData,ppiclf_nTimeBH,&
+     &   sbNearest_flag, flow_model,&
+     &   HTUnsteady_flag, out_particle_flag, out_gas_flag,&
+     &   out_gradgas_flag, out_model_flag
 
-      real*8 rpi,rmu,rkappa,rmass,vmag,rhof,dp,rep,rphip,
-     >   rphif,asndf,rmachp,rhop,rhoMixt,reyL,rnu,fac,
-     >   vx,vy,vz,
-     >   rcp_part,rpr,
-     >   mp, re, rem, rcp_fluid
-      common /RFLU_user/ rpi,rmu,rkappa,rmass,vmag,rhof,dp,rep,rphip,
-     >   rphif,asndf,rmachp,rhop,rhoMixt,reyL,rnu,fac,
-     >   vx,vy,vz,
-     >   rcp_part,rpr,
-     >   mp,re, rem, rcp_fluid
+      real*8 rpi,rmu,rkappa,rmass,vmag,rhof,dp,rep,rphip,&
+     &   rphif,asndf,rmachp,rhop,rhoMixt,reyL,rnu,fac,&
+     &   vx,vy,vz,&
+     &   rcp_part,rpr,&
+     &   mp, re, rem, rcp_fluid
+      common /RFLU_user/ rpi,rmu,rkappa,rmass,vmag,rhof,dp,rep,rphip,&
+     &   rphif,asndf,rmachp,rhop,rhoMixt,reyL,rnu,fac,&
+     &   vx,vy,vz,&
+     &   rcp_part,rpr,&
+     &   mp,re, rem, rcp_fluid
 
 !
 ! For misc values
@@ -47,7 +47,7 @@
  
 
 !
-! For ppiclf_user_Fluctuations.f
+! For ppiclf_user_Fluctuations.F90
 !
       integer*4 icpmean
       real*8 upmean, vpmean, wpmean, phipmean
@@ -61,7 +61,7 @@
 
 
 !
-! For ppiclf_user_AddedMass.f
+! For ppiclf_user_AddedMass.F90
 !
       integer*4 nneighbors
       real*8 Fam(3), Wdot_neighbor_mean(3), R_pair(6,6)

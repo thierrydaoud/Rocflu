@@ -1,5 +1,5 @@
 !
-! Unit test of ppiclf_comm_BinCounts (libpicl/source/ppiclf_bincounts.f),
+! Unit test of ppiclf_comm_BinCounts (libpicl/source/ppiclf_bincounts.F90),
 ! run by run_tests.py as unit/bin-counts.
 !   1. Golden table: named bin boxes and the bin counts they must get.
 !   2. Scan: every layout over many boxes and rank counts is valid
@@ -11,8 +11,8 @@
       INTEGER*4 NGOLD
       PARAMETER (NGOLD = 10)
       REAL*8    minLen(3), length(3), golden(3,NGOLD), thick(3)
-      INTEGER*4 nRanks(NGOLD), expected(3,NGOLD), nBins(3), k, ix, iy,
-     >          iz, ip, np, nFail, nCases
+      INTEGER*4 nRanks(NGOLD), expected(3,NGOLD), nBins(3), k, ix, iy,&
+     &          iz, ip, np, nFail, nCases
       CHARACTER*24 label(NGOLD)
 
       ! Filter and neighbour widths of the wedge case
@@ -64,16 +64,16 @@
         CALL ppiclf_comm_BinCounts(golden(:,k),minLen,nRanks(k),nBins)
         IF (ANY(nBins .NE. expected(:,k))) THEN
           nFail = nFail + 1
-          PRINT '(A,A,A,I4,A,3I4,A,3I4)', 'golden ', TRIM(label(k)),
-     >      ', ', nRanks(k), ' ranks: got', nBins, ', expected',
-     >      expected(:,k)
+          PRINT '(A,A,A,I4,A,3I4,A,3I4)', 'golden ', TRIM(label(k)),&
+     &      ', ', nRanks(k), ' ranks: got', nBins, ', expected',&
+     &      expected(:,k)
         END IF
       END DO
 
       ! 2D run: CreateBin passes minLen(3) = length(3), z is never split
       length = (/40.0D-3, 40.0D-3, 1.02D-3/)
-      CALL ppiclf_comm_BinCounts(length,
-     >  (/minLen(1),minLen(2),length(3)/),64,nBins)
+      CALL ppiclf_comm_BinCounts(length,&
+     &  (/minLen(1),minLen(2),length(3)/),64,nBins)
       IF (nBins(3) .NE. 1) THEN
         nFail = nFail + 1
         PRINT '(A,3I4)', '2D run split z: got', nBins
@@ -87,23 +87,23 @@
         DO ix = 0,300
           DO iy = 0,40
             DO iz = 1,3
-              length = (/2.0D-3*1.02D0**ix, 0.8D-3*1.05D0**iy,
-     >                   thick(iz)/)
+              length = (/2.0D-3*1.02D0**ix, 0.8D-3*1.05D0**iy,&
+     &                   thick(iz)/)
               CALL ppiclf_comm_BinCounts(length,minLen,np,nBins)
               nCases = nCases + 1
-              IF (PRODUCT(nBins) .GT. np .OR. ANY(nBins .LT. 1) .OR.
-     >            ANY(length/nBins .LT. minLen)) THEN
+              IF (PRODUCT(nBins) .GT. np .OR. ANY(nBins .LT. 1) .OR.&
+     &            ANY(length/nBins .LT. minLen)) THEN
                 nFail = nFail + 1
-                IF (nFail .LE. 10) PRINT '(A,3ES11.3,A,I5,A,3I5)',
-     >            'invalid layout for', length, ',', np, ' ranks:',
-     >            nBins
+                IF (nFail .LE. 10) PRINT '(A,3ES11.3,A,I5,A,3I5)',&
+     &            'invalid layout for', length, ',', np, ' ranks:',&
+     &            nBins
               END IF
             END DO
           END DO
         END DO
       END DO
 
-      PRINT '(I0,A,I0,A,I0,A)', NGOLD, ' golden boxes, ', nCases,
-     >  ' scanned layouts, ', nFail, ' failures'
+      PRINT '(I0,A,I0,A,I0,A)', NGOLD, ' golden boxes, ', nCases,&
+     &  ' scanned layouts, ', nFail, ' failures'
       IF (nFail .GT. 0) CALL EXIT(1)
       END

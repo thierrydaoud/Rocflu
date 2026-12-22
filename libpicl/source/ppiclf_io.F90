@@ -1,11 +1,11 @@
 !-----------------------------------------------------------------------
 #ifdef PPICLC
-      subroutine ppiclf_io_ReadParticleVTU(filein1,istartoutin,
-     > npart,dp_max)
-     > bind(C, name="ppiclc_io_ReadParticleVTU")
+      subroutine ppiclf_io_ReadParticleVTU(filein1,istartoutin,&
+     & npart,dp_max)&
+     & bind(C, name="ppiclc_io_ReadParticleVTU")
 #else
-      subroutine ppiclf_io_ReadParticleVTU(filein1,istartoutin,
-     > npart,dp_max)
+      subroutine ppiclf_io_ReadParticleVTU(filein1,istartoutin,&
+     & npart,dp_max)
 #endif
       use ppiclf_data
 !
@@ -20,16 +20,16 @@
 ! Internal:
 !
       ! sized by this rank's particle count
-      real*4, allocatable :: rout_pos(:), rout_sln(:), rout_lrp(:),
-     >                       rout_lip(:)
+      real*4, allocatable :: rout_pos(:), rout_sln(:), rout_lrp(:),&
+     &                       rout_lip(:)
       real*8 dp_max
       character*1 dum_read
       character*132 filein2
       integer*8 idisp_pos,idisp_sln,idisp_lrp,idisp_lip,stride_len
-      integer*4 vtu, isize, jx, jy, jz, ivtu_size, ifound, i, npt_total,
-     >          npart_min, npmax, npart, ndiff, iorank, icount_pos,
-     >          icount_sln, icount_lrp, icount_lip, j, ic_pos, ic_sln,
-     >          ic_lrp, ic_lip, pth, ierr, indx1
+      integer*4 vtu, isize, jx, jy, jz, ivtu_size, ifound, i, npt_total,&
+     &          npart_min, npmax, npart, ndiff, iorank, icount_pos,&
+     &          icount_sln, icount_lrp, icount_lip, j, ic_pos, ic_sln,&
+     &          ic_lrp, ic_lip, pth, ierr, indx1
       integer*4 ppiclf_indx1
       external ppiclf_indx1
       character*132 PPICLF_CHSTR
@@ -67,8 +67,8 @@
       if (ppiclf_nid .eq. 0) then
 
       vtu=867+ppiclf_nid
-      open(unit=vtu,file=trim(filein2)
-     >    ,access='stream',form="unformatted")
+      open(unit=vtu,file=trim(filein2)&
+     &    ,access='stream',form="unformatted")
 
       ivtu_size = -1
       ifound = 0
@@ -96,10 +96,10 @@
       stride_len = int(ppiclf_nid,8)*npart_min
       npart = max(0, min(npart_min, npt_total - ppiclf_nid*npart_min))
       call ppiclf_data_GrowPart(npart)
-      allocate(rout_pos(3*max(npart,1)),
-     >         rout_sln(ppiclf_lrs*max(npart,1)),
-     >         rout_lrp(ppiclf_lrp*max(npart,1)),
-     >         rout_lip(3*max(npart,1)))
+      allocate(rout_pos(3*max(npart,1)),&
+     &         rout_sln(ppiclf_lrs*max(npart,1)),&
+     &         rout_lrp(ppiclf_lrp*max(npart,1)),&
+     &         rout_lip(3*max(npart,1)))
 
       iorank = -1
 
@@ -111,47 +111,47 @@
       call ppiclf_byte_read_mpi(rout_pos,icount_pos,pth,ierr)
 
       do i=1,ppiclf_lrs
-         idisp_sln = ivtu_size + isize*(3*npt_total 
-     >                         + (i-1)*npt_total
-     >                         + (1)*stride_len
-     >                         + 1 + i)
+         idisp_sln = ivtu_size + isize*(3*npt_total& 
+     &                         + (i-1)*npt_total&
+     &                         + (1)*stride_len&
+     &                         + 1 + i)
          j = 1 + (i-1)*npart
          icount_sln = npart
 
          call ppiclf_byte_set_view(idisp_sln,pth)
-         call ppiclf_byte_read_mpi(rout_sln(j),icount_sln
-     >                            ,pth,ierr)
+         call ppiclf_byte_read_mpi(rout_sln(j),icount_sln&
+     &                            ,pth,ierr)
       enddo
 
       do i=1,ppiclf_lrp
-         idisp_lrp = ivtu_size + isize*(3*npt_total  
-     >                         + ppiclf_lrs*npt_total
-     >                         + (i-1)*npt_total
-     >                         + (1)*stride_len
-     >                         + 1 + ppiclf_lrs + i)
+         idisp_lrp = ivtu_size + isize*(3*npt_total&  
+     &                         + ppiclf_lrs*npt_total&
+     &                         + (i-1)*npt_total&
+     &                         + (1)*stride_len&
+     &                         + 1 + ppiclf_lrs + i)
 
          j = 1 + (i-1)*npart
          icount_lrp = npart
 
          call ppiclf_byte_set_view(idisp_lrp,pth)
-         call ppiclf_byte_read_mpi(rout_lrp(j),icount_lrp
-     >                            ,pth,ierr)
+         call ppiclf_byte_read_mpi(rout_lrp(j),icount_lrp&
+     &                            ,pth,ierr)
       enddo
 
       do i=1,3
-         idisp_lip = ivtu_size + isize*(3*npt_total  
-     >                         + ppiclf_lrs*npt_total
-     >                         + ppiclf_lrp*npt_total
-     >                         + (i-1)*npt_total
-     >                         + (1)*stride_len
-     >                         + 1 + ppiclf_lrs + ppiclf_lrp + i)
+         idisp_lip = ivtu_size + isize*(3*npt_total&  
+     &                         + ppiclf_lrs*npt_total&
+     &                         + ppiclf_lrp*npt_total&
+     &                         + (i-1)*npt_total&
+     &                         + (1)*stride_len&
+     &                         + 1 + ppiclf_lrs + ppiclf_lrp + i)
 
          j = 1 + (i-1)*npart
          icount_lip = npart
 
          call ppiclf_byte_set_view(idisp_lip,pth)
-         call ppiclf_byte_read_mpi(rout_lip(j),icount_lip
-     >                            ,pth,ierr)
+         call ppiclf_byte_read_mpi(rout_lip(j),icount_lip&
+     &                            ,pth,ierr)
       enddo
 
       call ppiclf_byte_close_mpi(pth,ierr)
@@ -219,12 +219,12 @@
       data      icalld1 /0/
       integer*4 vtu,pth, nvtx_total, ncll_total
       integer*8 idisp_pos,idisp_cll,stride_lenv(8),stride_lenc
-      integer*4 iint, nnp, nxx, ndxgpp1, ndygpp1, ndxygpp1, if_sz, ibin,
-     >          jbin, kbin, il, ir, jl, jr, kl, kr, nbinpa, nbinpb,
-     >          nbinpc, nbinpd, nbinpe, nbinpf, nbinpg, nbinph, i, j, k,
-     >          ii, npa, npb, npc, npd, npe, npf, npg, nph, 
-     >          ioff_dum, itype, iorank, if_cll, if_pos, icount_pos, 
-     >          icount_cll, ierr, isize, ivtu_size
+      integer*4 iint, nnp, nxx, ndxgpp1, ndygpp1, ndxygpp1, if_sz, ibin,&
+     &          jbin, kbin, il, ir, jl, jr, kl, kr, nbinpa, nbinpb,&
+     &          nbinpc, nbinpd, nbinpe, nbinpf, nbinpg, nbinph, i, j, k,&
+     &          ii, npa, npb, npc, npd, npe, npf, npg, nph,& 
+     &          ioff_dum, itype, iorank, if_cll, if_pos, icount_pos,& 
+     &          icount_cll, ierr, isize, ivtu_size
       real*4 rpoint(3)
       integer*4 istartout
       common /ppiclf_io_restart/ istartout
@@ -248,8 +248,8 @@
       nxx   = PPICLF_NPART
 
       nvtx_total = (ppiclf_n_bins(1)+1)*(ppiclf_n_bins(2)+1)
-      if (ppiclf_ndim .gt. 2) 
-     >    nvtx_total = nvtx_total*(ppiclf_n_bins(3)+1)
+      if (ppiclf_ndim .gt. 2)& 
+     &    nvtx_total = nvtx_total*(ppiclf_n_bins(3)+1)
       ncll_total = ppiclf_n_bins(1)*ppiclf_n_bins(2)
       if (ppiclf_ndim .gt. 2) ncll_total = ncll_total*ppiclf_n_bins(3)
 
@@ -270,8 +270,8 @@
       ibin = modulo(ppiclf_nid,ppiclf_n_bins(1))
       jbin = modulo(ppiclf_nid/ppiclf_n_bins(1),ppiclf_n_bins(2))
       kbin = 0
-      if (ppiclf_ndim .eq. 3)
-     >kbin = ppiclf_nid/(ppiclf_n_bins(1)*ppiclf_n_bins(2))
+      if (ppiclf_ndim .eq. 3)&
+     &kbin = ppiclf_nid/(ppiclf_n_bins(1)*ppiclf_n_bins(2))
 
       il = ibin
       ir = ibin+1
@@ -305,8 +305,8 @@
       stride_lenv(8) = 0
  
       stride_lenc = 0
-      if (ppiclf_nid .le. 
-     >      ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+      if (ppiclf_nid .le.& 
+     &      ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          stride_lenv(1) = nbinpa
          stride_lenv(2) = nbinpb
          stride_lenv(3) = nbinpc
@@ -402,20 +402,20 @@
          i = modulo(ii,ppiclf_n_bins(1))
          j = modulo(ii/ppiclf_n_bins(1),ppiclf_n_bins(2))
          k = 0
-         if (ppiclf_ndim .eq. 3)
-     >   k = ii/(ppiclf_n_bins(1)*ppiclf_n_bins(2))
+         if (ppiclf_ndim .eq. 3)&
+     &   k = ii/(ppiclf_n_bins(1)*ppiclf_n_bins(2))
           
-c     do K=0,ppiclf_n_bins(3)-1
+!     do K=0,ppiclf_n_bins(3)-1
          kl = K
          kr = K
          if (ppiclf_ndim .eq. 3) then
             kl = K
             kr = K+1
          endif
-c     do J=0,ppiclf_n_bins(2)-1
+!     do J=0,ppiclf_n_bins(2)-1
          jl = J
          jr = J+1
-c     do I=0,ppiclf_n_bins(1)-1
+!     do I=0,ppiclf_n_bins(1)-1
          il = I
          ir = I+1
 
@@ -446,8 +446,8 @@ c     do I=0,ppiclf_n_bins(1)-1
             write(vtu,'(I0,A)',advance='no')  npc, ' '
             write(vtu,'(I0)'  ,advance='yes') npd
          endif
-c     enddo
-c     enddo
+!     enddo
+!     enddo
       enddo
       write(vtu,'(A)',advance='yes')  '    </DataArray>'
 
@@ -485,10 +485,10 @@ c     enddo
       write(vtu,'(A)',advance='no') ' <AppendedData encoding="raw">'
       close(vtu)
 
-c1511 continue
+!1511 continue
 
-      open(unit=vtu,file=vtufile,access='stream',form="unformatted"
-     >    ,position='append')
+      open(unit=vtu,file=vtufile,access='stream',form="unformatted"&
+     &    ,position='append')
       write(vtu) '_'
       close(vtu)
 
@@ -504,8 +504,8 @@ c1511 continue
 
       ! integer write
       if (ppiclf_nid .eq. 0) then
-        open(unit=vtu,file=vtufile,access='stream',form="unformatted"
-     >      ,position='append')
+        open(unit=vtu,file=vtufile,access='stream',form="unformatted"&
+     &      ,position='append')
         write(vtu) if_pos
         close(vtu)
       endif
@@ -518,16 +518,16 @@ c1511 continue
 
       ! point A
       icount_pos = 0
-      if (ppiclf_nid .le. 
-     >    ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+      if (ppiclf_nid .le.& 
+     &    ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          icount_pos = 3
       endif
       idisp_pos  = ivtu_size + isize*(3*stride_lenv(1) + 1)
       rpoint(1)  = sngl(ppiclf_bin_pos(1,1))
       rpoint(2)  = sngl(ppiclf_bin_pos(1,2))
       rpoint(3)  = 0.0
-      if (ppiclf_ndim .eq. 3)
-     >rpoint(3)  = sngl(ppiclf_bin_pos(1,3))
+      if (ppiclf_ndim .eq. 3)&
+     &rpoint(3)  = sngl(ppiclf_bin_pos(1,3))
       call ppiclf_byte_set_view(idisp_pos,pth)
       call ppiclf_byte_write_mpi(rpoint,icount_pos,iorank,pth,ierr)
 
@@ -537,8 +537,8 @@ c1511 continue
          ! point B
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3   *stride_lenv(2) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (ibin .eq. ppiclf_n_bins(1)-1) then
             icount_pos = 3
             rpoint(1)  = sngl(ppiclf_bin_pos(2,1))
@@ -552,8 +552,8 @@ c1511 continue
          ! point C
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3   *stride_lenv(3) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (jbin .eq. ppiclf_n_bins(2)-1) then
             icount_pos = 3
             rpoint(1)  = sngl(ppiclf_bin_pos(1,1))
@@ -567,8 +567,8 @@ c1511 continue
          ! point E
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3   *stride_lenv(5) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (kbin .eq. ppiclf_n_bins(3)-1) then
             icount_pos = 3
             rpoint(1)  = sngl(ppiclf_bin_pos(1,1))
@@ -582,8 +582,8 @@ c1511 continue
          ! point D
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3   *stride_lenv(4) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (ibin .eq. ppiclf_n_bins(1)-1) then
          if (jbin .eq. ppiclf_n_bins(2)-1) then
             icount_pos = 3
@@ -599,8 +599,8 @@ c1511 continue
          ! point F
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3   *stride_lenv(6) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (ibin .eq. ppiclf_n_bins(1)-1) then
          if (kbin .eq. ppiclf_n_bins(3)-1) then
             icount_pos = 3
@@ -616,8 +616,8 @@ c1511 continue
          ! point G
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3   *stride_lenv(7) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (jbin .eq. ppiclf_n_bins(2)-1) then
          if (kbin .eq. ppiclf_n_bins(3)-1) then
             icount_pos = 3
@@ -633,8 +633,8 @@ c1511 continue
          ! point H
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3   *stride_lenv(8) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (ibin .eq. ppiclf_n_bins(1)-1) then
          if (jbin .eq. ppiclf_n_bins(2)-1) then
          if (kbin .eq. ppiclf_n_bins(3)-1) then
@@ -656,8 +656,8 @@ c1511 continue
          ! point B
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3*stride_lenv(2) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (ibin .eq. ppiclf_n_bins(1)-1) then
             icount_pos = 3
             rpoint(1)  = sngl(ppiclf_bin_pos(2,1))
@@ -671,8 +671,8 @@ c1511 continue
          ! point C
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3*stride_lenv(3) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (jbin .eq. ppiclf_n_bins(2)-1) then
             icount_pos = 3
             rpoint(1)  = sngl(ppiclf_bin_pos(1,1))
@@ -686,8 +686,8 @@ c1511 continue
          ! point D
          icount_pos = 0
          idisp_pos  = ivtu_size + isize*(3*stride_lenv(4) + 1)
-         if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+         if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          if (ibin .eq. ppiclf_n_bins(1)-1) then
          if (jbin .eq. ppiclf_n_bins(2)-1) then
             icount_pos = 3
@@ -710,8 +710,8 @@ c1511 continue
 
       ! integer write
       if (ppiclf_nid .eq. 0) then
-        open(unit=vtu,file=vtufile,access='stream',form="unformatted"
-     >      ,position='append')
+        open(unit=vtu,file=vtufile,access='stream',form="unformatted"&
+     &      ,position='append')
         write(vtu) if_cll
         close(vtu)
       endif
@@ -723,11 +723,11 @@ c1511 continue
 
       !
       ! cell values
-      idisp_cll = ivtu_size + isize*(3*(nvtx_total) 
-     >     + 1*stride_lenc + 2)
+      idisp_cll = ivtu_size + isize*(3*(nvtx_total)& 
+     &     + 1*stride_lenc + 2)
       icount_cll = 0
-      if (ppiclf_nid .le. 
-     >       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
+      if (ppiclf_nid .le.& 
+     &       ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)-1) then
          icount_cll = 1
       endif
       rpoint(1)  = real(nxx)
@@ -774,10 +774,10 @@ c1511 continue
       data      icalld1 /0/
       integer*4 vtu,pth,prevs(2,ppiclf_np)
       integer*8 idisp_pos,idisp_fld,stride_len
-      integer*4 iint, nnp, nxx, npt_total, jx, jy, jz, if_sz, isize,
-     >          if_pos, if_fld, ic_pos, ic_fld, i, j, k, nps, nglob,
-     >          nkey, ndum, icount_pos, icount_fld, iorank, ierr,
-     >          ivtu_size
+      integer*4 iint, nnp, nxx, npt_total, jx, jy, jz, if_sz, isize,&
+     &          if_pos, if_fld, ic_pos, ic_fld, i, j, k, nps, nglob,&
+     &          nkey, ndum, icount_pos, icount_fld, iorank, ierr,&
+     &          ivtu_size
       integer*4 ppiclf_iglsum
       external ppiclf_iglsum
       integer*4 istartout
@@ -798,8 +798,8 @@ c1511 continue
 
       nnp   = ppiclf_np
       nxx   = PPICLF_NPART
-      allocate(rout_pos(3*max(nxx,1)),
-     >         rout_fld(max(ppiclf_nout,1)*max(nxx,1)))
+      allocate(rout_pos(3*max(nxx,1)),&
+     &         rout_fld(max(ppiclf_nout,1)*max(nxx,1)))
 
       npt_total = ppiclf_iglsum(nxx,1)
 
@@ -861,10 +861,10 @@ c1511 continue
       nglob = 1 ! unique key to sort by
       nkey  = 1 ! number of keys (just 1 here)
       ndum = 2
-      call pfgslib_crystal_ituple_transfer(ppiclf_cr_hndl,prevs,
-     >                 ndum,nnp,nnp,nps)
-      call pfgslib_crystal_ituple_sort(ppiclf_cr_hndl,prevs,
-     >                 ndum,nnp,nglob,nkey)
+      call pfgslib_crystal_ituple_transfer(ppiclf_cr_hndl,prevs,&
+     &                 ndum,nnp,nnp,nps)
+      call pfgslib_crystal_ituple_sort(ppiclf_cr_hndl,prevs,&
+     &                 ndum,nnp,nglob,nkey)
 
       stride_len = 0
       if (ppiclf_nid .ne. 0) then
@@ -936,8 +936,8 @@ c1511 continue
 
 
       do k=1,ppiclf_nout
-         call ppiclf_io_WriteDataArrayVTU(vtu,trim(ppiclf_out_name(k))
-     >                                   ,1,iint)
+         call ppiclf_io_WriteDataArrayVTU(vtu,trim(ppiclf_out_name(k))&
+     &                                   ,1,iint)
          iint = iint + 1*isize*npt_total + isize
       enddo
 
@@ -969,8 +969,8 @@ c1511 continue
       write(vtu,'(A)',advance='no') ' <AppendedData encoding="raw">'
       close(vtu)
 
-      open(unit=vtu,file=vtufile,access='stream',form="unformatted"
-     >    ,position='append')
+      open(unit=vtu,file=vtufile,access='stream',form="unformatted"&
+     &    ,position='append')
       write(vtu) '_'
       close(vtu)
 
@@ -990,8 +990,8 @@ c1511 continue
 
       ! integer write
       if (ppiclf_nid .eq. 0) then
-        open(unit=vtu,file=vtufile,access='stream',form="unformatted"
-     >      ,position='append')
+        open(unit=vtu,file=vtufile,access='stream',form="unformatted"&
+     &      ,position='append')
         write(vtu) if_pos
         close(vtu)
       endif
@@ -1007,15 +1007,15 @@ c1511 continue
       call mpi_barrier(ppiclf_comm,ierr)
 
       do k=1,ppiclf_nout
-         idisp_fld = ivtu_size + isize*(3*npt_total
-     >                         + (k-1)*npt_total
-     >                         + (1)*stride_len
-     >                         + 1 + k)
+         idisp_fld = ivtu_size + isize*(3*npt_total&
+     &                         + (k-1)*npt_total&
+     &                         + (1)*stride_len&
+     &                         + 1 + k)
 
          ! integer write
          if (ppiclf_nid .eq. 0) then
-           open(unit=vtu,file=vtufile,access='stream',form="unformatted"
-     >         ,position='append')
+           open(unit=vtu,file=vtufile,access='stream',form="unformatted"&
+     &         ,position='append')
            write(vtu) if_fld
            close(vtu)
          endif
@@ -1027,8 +1027,8 @@ c1511 continue
          ! write
          call ppiclf_byte_open_mpi(vtufile,pth,.false.,ierr)
          call ppiclf_byte_set_view(idisp_fld,pth)
-         call ppiclf_byte_write_mpi(rout_fld(j),icount_fld,iorank,pth
-     >                             ,ierr)
+         call ppiclf_byte_write_mpi(rout_fld(j),icount_fld,iorank,pth&
+     &                             ,ierr)
          call ppiclf_byte_close_mpi(pth,ierr)
       enddo
 
@@ -1071,8 +1071,8 @@ c1511 continue
       integer*4 k, nslot
 !
       if (islot .eq. 0 .and. isource .ne. PPICLF_OUT_TAG) return
-      if (ppiclf_nout .ge. ppiclf_max_out) call ppiclf_exittr(
-     >   'AddOutputField: too many output fields$',0.0d0,ppiclf_nout)
+      if (ppiclf_nout .ge. ppiclf_max_out) call ppiclf_exittr(&
+     &   'AddOutputField: too many output fields$',0.0d0,ppiclf_nout)
 
       if (isource .eq. PPICLF_OUT_Y) then
          nslot = ppiclf_lrs
@@ -1081,18 +1081,18 @@ c1511 continue
       elseif (isource .eq. PPICLF_OUT_TAG) then
          nslot = PPICLF_LIP
       else
-         call ppiclf_exittr('AddOutputField: unknown source$',0.0d0,
-     >                      isource)
+         call ppiclf_exittr('AddOutputField: unknown source$',0.0d0,&
+     &                      isource)
       endif
-      if (islot .lt. 1 .or. islot .gt. nslot) call ppiclf_exittr(
-     >   'AddOutputField: slot out of range$',0.0d0,islot)
+      if (islot .lt. 1 .or. islot .gt. nslot) call ppiclf_exittr(&
+     &   'AddOutputField: slot out of range$',0.0d0,islot)
 
-      if (len_trim(fname) .lt. 1 .or. len_trim(fname) .gt.
-     >    len(ppiclf_out_name(1))) call ppiclf_exittr(
-     >   'AddOutputField: empty or too long name$',0.0d0,islot)
+      if (len_trim(fname) .lt. 1 .or. len_trim(fname) .gt.&
+     &    len(ppiclf_out_name(1))) call ppiclf_exittr(&
+     &   'AddOutputField: empty or too long name$',0.0d0,islot)
       do k=1,ppiclf_nout
-         if (ppiclf_out_name(k) .eq. fname) call ppiclf_exittr(
-     >      'AddOutputField: name used twice$',0.0d0,k)
+         if (ppiclf_out_name(k) .eq. fname) call ppiclf_exittr(&
+     &      'AddOutputField: name used twice$',0.0d0,k)
       enddo
 
       ppiclf_nout = ppiclf_nout + 1
@@ -1175,21 +1175,21 @@ c1511 continue
       call ppiclf_printsi('  -Problem dimensions     :$',ppiclf_ndim)
       call ppiclf_printsi('  -Integration method     :$',ppiclf_imethod)
       call ppiclf_printsi('  -Number of bins total   :$',nbin_total)
-      call ppiclf_printsi('  -Number of bins (x)     :$',
-     >                    ppiclf_n_bins(1))
-      call ppiclf_printsi('  -Number of bins (y)     :$'
-     >                    ,ppiclf_n_bins(2))
-      if (ppiclf_ndim .gt. 2)
-     >call ppiclf_printsi('  -Number of bins (z)     :$'
-     >                    ,ppiclf_n_bins(3))
+      call ppiclf_printsi('  -Number of bins (x)     :$',&
+     &                    ppiclf_n_bins(1))
+      call ppiclf_printsi('  -Number of bins (y)     :$'&
+     &                    ,ppiclf_n_bins(2))
+      if (ppiclf_ndim .gt. 2)&
+     &call ppiclf_printsi('  -Number of bins (z)     :$'&
+     &                    ,ppiclf_n_bins(3))
       call ppiclf_printsr('  -Bin xl coordinate      :$',ppiclf_binb(1))
       call ppiclf_printsr('  -Bin xr coordinate      :$',ppiclf_binb(2))
       call ppiclf_printsr('  -Bin yl coordinate      :$',ppiclf_binb(3))
       call ppiclf_printsr('  -Bin yr coordinate      :$',ppiclf_binb(4))
-      if (ppiclf_ndim .gt. 2)
-     >call ppiclf_printsr('  -Bin zl coordinate      :$',ppiclf_binb(5))
-      if (ppiclf_ndim .gt. 2)
-     >call ppiclf_printsr('  -Bin zr coordinate      :$',ppiclf_binb(6))
+      if (ppiclf_ndim .gt. 2)&
+     &call ppiclf_printsr('  -Bin zl coordinate      :$',ppiclf_binb(5))
+      if (ppiclf_ndim .gt. 2)&
+     &call ppiclf_printsr('  -Bin zr coordinate      :$',ppiclf_binb(6))
 
       call ppiclf_prints('  End General Info$')
 
@@ -1205,8 +1205,8 @@ c1511 continue
 !
 ! Internal:
 !
-      integer*4 nel_max_orig, nel_min_orig, nel_total_orig, nel_max_map,
-     >          nel_min_map, nel_total_map
+      integer*4 nel_max_orig, nel_min_orig, nel_total_orig, nel_max_map,&
+     &          nel_min_map, nel_total_map
       integer*4 ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
       external ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
 !
@@ -1291,15 +1291,15 @@ c1511 continue
       integer*4 iunit, fh, ierr, j, k, nhist, nsaved, nnz
       integer*4 saved(ppiclf_lrp)
       integer*4 status(MPI_STATUS_SIZE)
-      integer*4 sty(ppiclf_lrs), str(ppiclf_lrp), sti(PPICLF_LIP),
-     >          sth(max(ppiclf_lrp3,1)), stf(ppiclf_lrp_pro),
-     >          shi(PPICLF_LIP)
-      integer*8 nlocal, ntotal, npart_rank(ppiclf_np), header_size,
-     >          ncells, ncell_rank(ppiclf_np), nnzl,
-     >          nnz_rank(ppiclf_np), perpart
+      integer*4 sty(ppiclf_lrs), str(ppiclf_lrp), sti(PPICLF_LIP),&
+     &          sth(max(ppiclf_lrp3,1)), stf(ppiclf_lrp_pro),&
+     &          shi(PPICLF_LIP)
+      integer*8 nlocal, ntotal, npart_rank(ppiclf_np), header_size,&
+     &          ncells, ncell_rank(ppiclf_np), nnzl,&
+     &          nnz_rank(ppiclf_np), perpart
       integer(kind=MPI_OFFSET_KIND) offset
-      real*8 shy(ppiclf_lrs), shr(ppiclf_lrp),
-     >       shh(max(ppiclf_lrp3,1)), shf(ppiclf_lrp_pro)
+      real*8 shy(ppiclf_lrs), shr(ppiclf_lrp),&
+     &       shh(max(ppiclf_lrp3,1)), shf(ppiclf_lrp_pro)
       integer*4, allocatable :: cells(:)
       real*8, allocatable :: nonzero(:,:), props(:,:)
 !
@@ -1317,17 +1317,17 @@ c1511 continue
       nhist = max(ppiclf_nUnsteadyData,0)
 
       nlocal = ppiclf_npart
-      call mpi_allgather(nlocal,1,MPI_INTEGER8,npart_rank,1,
-     >                   MPI_INTEGER8,ppiclf_comm,ierr)
+      call mpi_allgather(nlocal,1,MPI_INTEGER8,npart_rank,1,&
+     &                   MPI_INTEGER8,ppiclf_comm,ierr)
       ntotal = sum(npart_rank)
       ncells = ppiclf_nFVCells
-      call mpi_allgather(ncells,1,MPI_INTEGER8,ncell_rank,1,
-     >                   MPI_INTEGER8,ppiclf_comm,ierr)
+      call mpi_allgather(ncells,1,MPI_INTEGER8,ncell_rank,1,&
+     &                   MPI_INTEGER8,ppiclf_comm,ierr)
 
       allocate(props(max(nsaved,1),max(nlocal,1_8)))
-      if (nlocal .gt. 0 .and. nsaved .gt. 0)
-     >   props(1:nsaved,1:nlocal) =
-     >      ppiclf_rprop(saved(1:nsaved),1:nlocal)
+      if (nlocal .gt. 0 .and. nsaved .gt. 0)&
+     &   props(1:nsaved,1:nlocal) =&
+     &      ppiclf_rprop(saved(1:nsaved),1:nlocal)
 
       ! columns with the same bits for every particle of every rank
       sth = 1
@@ -1335,46 +1335,46 @@ c1511 continue
       call ppiclf_io_SharedColumns(ppiclf_y,ppiclf_lrs,nlocal,sty,shy)
       call ppiclf_io_SharedColumns(props,nsaved,nlocal,str,shr)
       call ppiclf_io_SharedTags(ppiclf_iprop,PPICLF_LIP,nlocal,sti,shi)
-      if (ppiclf_lrp3 .gt. 0)
-     >   call ppiclf_io_SharedColumns(ppiclf_rprop3,ppiclf_lrp3,nlocal,
-     >                                sth,shh)
-      call ppiclf_io_SharedColumns(ppiclf_feedbk,ppiclf_lrp_pro,nlocal,
-     >                             stf,shf)
-      perpart = 8*count(sty .eq. 1) + 8*count(str(1:nsaved) .eq. 1)
-     >        + 4*count(sti .eq. 1)
-     >        + 8*count(sth(1:ppiclf_lrp3) .eq. 1)
-     >        + 8*count(stf .eq. 1)
+      if (ppiclf_lrp3 .gt. 0)&
+     &   call ppiclf_io_SharedColumns(ppiclf_rprop3,ppiclf_lrp3,nlocal,&
+     &                                sth,shh)
+      call ppiclf_io_SharedColumns(ppiclf_feedbk,ppiclf_lrp_pro,nlocal,&
+     &                             stf,shf)
+      perpart = 8*count(sty .eq. 1) + 8*count(str(1:nsaved) .eq. 1)&
+     &        + 4*count(sti .eq. 1)&
+     &        + 8*count(sth(1:ppiclf_lrp3) .eq. 1)&
+     &        + 8*count(stf .eq. 1)
 
       ! this rank's cells with a projected field not 0 (bit pattern)
       allocate(cells(max(ncells,1_8)))
       nnz = 0
       do j=1,int(ncells,4)
-         if (any(transfer(ppiclf_pro_fld(j,1:ppiclf_lrp_pro),1_8,
-     >                    ppiclf_lrp_pro) .ne. 0_8)) then
+         if (any(transfer(ppiclf_pro_fld(j,1:ppiclf_lrp_pro),1_8,&
+     &                    ppiclf_lrp_pro) .ne. 0_8)) then
             nnz = nnz + 1
             cells(nnz) = j
          endif
       enddo
       nnzl = nnz
-      call mpi_allgather(nnzl,1,MPI_INTEGER8,nnz_rank,1,
-     >                   MPI_INTEGER8,ppiclf_comm,ierr)
+      call mpi_allgather(nnzl,1,MPI_INTEGER8,nnz_rank,1,&
+     &                   MPI_INTEGER8,ppiclf_comm,ierr)
 
       if (ppiclf_nid .eq. 0) then
-         open(newunit=iunit,file=fname,form='unformatted',
-     >        access='stream',status='replace',iostat=ierr)
-         if (ierr .ne. 0)
-     >      call ppiclf_exittr('Cannot open particle dump$',0.0d0,0)
-         write(iunit) 'PPICLDMP', 4_4, istep, time,
-     >      int(ppiclf_np,4), ntotal,
-     >      int(ppiclf_lrs,4), int(ppiclf_lrp,4), int(PPICLF_LIP,4),
-     >      int(ppiclf_lrp3,4), int(ppiclf_lrp_pro,4), int(nhist,4),
-     >      int(ppiclf_nTimeBH,4)
+         open(newunit=iunit,file=fname,form='unformatted',&
+     &        access='stream',status='replace',iostat=ierr)
+         if (ierr .ne. 0)&
+     &      call ppiclf_exittr('Cannot open particle dump$',0.0d0,0)
+         write(iunit) 'PPICLDMP', 4_4, istep, time,&
+     &      int(ppiclf_np,4), ntotal,&
+     &      int(ppiclf_lrs,4), int(ppiclf_lrp,4), int(PPICLF_LIP,4),&
+     &      int(ppiclf_lrp3,4), int(ppiclf_lrp_pro,4), int(nhist,4),&
+     &      int(ppiclf_nTimeBH,4)
          if (nhist .gt. 0) write(iunit) ppiclf_TimeBH(1:nhist)
          write(iunit) ppiclf_n_bins, ppiclf_binb, ppiclf_bins_dx
          write(iunit) int(ppiclf_nout,4)
          do k=1,ppiclf_nout
-            write(iunit) int(ppiclf_out_source(k),4),
-     >                   int(ppiclf_out_slot(k),4), ppiclf_out_name(k)
+            write(iunit) int(ppiclf_out_source(k),4),&
+     &                   int(ppiclf_out_slot(k),4), ppiclf_out_name(k)
          enddo
          write(iunit) int(nsaved,4), saved(1:nsaved)
          write(iunit) sty, shy
@@ -1390,39 +1390,39 @@ c1511 continue
       endif
       call mpi_bcast(header_size,1,MPI_INTEGER8,0,ppiclf_comm,ierr)
 
-      call mpi_file_open(ppiclf_comm,fname,MPI_MODE_WRONLY,
-     >                   MPI_INFO_NULL,fh,ierr)
-      if (ierr .ne. MPI_SUCCESS)
-     >   call ppiclf_exittr('Cannot open particle dump$',0.0d0,0)
+      call mpi_file_open(ppiclf_comm,fname,MPI_MODE_WRONLY,&
+     &                   MPI_INFO_NULL,fh,ierr)
+      if (ierr .ne. MPI_SUCCESS)&
+     &   call ppiclf_exittr('Cannot open particle dump$',0.0d0,0)
 
       offset = header_size
       do k=1,ppiclf_nid
-         offset = offset + npart_rank(k)*perpart
-     >                   + nnz_rank(k)*(4 + 8*ppiclf_lrp_pro)
+         offset = offset + npart_rank(k)*perpart&
+     &                   + nnz_rank(k)*(4 + 8*ppiclf_lrp_pro)
       enddo
 
-      call ppiclf_io_WriteColumns(fh,offset,ppiclf_y,ppiclf_lrs,
-     >                            nlocal,sty)
+      call ppiclf_io_WriteColumns(fh,offset,ppiclf_y,ppiclf_lrs,&
+     &                            nlocal,sty)
       call ppiclf_io_WriteColumns(fh,offset,props,nsaved,nlocal,str)
       deallocate(props)
-      call ppiclf_io_WriteTags(fh,offset,ppiclf_iprop,PPICLF_LIP,
-     >                         nlocal,sti)
-      if (ppiclf_lrp3 .gt. 0)
-     >   call ppiclf_io_WriteColumns(fh,offset,ppiclf_rprop3,
-     >                               ppiclf_lrp3,nlocal,sth)
+      call ppiclf_io_WriteTags(fh,offset,ppiclf_iprop,PPICLF_LIP,&
+     &                         nlocal,sti)
+      if (ppiclf_lrp3 .gt. 0)&
+     &   call ppiclf_io_WriteColumns(fh,offset,ppiclf_rprop3,&
+     &                               ppiclf_lrp3,nlocal,sth)
       ! the feedback to the gas, which the next stage projects first
-      call ppiclf_io_WriteColumns(fh,offset,ppiclf_feedbk,
-     >                            ppiclf_lrp_pro,nlocal,stf)
+      call ppiclf_io_WriteColumns(fh,offset,ppiclf_feedbk,&
+     &                            ppiclf_lrp_pro,nlocal,stf)
       ! the fields projected to this rank's fluid cells, which the next
       ! stage reads: the cells not 0, then their values
-      call mpi_file_write_at_all(fh,offset,cells,nnz,MPI_INTEGER4,
-     >                           status,ierr)
+      call mpi_file_write_at_all(fh,offset,cells,nnz,MPI_INTEGER4,&
+     &                           status,ierr)
       offset = offset + 4*nnzl
       allocate(nonzero(max(nnz,1),ppiclf_lrp_pro))
-      if (nnz .gt. 0) nonzero(1:nnz,:) =
-     >   ppiclf_pro_fld(cells(1:nnz),1:ppiclf_lrp_pro)
-      call mpi_file_write_at_all(fh,offset,nonzero,
-     >   nnz*ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,status,ierr)
+      if (nnz .gt. 0) nonzero(1:nnz,:) =&
+     &   ppiclf_pro_fld(cells(1:nnz),1:ppiclf_lrp_pro)
+      call mpi_file_write_at_all(fh,offset,nonzero,&
+     &   nnz*ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,status,ierr)
       deallocate(nonzero,cells)
 
       call mpi_file_close(fh,ierr)
@@ -1446,8 +1446,8 @@ c1511 continue
       real*8 a(ncol,*), shared(*)
 !
       integer*4 ierr, j
-      integer*8 i, bits, lo(max(ncol,1)), hi(max(ncol,1)),
-     >          glo(max(ncol,1)), ghi(max(ncol,1))
+      integer*8 i, bits, lo(max(ncol,1)), hi(max(ncol,1)),&
+     &          glo(max(ncol,1)), ghi(max(ncol,1))
 !
       if (ncol .le. 0) return
       lo = huge(1_8)
@@ -1459,10 +1459,10 @@ c1511 continue
             hi(j) = max(hi(j),bits)
          enddo
       enddo
-      call mpi_allreduce(lo,glo,ncol,MPI_INTEGER8,MPI_MIN,
-     >                   ppiclf_comm,ierr)
-      call mpi_allreduce(hi,ghi,ncol,MPI_INTEGER8,MPI_MAX,
-     >                   ppiclf_comm,ierr)
+      call mpi_allreduce(lo,glo,ncol,MPI_INTEGER8,MPI_MIN,&
+     &                   ppiclf_comm,ierr)
+      call mpi_allreduce(hi,ghi,ncol,MPI_INTEGER8,MPI_MAX,&
+     &                   ppiclf_comm,ierr)
       do j=1,ncol
          stored(j) = 1
          shared(j) = 0.0d0
@@ -1487,8 +1487,8 @@ c1511 continue
       integer*4 ncol, stored(*), a(ncol,*), shared(*)
       integer*8 n
 !
-      integer*4 ierr, j, lo(max(ncol,1)), hi(max(ncol,1)),
-     >          glo(max(ncol,1)), ghi(max(ncol,1))
+      integer*4 ierr, j, lo(max(ncol,1)), hi(max(ncol,1)),&
+     &          glo(max(ncol,1)), ghi(max(ncol,1))
       integer*8 i
 !
       if (ncol .le. 0) return
@@ -1500,10 +1500,10 @@ c1511 continue
             hi(j) = max(hi(j),a(j,i))
          enddo
       enddo
-      call mpi_allreduce(lo,glo,ncol,MPI_INTEGER4,MPI_MIN,
-     >                   ppiclf_comm,ierr)
-      call mpi_allreduce(hi,ghi,ncol,MPI_INTEGER4,MPI_MAX,
-     >                   ppiclf_comm,ierr)
+      call mpi_allreduce(lo,glo,ncol,MPI_INTEGER4,MPI_MIN,&
+     &                   ppiclf_comm,ierr)
+      call mpi_allreduce(hi,ghi,ncol,MPI_INTEGER4,MPI_MAX,&
+     &                   ppiclf_comm,ierr)
       do j=1,ncol
          stored(j) = 1
          shared(j) = 0
@@ -1545,8 +1545,8 @@ c1511 continue
             enddo
          endif
       enddo
-      call mpi_file_write_at_all(fh,offset,packed,int(nkept*n,4),
-     >                           MPI_DOUBLE_PRECISION,status,ierr)
+      call mpi_file_write_at_all(fh,offset,packed,int(nkept*n,4),&
+     &                           MPI_DOUBLE_PRECISION,status,ierr)
       offset = offset + 8*nkept*n
       deallocate(packed)
 
@@ -1580,8 +1580,8 @@ c1511 continue
             enddo
          endif
       enddo
-      call mpi_file_write_at_all(fh,offset,packed,int(nkept*n,4),
-     >                           MPI_INTEGER4,status,ierr)
+      call mpi_file_write_at_all(fh,offset,packed,int(nkept*n,4),&
+     &                           MPI_INTEGER4,status,ierr)
       offset = offset + 4*nkept*n
       deallocate(packed)
 
@@ -1609,8 +1609,8 @@ c1511 continue
 !
       nkept = count(stored(1:ncol) .eq. 1)
       allocate(packed(max(nkept,1),max(n,1_8)))
-      call mpi_file_read_at_all(fh,offset,packed,int(nkept*n,4),
-     >                          MPI_DOUBLE_PRECISION,status,ierr)
+      call mpi_file_read_at_all(fh,offset,packed,int(nkept*n,4),&
+     &                          MPI_DOUBLE_PRECISION,status,ierr)
       offset = offset + 8*nkept*n
       k = 0
       do j=1,ncol
@@ -1648,8 +1648,8 @@ c1511 continue
 !
       nkept = count(stored(1:ncol) .eq. 1)
       allocate(packed(max(nkept,1),max(n,1_8)))
-      call mpi_file_read_at_all(fh,offset,packed,int(nkept*n,4),
-     >                          MPI_INTEGER4,status,ierr)
+      call mpi_file_read_at_all(fh,offset,packed,int(nkept*n,4),&
+     &                          MPI_INTEGER4,status,ierr)
       offset = offset + 4*nkept*n
       k = 0
       do j=1,ncol
@@ -1680,8 +1680,8 @@ c1511 continue
 !         continue the numbering)
 ! Output: ntotal (particles, all ranks), dp_min, dp_max and pbox
 !         (particle box x/y/z min,max with dp/2 margin, all ranks)
-      subroutine ppiclf_io_ReadRestart(fname,istartoutin,ntotal,
-     >                                 dp_min,dp_max,pbox)
+      subroutine ppiclf_io_ReadRestart(fname,istartoutin,ntotal,&
+     &                                 dp_min,dp_max,pbox)
       use ppiclf_data
       use ppiclf_unsteady
 !
@@ -1697,25 +1697,25 @@ c1511 continue
 !
       character*8 magic
       character*24 fieldname
-      integer*4 iunit, fh, ierr, k, nhist, nranks, nout, version,
-     >          lrs, lrp, lip, lrp3, lrppro, ntimebh, ibad, idum(2),
-     >          nbins(3), nsaved, needed(ppiclf_lrp), nneeded,
-     >          saved(ppiclf_lrp)
+      integer*4 iunit, fh, ierr, k, nhist, nranks, nout, version,&
+     &          lrs, lrp, lip, lrp3, lrppro, ntimebh, ibad, idum(2),&
+     &          nbins(3), nsaved, needed(ppiclf_lrp), nneeded,&
+     &          saved(ppiclf_lrp)
       integer*4 status(MPI_STATUS_SIZE)
       integer*4 nnz
-      integer*8 istep, nlocal, npart_rank(ppiclf_np), header_size,
-     >          ncells, ncell_rank(ppiclf_np), nnz_rank(ppiclf_np),
-     >          perpart
+      integer*8 istep, nlocal, npart_rank(ppiclf_np), header_size,&
+     &          ncells, ncell_rank(ppiclf_np), nnz_rank(ppiclf_np),&
+     &          perpart
       integer(kind=MPI_OFFSET_KIND) offset
       real*8 time, rdum(9), dpl
       integer*4 j
-      real*8, allocatable :: ytmp(:,:), rtmp(:,:), htmp(:,:),
-     >                       ftmp(:,:), props(:,:), timebh(:),
-     >                       nonzero(:,:)
+      real*8, allocatable :: ytmp(:,:), rtmp(:,:), htmp(:,:),&
+     &                       ftmp(:,:), props(:,:), timebh(:),&
+     &                       nonzero(:,:)
       real*8, allocatable :: shy(:), shr(:), shh(:), shf(:)
       integer*4, allocatable :: itmp(:,:), cells(:)
-      integer*4, allocatable :: sty(:), str(:), sti(:), sth(:),
-     >                          stf(:), shi(:)
+      integer*4, allocatable :: sty(:), str(:), sti(:), sth(:),&
+     &                          stf(:), shi(:)
       integer*4 istartout
       common /ppiclf_io_restart/ istartout
 !
@@ -1724,10 +1724,10 @@ c1511 continue
       istartout = istartoutin
 
       ! column tables of the dump; ppiclf_lrp3 is set by InitZero
-      allocate(sty(ppiclf_lrs), str(ppiclf_lrp), sti(PPICLF_LIP),
-     >         sth(max(ppiclf_lrp3,1)), stf(ppiclf_lrp_pro),
-     >         shi(PPICLF_LIP), shy(ppiclf_lrs), shr(ppiclf_lrp),
-     >         shh(max(ppiclf_lrp3,1)), shf(ppiclf_lrp_pro))
+      allocate(sty(ppiclf_lrs), str(ppiclf_lrp), sti(PPICLF_LIP),&
+     &         sth(max(ppiclf_lrp3,1)), stf(ppiclf_lrp_pro),&
+     &         shi(PPICLF_LIP), shy(ppiclf_lrs), shr(ppiclf_lrp),&
+     &         shh(max(ppiclf_lrp3,1)), shf(ppiclf_lrp_pro))
 
       nhist = max(ppiclf_nUnsteadyData,0)
       allocate(timebh(max(nhist,1)))
@@ -1748,21 +1748,21 @@ c1511 continue
       ibad = 0
       version = 0
       if (ppiclf_nid .eq. 0) then
-         open(newunit=iunit,file=fname,form='unformatted',
-     >        access='stream',status='old',iostat=ierr)
+         open(newunit=iunit,file=fname,form='unformatted',&
+     &        access='stream',status='old',iostat=ierr)
          if (ierr .ne. 0) then
             ibad = 1
          else
-            read(iunit,iostat=ierr) magic, version, istep, time,
-     >         nranks, ntotal, lrs, lrp, lip, lrp3, lrppro, k, ntimebh
-            if (ierr .ne. 0 .or. magic .ne. 'PPICLDMP' .or.
-     >          (version .ne. 3 .and. version .ne. 4)) then
+            read(iunit,iostat=ierr) magic, version, istep, time,&
+     &         nranks, ntotal, lrs, lrp, lip, lrp3, lrppro, k, ntimebh
+            if (ierr .ne. 0 .or. magic .ne. 'PPICLDMP' .or.&
+     &          (version .ne. 3 .and. version .ne. 4)) then
                ibad = 2
             elseif (nranks .ne. ppiclf_np) then
                ibad = 3
-            elseif (lrs .ne. ppiclf_lrs .or. lrp .ne. ppiclf_lrp .or.
-     >              lip .ne. PPICLF_LIP .or. lrp3 .ne. ppiclf_lrp3 .or.
-     >              lrppro .ne. ppiclf_lrp_pro .or. k .ne. nhist) then
+            elseif (lrs .ne. ppiclf_lrs .or. lrp .ne. ppiclf_lrp .or.&
+     &              lip .ne. PPICLF_LIP .or. lrp3 .ne. ppiclf_lrp3 .or.&
+     &              lrppro .ne. ppiclf_lrp_pro .or. k .ne. nhist) then
                ibad = 4
             else
                if (nhist .gt. 0) read(iunit) timebh(1:nhist)
@@ -1779,8 +1779,8 @@ c1511 continue
                   ! every slot a restart needs must be there
                   call ppiclf_io_SavedSlots(needed,nneeded)
                   do k=1,ppiclf_lrp_restart
-                     if (.not. any(saved(1:nsaved) .eq.
-     >                   ppiclf_restart_slots(k))) ibad = 4
+                     if (.not. any(saved(1:nsaved) .eq.&
+     &                   ppiclf_restart_slots(k))) ibad = 4
                   enddo
                endif
                if (ibad .eq. 0 .and. version .eq. 4) then
@@ -1802,41 +1802,41 @@ c1511 continue
       endif
 
       call mpi_bcast(ibad,1,MPI_INTEGER4,0,ppiclf_comm,ierr)
-      if (ibad .eq. 1) call ppiclf_exittr(
-     >   'Cannot open the particle dump$',0.0d0,0)
-      if (ibad .eq. 2) call ppiclf_exittr(
-     >   'Not a version 3 or 4 particle dump$',0.0d0,0)
-      if (ibad .eq. 3) call ppiclf_exittr(
-     >   'Particle dump from a different number of ranks$',0.0d0,0)
-      if (ibad .eq. 4) call ppiclf_exittr(
-     >   'Particle dump from different particle physics$',0.0d0,0)
+      if (ibad .eq. 1) call ppiclf_exittr(&
+     &   'Cannot open the particle dump$',0.0d0,0)
+      if (ibad .eq. 2) call ppiclf_exittr(&
+     &   'Not a version 3 or 4 particle dump$',0.0d0,0)
+      if (ibad .eq. 3) call ppiclf_exittr(&
+     &   'Particle dump from a different number of ranks$',0.0d0,0)
+      if (ibad .eq. 4) call ppiclf_exittr(&
+     &   'Particle dump from different particle physics$',0.0d0,0)
 
       call mpi_bcast(header_size,1,MPI_INTEGER8,0,ppiclf_comm,ierr)
-      call mpi_bcast(npart_rank,ppiclf_np,MPI_INTEGER8,0,
-     >               ppiclf_comm,ierr)
-      call mpi_bcast(ncell_rank,ppiclf_np,MPI_INTEGER8,0,
-     >               ppiclf_comm,ierr)
+      call mpi_bcast(npart_rank,ppiclf_np,MPI_INTEGER8,0,&
+     &               ppiclf_comm,ierr)
+      call mpi_bcast(ncell_rank,ppiclf_np,MPI_INTEGER8,0,&
+     &               ppiclf_comm,ierr)
       call mpi_bcast(nsaved,1,MPI_INTEGER4,0,ppiclf_comm,ierr)
       call mpi_bcast(saved,ppiclf_lrp,MPI_INTEGER4,0,ppiclf_comm,ierr)
       call mpi_bcast(version,1,MPI_INTEGER4,0,ppiclf_comm,ierr)
-      call mpi_bcast(nnz_rank,ppiclf_np,MPI_INTEGER8,0,
-     >               ppiclf_comm,ierr)
+      call mpi_bcast(nnz_rank,ppiclf_np,MPI_INTEGER8,0,&
+     &               ppiclf_comm,ierr)
       call mpi_bcast(sty,ppiclf_lrs,MPI_INTEGER4,0,ppiclf_comm,ierr)
       call mpi_bcast(str,ppiclf_lrp,MPI_INTEGER4,0,ppiclf_comm,ierr)
       call mpi_bcast(sti,PPICLF_LIP,MPI_INTEGER4,0,ppiclf_comm,ierr)
-      call mpi_bcast(sth,max(ppiclf_lrp3,1),MPI_INTEGER4,0,
-     >               ppiclf_comm,ierr)
-      call mpi_bcast(stf,ppiclf_lrp_pro,MPI_INTEGER4,0,
-     >               ppiclf_comm,ierr)
-      call mpi_bcast(shy,ppiclf_lrs,MPI_DOUBLE_PRECISION,0,
-     >               ppiclf_comm,ierr)
-      call mpi_bcast(shr,ppiclf_lrp,MPI_DOUBLE_PRECISION,0,
-     >               ppiclf_comm,ierr)
+      call mpi_bcast(sth,max(ppiclf_lrp3,1),MPI_INTEGER4,0,&
+     &               ppiclf_comm,ierr)
+      call mpi_bcast(stf,ppiclf_lrp_pro,MPI_INTEGER4,0,&
+     &               ppiclf_comm,ierr)
+      call mpi_bcast(shy,ppiclf_lrs,MPI_DOUBLE_PRECISION,0,&
+     &               ppiclf_comm,ierr)
+      call mpi_bcast(shr,ppiclf_lrp,MPI_DOUBLE_PRECISION,0,&
+     &               ppiclf_comm,ierr)
       call mpi_bcast(shi,PPICLF_LIP,MPI_INTEGER4,0,ppiclf_comm,ierr)
-      call mpi_bcast(shh,max(ppiclf_lrp3,1),MPI_DOUBLE_PRECISION,0,
-     >               ppiclf_comm,ierr)
-      call mpi_bcast(shf,ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,0,
-     >               ppiclf_comm,ierr)
+      call mpi_bcast(shh,max(ppiclf_lrp3,1),MPI_DOUBLE_PRECISION,0,&
+     &               ppiclf_comm,ierr)
+      call mpi_bcast(shf,ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,0,&
+     &               ppiclf_comm,ierr)
       call mpi_bcast(ntotal,1,MPI_INTEGER8,0,ppiclf_comm,ierr)
       ! Lines of points.dat per rank (restarts keep the rank count)
       ppiclf_idlines = int((ntotal + ppiclf_np - 1)/ppiclf_np,4)
@@ -1848,76 +1848,76 @@ c1511 continue
       call mpi_bcast(nbins,3,MPI_INTEGER4,0,ppiclf_comm,ierr)
       ppiclf_restart_binb(1:6) = rdum(1:6)
       ppiclf_restart_bins = .true.
-      call mpi_bcast(timebh,max(nhist,1),MPI_DOUBLE_PRECISION,0,
-     >               ppiclf_comm,ierr)
+      call mpi_bcast(timebh,max(nhist,1),MPI_DOUBLE_PRECISION,0,&
+     &               ppiclf_comm,ierr)
 
       nlocal = npart_rank(ppiclf_nid+1)
-      allocate(ytmp(ppiclf_lrs,max(nlocal,1_8)),
-     >         rtmp(ppiclf_lrp,max(nlocal,1_8)),
-     >         props(max(nsaved,1),max(nlocal,1_8)),
-     >         itmp(PPICLF_LIP,max(nlocal,1_8)),
-     >         htmp(max(ppiclf_lrp3,1),max(nlocal,1_8)),
-     >         ftmp(ppiclf_lrp_pro,max(nlocal,1_8)))
+      allocate(ytmp(ppiclf_lrs,max(nlocal,1_8)),&
+     &         rtmp(ppiclf_lrp,max(nlocal,1_8)),&
+     &         props(max(nsaved,1),max(nlocal,1_8)),&
+     &         itmp(PPICLF_LIP,max(nlocal,1_8)),&
+     &         htmp(max(ppiclf_lrp3,1),max(nlocal,1_8)),&
+     &         ftmp(ppiclf_lrp_pro,max(nlocal,1_8)))
       ncells = ncell_rank(ppiclf_nid+1)
-      if (allocated(ppiclf_restart_pro_fld))
-     >   deallocate(ppiclf_restart_pro_fld)
+      if (allocated(ppiclf_restart_pro_fld))&
+     &   deallocate(ppiclf_restart_pro_fld)
       allocate(ppiclf_restart_pro_fld(ncells,ppiclf_lrp_pro))
 
       ! the same layout as ppiclf_io_WriteRestart
-      perpart = 8*count(sty .eq. 1) + 8*count(str(1:nsaved) .eq. 1)
-     >        + 4*count(sti .eq. 1)
-     >        + 8*count(sth(1:ppiclf_lrp3) .eq. 1)
-     >        + 8*count(stf .eq. 1)
+      perpart = 8*count(sty .eq. 1) + 8*count(str(1:nsaved) .eq. 1)&
+     &        + 4*count(sti .eq. 1)&
+     &        + 8*count(sth(1:ppiclf_lrp3) .eq. 1)&
+     &        + 8*count(stf .eq. 1)
       offset = header_size
       do k=1,ppiclf_nid
          if (version .eq. 3) then
-            offset = offset + npart_rank(k)*perpart
-     >                      + ncell_rank(k)*8*ppiclf_lrp_pro
+            offset = offset + npart_rank(k)*perpart&
+     &                      + ncell_rank(k)*8*ppiclf_lrp_pro
          else
-            offset = offset + npart_rank(k)*perpart
-     >                      + nnz_rank(k)*(4 + 8*ppiclf_lrp_pro)
+            offset = offset + npart_rank(k)*perpart&
+     &                      + nnz_rank(k)*(4 + 8*ppiclf_lrp_pro)
          endif
       enddo
 
-      call mpi_file_open(ppiclf_comm,fname,MPI_MODE_RDONLY,
-     >                   MPI_INFO_NULL,fh,ierr)
-      call ppiclf_io_ReadColumns(fh,offset,ytmp,ppiclf_lrs,nlocal,
-     >                           sty,shy)
-      call ppiclf_io_ReadColumns(fh,offset,props,nsaved,nlocal,
-     >                           str,shr)
+      call mpi_file_open(ppiclf_comm,fname,MPI_MODE_RDONLY,&
+     &                   MPI_INFO_NULL,fh,ierr)
+      call ppiclf_io_ReadColumns(fh,offset,ytmp,ppiclf_lrs,nlocal,&
+     &                           sty,shy)
+      call ppiclf_io_ReadColumns(fh,offset,props,nsaved,nlocal,&
+     &                           str,shr)
       ! slots not saved start at 0: interpolated before they are used
       rtmp = 0.0d0
-      if (nlocal .gt. 0 .and. nsaved .gt. 0)
-     >   rtmp(saved(1:nsaved),1:nlocal) = props(1:nsaved,1:nlocal)
-      call ppiclf_io_ReadTags(fh,offset,itmp,PPICLF_LIP,nlocal,
-     >                        sti,shi)
-      if (ppiclf_lrp3 .gt. 0)
-     >   call ppiclf_io_ReadColumns(fh,offset,htmp,ppiclf_lrp3,nlocal,
-     >                              sth,shh)
-      call ppiclf_io_ReadColumns(fh,offset,ftmp,ppiclf_lrp_pro,nlocal,
-     >                           stf,shf)
+      if (nlocal .gt. 0 .and. nsaved .gt. 0)&
+     &   rtmp(saved(1:nsaved),1:nlocal) = props(1:nsaved,1:nlocal)
+      call ppiclf_io_ReadTags(fh,offset,itmp,PPICLF_LIP,nlocal,&
+     &                        sti,shi)
+      if (ppiclf_lrp3 .gt. 0)&
+     &   call ppiclf_io_ReadColumns(fh,offset,htmp,ppiclf_lrp3,nlocal,&
+     &                              sth,shh)
+      call ppiclf_io_ReadColumns(fh,offset,ftmp,ppiclf_lrp_pro,nlocal,&
+     &                           stf,shf)
       if (version .eq. 3) then
-         call mpi_file_read_at_all(fh,offset,ppiclf_restart_pro_fld,
-     >      int(ncells*ppiclf_lrp_pro,4),MPI_DOUBLE_PRECISION,status,
-     >      ierr)
+         call mpi_file_read_at_all(fh,offset,ppiclf_restart_pro_fld,&
+     &      int(ncells*ppiclf_lrp_pro,4),MPI_DOUBLE_PRECISION,status,&
+     &      ierr)
       else
          ! the cells not 0, then their values; the others are 0
          nnz = int(nnz_rank(ppiclf_nid+1),4)
          allocate(cells(max(nnz,1)),nonzero(max(nnz,1),ppiclf_lrp_pro))
-         call mpi_file_read_at_all(fh,offset,cells,nnz,MPI_INTEGER4,
-     >                             status,ierr)
+         call mpi_file_read_at_all(fh,offset,cells,nnz,MPI_INTEGER4,&
+     &                             status,ierr)
          offset = offset + 4*nnz_rank(ppiclf_nid+1)
-         call mpi_file_read_at_all(fh,offset,nonzero,
-     >      nnz*ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,status,ierr)
+         call mpi_file_read_at_all(fh,offset,nonzero,&
+     &      nnz*ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,status,ierr)
          if (nnz .gt. 0) then
-            if (minval(cells(1:nnz)) .lt. 1 .or.
-     >          maxval(cells(1:nnz)) .gt. ncells)
-     >         call ppiclf_exittr('Particle dump: bad cell number$',
-     >                            0.0d0,0)
+            if (minval(cells(1:nnz)) .lt. 1 .or.&
+     &          maxval(cells(1:nnz)) .gt. ncells)&
+     &         call ppiclf_exittr('Particle dump: bad cell number$',&
+     &                            0.0d0,0)
          endif
          ppiclf_restart_pro_fld = 0.0d0
-         if (nnz .gt. 0) ppiclf_restart_pro_fld(cells(1:nnz),:) =
-     >      nonzero(1:nnz,1:ppiclf_lrp_pro)
+         if (nnz .gt. 0) ppiclf_restart_pro_fld(cells(1:nnz),:) =&
+     &      nonzero(1:nnz,1:ppiclf_lrp_pro)
          deallocate(cells,nonzero)
       endif
       call mpi_file_close(fh,ierr)
@@ -1946,26 +1946,26 @@ c1511 continue
          dp_max = max(dp_max,ppiclf_rprop(PPICLF_R_JDP,k))
       enddo
       dpl = dp_min
-      call mpi_allreduce(dpl,dp_min,1,MPI_DOUBLE_PRECISION,MPI_MIN,
-     >                   ppiclf_comm,ierr)
+      call mpi_allreduce(dpl,dp_min,1,MPI_DOUBLE_PRECISION,MPI_MIN,&
+     &                   ppiclf_comm,ierr)
       dpl = dp_max
-      call mpi_allreduce(dpl,dp_max,1,MPI_DOUBLE_PRECISION,MPI_MAX,
-     >                   ppiclf_comm,ierr)
+      call mpi_allreduce(dpl,dp_max,1,MPI_DOUBLE_PRECISION,MPI_MAX,&
+     &                   ppiclf_comm,ierr)
 
       ! particle box over all ranks, each particle with its radius
       do j=1,3
          pbox(2*j-1) =  huge(1.0d0)
          pbox(2*j)   = -huge(1.0d0)
          do k=1,int(nlocal,4)
-            pbox(2*j-1) = min(pbox(2*j-1),
-     >             ppiclf_y(j,k)-0.5d0*ppiclf_rprop(PPICLF_R_JDP,k))
-            pbox(2*j)   = max(pbox(2*j),
-     >             ppiclf_y(j,k)+0.5d0*ppiclf_rprop(PPICLF_R_JDP,k))
+            pbox(2*j-1) = min(pbox(2*j-1),&
+     &             ppiclf_y(j,k)-0.5d0*ppiclf_rprop(PPICLF_R_JDP,k))
+            pbox(2*j)   = max(pbox(2*j),&
+     &             ppiclf_y(j,k)+0.5d0*ppiclf_rprop(PPICLF_R_JDP,k))
          enddo
-         call mpi_allreduce(MPI_IN_PLACE,pbox(2*j-1),1,
-     >        MPI_DOUBLE_PRECISION,MPI_MIN,ppiclf_comm,ierr)
-         call mpi_allreduce(MPI_IN_PLACE,pbox(2*j),1,
-     >        MPI_DOUBLE_PRECISION,MPI_MAX,ppiclf_comm,ierr)
+         call mpi_allreduce(MPI_IN_PLACE,pbox(2*j-1),1,&
+     &        MPI_DOUBLE_PRECISION,MPI_MIN,ppiclf_comm,ierr)
+         call mpi_allreduce(MPI_IN_PLACE,pbox(2*j),1,&
+     &        MPI_DOUBLE_PRECISION,MPI_MAX,ppiclf_comm,ierr)
       enddo
 
       deallocate(ytmp,rtmp,itmp,htmp,ftmp,props,timebh)
@@ -2000,8 +2000,8 @@ c1511 continue
       do k=1,ppiclf_nout
          if (ppiclf_out_source(k) .eq. PPICLF_OUT_RPROP) then
             slot = ppiclf_out_slot(k)
-            if (slot .ge. 1 .and. slot .le. ppiclf_lrp)
-     >         keep(slot) = .true.
+            if (slot .ge. 1 .and. slot .le. ppiclf_lrp)&
+     &         keep(slot) = .true.
          endif
       enddo
       nsaved = 0

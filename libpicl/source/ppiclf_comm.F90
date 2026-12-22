@@ -1,7 +1,7 @@
 !-----------------------------------------------------------------------
 #ifdef PPICLC
-      SUBROUTINE ppiclf_comm_InitMPI(comm,id,np,verbose)
-     > bind(C, name="ppiclc_comm_InitMPI")
+      SUBROUTINE ppiclf_comm_InitMPI(comm,id,np,verbose)&
+     & bind(C, name="ppiclc_comm_InitMPI")
 #else
       SUBROUTINE ppiclf_comm_InitMPI(comm,id,np,verbose)
 #endif
@@ -23,8 +23,8 @@
 ! Code:
 !
       ! Ensures a later subroutine init wasn't called out of order
-      IF (PPICLF_LINIT .OR. PPICLF_OVERLAP)
-     >   CALL ppiclf_exittr('InitMPI must be called first$',0.0d0,0)
+      IF (PPICLF_LINIT .OR. PPICLF_OVERLAP)&
+     &   CALL ppiclf_exittr('InitMPI must be called first$',0.0d0,0)
 
       ! set ppiclf_processor information
       ppiclf_comm = comm
@@ -64,12 +64,12 @@
       END
 !-----------------------------------------------------------------------
 #ifdef PPICLC
-      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,nrow,fluidGrid,
-     >                                       domainRange,periodic)
-     > bind(C, name="ppiclc_comm_InitOverlapGrid")
+      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,nrow,fluidGrid,&
+     &                                       domainRange,periodic)&
+     & bind(C, name="ppiclc_comm_InitOverlapGrid")
 #else
-      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,nrow,fluidGrid,
-     >                                       domainRange,periodic)
+      SUBROUTINE ppiclf_comm_InitOverlapGrid(ncell,nrow,fluidGrid,&
+     &                                       domainRange,periodic)
 #endif
       use ppiclf_data
 !
@@ -100,30 +100,30 @@
 !
       ppiclf_overlap = .TRUE.
 
-      IF(.NOT. PPICLF_LCOMM)
-     > CALL ppiclf_exittr('InitMPI must be before InitOverlap$',0.0d0,0)
-      IF(.NOT. PPICLF_LINIT)
-     > CALL ppiclf_exittr('InitParticle must be before InitOverlap$'
-     >                  ,0.0d0,0)
+      IF(.NOT. PPICLF_LCOMM)&
+     & CALL ppiclf_exittr('InitMPI must be before InitOverlap$',0.0d0,0)
+      IF(.NOT. PPICLF_LINIT)&
+     & CALL ppiclf_exittr('InitParticle must be before InitOverlap$'&
+     &                  ,0.0d0,0)
 
-      IF(ncell .LT. 0)
-     >  CALL ppiclf_exittr('InitOverlap: negative cell count$',0.0d0,
-     >                     ncell)
+      IF(ncell .LT. 0)&
+     &  CALL ppiclf_exittr('InitOverlap: negative cell count$',0.0d0,&
+     &                     ncell)
       ! Domain extent: limits the bins, and the periodic shift
       ! (InitParticle set no limits and no periodicity)
       DO i = 1,3
         ppiclf_xdrange(1,i) = domainRange(1,i)
         ppiclf_xdrange(2,i) = domainRange(2,i)
         IF(periodic(i)) THEN
-          IF(domainRange(1,i) .GE. domainRange(2,i))
-     >      CALL ppiclf_exittr('Periodic direction needs min < max$',
-     >                         domainRange(1,i),i)
+          IF(domainRange(1,i) .GE. domainRange(2,i))&
+     &      CALL ppiclf_exittr('Periodic direction needs min < max$',&
+     &                         domainRange(1,i),i)
           ppiclf_linperiodic(i) = .TRUE.
         END IF
       END DO
 
-      IF(nrow .LT. 8 .OR. MOD(nrow-8,ppiclf_bflen) .NE. 0)
-     >  CALL ppiclf_exittr('InitOverlap: bad row count$',0.0d0,nrow)
+      IF(nrow .LT. 8 .OR. MOD(nrow-8,ppiclf_bflen) .NE. 0)&
+     &  CALL ppiclf_exittr('InitOverlap: bad row count$',0.0d0,nrow)
       CALL ppiclf_data_SetGridRows(nrow)
 
       ! Arrays indexed by the fluid solver's cells: exactly ncell
@@ -141,8 +141,8 @@
       RETURN
       END
 !-----------------------------------------------------------------------
-      SUBROUTINE ppiclf_comm_InitRotPeriodic(normal,rotation,radial,
-     >                                       axis)
+      SUBROUTINE ppiclf_comm_InitRotPeriodic(normal,rotation,radial,&
+     &                                       axis)
       use ppiclf_data
 !
 ! This subroutine is called from rocpicl/PICL_InitSolver.F90
@@ -178,11 +178,11 @@
       DO i = 1,3
         prod(i,i) = prod(i,i) - 1.0D0
       END DO
-      IF(MAXVAL(ABS(prod)) .GT. 1.0D-12) CALL ppiclf_exittr(
-     >  'Rotational periodic planes: rotations not inverse$',
-     >  MAXVAL(ABS(prod)),0)
-      ppiclf_rotangle = ACOS(MIN(1.0D0,MAX(-1.0D0,
-     >  0.5D0*(rotation(1,1,1)+rotation(2,2,1)+rotation(3,3,1)-1.0D0))))
+      IF(MAXVAL(ABS(prod)) .GT. 1.0D-12) CALL ppiclf_exittr(&
+     &  'Rotational periodic planes: rotations not inverse$',&
+     &  MAXVAL(ABS(prod)),0)
+      ppiclf_rotangle = ACOS(MIN(1.0D0,MAX(-1.0D0,&
+     &  0.5D0*(rotation(1,1,1)+rotation(2,2,1)+rotation(3,3,1)-1.0D0))))
 
       RETURN
       END
@@ -273,8 +273,8 @@
       INTEGER*4 i
 !
       p = q - DOT_PRODUCT(q,ppiclf_rotaxis)*ppiclf_rotaxis
-      IF(DOT_PRODUCT(p,ppiclf_rotnormal(:,1)) .LE. 0.0D0 .AND.
-     >   DOT_PRODUCT(p,ppiclf_rotnormal(:,2)) .LE. 0.0D0) THEN
+      IF(DOT_PRODUCT(p,ppiclf_rotnormal(:,1)) .LE. 0.0D0 .AND.&
+     &   DOT_PRODUCT(p,ppiclf_rotnormal(:,2)) .LE. 0.0D0) THEN
         ppiclf_comm_SectorDist = 0.0D0
         RETURN
       END IF
@@ -304,8 +304,8 @@
       INTEGER*4 ie, nimg, maximg, mimg(maximg)
       REAL*8 reach
 !
-      CALL ppiclf_comm_RotImagesOf(ppiclf_fluid_grid(1:3,ie),reach,
-     >                             nimg,mimg,maximg)
+      CALL ppiclf_comm_RotImagesOf(ppiclf_fluid_grid(1:3,ie),reach,&
+     &                             nimg,mimg,maximg)
 
       RETURN
       END
@@ -336,13 +336,13 @@
         DO k = 1,maximg
           IF(k*ppiclf_rotangle .GT. ACOS(-1.0D0) + 1.0D-9) EXIT
           ! 180 degrees: one image, from plane 1
-          IF(isgn .LT. 0 .AND. k*ppiclf_rotangle .GT.
-     >       ACOS(-1.0D0) - 1.0D-9) EXIT
+          IF(isgn .LT. 0 .AND. k*ppiclf_rotangle .GT.&
+     &       ACOS(-1.0D0) - 1.0D-9) EXIT
           q = MATMUL(ppiclf_rotmatrix(:,:,iplane),q)
           IF(ppiclf_comm_SectorDist(q) .GT. reach) EXIT
           nimg = nimg + 1
-          IF(nimg .GT. maximg) CALL ppiclf_exittr(
-     >      'Too many rotational images of a point$',0.0d0,nimg)
+          IF(nimg .GT. maximg) CALL ppiclf_exittr(&
+     &      'Too many rotational images of a point$',0.0d0,nimg)
           mimg(nimg) = isgn*k
         END DO
       END DO
@@ -361,11 +361,11 @@
 !
 ! Internal:
 !
-      INTEGER*4 ix, iy, iz, npt_total, i, j, k, idum, jdum, kdum,
-     >          ppiclf_iglsum, BinCheck, myBin, b
-      REAL*8    xmin, ymin, zmin, xmax, ymax, zmax, temp1, temp2,
-     >          binb_length(3), BinMinLen(3), periodicDistCheck,
-     >          BinBuffer(3), extent(6), work(6)
+      INTEGER*4 ix, iy, iz, npt_total, i, j, k, idum, jdum, kdum,&
+     &          ppiclf_iglsum, BinCheck, myBin, b
+      REAL*8    xmin, ymin, zmin, xmax, ymax, zmax, temp1, temp2,&
+     &          binb_length(3), BinMinLen(3), periodicDistCheck,&
+     &          BinBuffer(3), extent(6), work(6)
       LOGICAL   lowNear, highNear
       EXTERNAL  ppiclf_iglsum
 !
@@ -454,13 +454,13 @@
       ! bins again and do not remap overlap grid.
       BinCheck = 0
       DO i = 1,3
-        IF((ppiclf_binb(2*i-1) + BinBuffer(i)) .LT.
-     >                             ppiclf_previousbinb(2*i-1)) THEN
+        IF((ppiclf_binb(2*i-1) + BinBuffer(i)) .LT.&
+     &                             ppiclf_previousbinb(2*i-1)) THEN
           BinCheck = 1
           EXIT
         END IF
-        IF((ppiclf_binb(2*i)   - BinBuffer(i)) .GT.
-     >                             ppiclf_previousbinb(2*i)) THEN
+        IF((ppiclf_binb(2*i)   - BinBuffer(i)) .GT.&
+     &                             ppiclf_previousbinb(2*i)) THEN
           BinCheck = 1
           EXIT
         END IF
@@ -501,10 +501,10 @@
       ! bin.
       DO i = 1,3
         periodicDistCheck = MAX(ppiclf_nndist,ppiclf_filter(i))
-        lowNear  = ppiclf_binb(i*2-1) - periodicDistCheck .LE.
-     >             ppiclf_xdrange(1,i)
-        highNear = ppiclf_binb(i*2) + periodicDistCheck .GE.
-     >             ppiclf_xdrange(2,i)
+        lowNear  = ppiclf_binb(i*2-1) - periodicDistCheck .LE.&
+     &             ppiclf_xdrange(1,i)
+        highNear = ppiclf_binb(i*2) + periodicDistCheck .GE.&
+     &             ppiclf_xdrange(2,i)
         IF(ppiclf_linperiodic(i)) THEN
           IF(lowNear .OR. highNear) THEN
             ppiclf_binb(i*2-1) = ppiclf_xdrange(1,i)
@@ -512,10 +512,10 @@
           END IF
           ppiclf_EqualDomain(i) = lowNear .OR. highNear
         ELSE
-          IF(lowNear) ppiclf_binb(i*2-1) =
-     >      MIN(ppiclf_binb(i*2-1),ppiclf_xdrange(1,i))
-          IF(highNear) ppiclf_binb(i*2) =
-     >      MAX(ppiclf_binb(i*2),ppiclf_xdrange(2,i))
+          IF(lowNear) ppiclf_binb(i*2-1) =&
+     &      MIN(ppiclf_binb(i*2-1),ppiclf_xdrange(1,i))
+          IF(highNear) ppiclf_binb(i*2) =&
+     &      MAX(ppiclf_binb(i*2),ppiclf_xdrange(2,i))
           ppiclf_EqualDomain(i) = lowNear .AND. highNear
         END IF
       END DO
@@ -532,15 +532,15 @@
       DO i = 1,3
         binb_length(i) = ppiclf_binb(2*i) - ppiclf_binb(2*i-1)
         ! 2D: z is inactive, so it is never split and sets no minimum
-        IF(i .EQ. 3 .AND. ppiclf_ndim .EQ. 2)
-     >    BinMinLen(3) = binb_length(3)
+        IF(i .EQ. 3 .AND. ppiclf_ndim .EQ. 2)&
+     &    BinMinLen(3) = binb_length(3)
         IF(binb_length(i) .LT. BinMinLen(i)) THEN
           CALL ppiclf_exittr('BinMinLen() criteria violated.',0.0D0,0)
         END IF
       END DO
 
-      CALL ppiclf_comm_BinCounts(binb_length,BinMinLen,ppiclf_np,
-     >                           ppiclf_n_bins)
+      CALL ppiclf_comm_BinCounts(binb_length,BinMinLen,ppiclf_np,&
+     &                           ppiclf_n_bins)
       DO i = 1,3
         ppiclf_bins_dx(i) = binb_length(i)/ppiclf_n_bins(i)
       END DO
@@ -597,8 +597,8 @@
 !
 ! Internal:
 !
-      INTEGER*4 nbins, b, l, budget, maxBins, nActive, nTry(3),
-     >          nBest(3)
+      INTEGER*4 nbins, b, l, budget, maxBins, nActive, nTry(3),&
+     &          nBest(3)
       INTEGER*4, ALLOCATABLE :: counts(:)
 !
       maxBins = 1
@@ -673,15 +673,15 @@
       local = 0
       DO i = 1,ppiclf_npart
         DO l = 1,3
-          ib(l) = FLOOR((ppiclf_y(l,i)-ppiclf_binb(2*l-1))
-     >                  /(length(l)/nb(l)))
+          ib(l) = FLOOR((ppiclf_y(l,i)-ppiclf_binb(2*l-1))&
+     &                  /(length(l)/nb(l)))
           ib(l) = MAX(0,MIN(nb(l)-1,ib(l)))
         END DO
         b = ib(1) + nb(1)*ib(2) + nb(1)*nb(2)*ib(3)
         local(b) = local(b) + 1
       END DO
-      CALL MPI_ALLREDUCE(local,counts,nbins,MPI_INTEGER,MPI_SUM,
-     >                   ppiclf_comm,ierr)
+      CALL MPI_ALLREDUCE(local,counts,nbins,MPI_INTEGER,MPI_SUM,&
+     &                   ppiclf_comm,ierr)
       DEALLOCATE(local)
 
       RETURN
@@ -705,12 +705,12 @@
 !
       INTEGER*4 b
 !
-      b = ii + ppiclf_n_bins(1)*jj
-     >  + ppiclf_n_bins(1)*ppiclf_n_bins(2)*kk
+      b = ii + ppiclf_n_bins(1)*jj&
+     &  + ppiclf_n_bins(1)*ppiclf_n_bins(2)*kk
       ppiclf_comm_BinRank = b
       IF(.NOT. ALLOCATED(ppiclf_bin_rank)) RETURN
-      IF(b .LT. LBOUND(ppiclf_bin_rank,1) .OR.
-     >   b .GT. UBOUND(ppiclf_bin_rank,1)) RETURN
+      IF(b .LT. LBOUND(ppiclf_bin_rank,1) .OR.&
+     &   b .GT. UBOUND(ppiclf_bin_rank,1)) RETURN
       ppiclf_comm_BinRank = ppiclf_bin_rank(b)
 
       RETURN
@@ -779,20 +779,20 @@
       j0 = 4 ! index of ppiclf_iprop that contains rank to send to
 
       ! Grow the particle arrays to what this rank will receive
-      CALL ppiclf_comm_NumIncoming(ppiclf_npart, PPICLF_LIP,
-     >                             ppiclf_iprop, j0, nin)
+      CALL ppiclf_comm_NumIncoming(ppiclf_npart, PPICLF_LIP,&
+     &                             ppiclf_iprop, j0, nin)
       CALL ppiclf_data_GrowPart(nin)
 
-      rtempLim = ppiclf_lrs*4 + ppiclf_lrp + ppiclf_lrp3
-     >         + ppiclf_lrp_pro
+      rtempLim = ppiclf_lrs*4 + ppiclf_lrp + ppiclf_lrp3&
+     &         + ppiclf_lrp_pro
       IF (ALLOCATED(rtemp)) THEN
-        IF (SIZE(rtemp,2) .NE. ppiclf_maxpart .OR.
-     >      SIZE(rtemp,1) .NE. rtempLim) DEALLOCATE(rtemp)
+        IF (SIZE(rtemp,2) .NE. ppiclf_maxpart .OR.&
+     &      SIZE(rtemp,1) .NE. rtempLim) DEALLOCATE(rtemp)
       END IF
       IF (.NOT. ALLOCATED(rtemp)) THEN
         ALLOCATE(rtemp(rtempLim,ppiclf_maxpart), STAT=ierr)
-        IF (ierr .NE. 0) CALL ppiclf_exittr(
-     >     'MoveParticle: cannot allocate the send buffer$',0.0d0,ierr)
+        IF (ierr .NE. 0) CALL ppiclf_exittr(&
+     &     'MoveParticle: cannot allocate the send buffer$',0.0d0,ierr)
       END IF
 !
       ! copy particle y, rprop, rprop3 arrays into rtemp
@@ -810,27 +810,27 @@
         CALL ppiclf_copy(rtemp(icount,i),ppiclf_rprop(1,i),ppiclf_lrp)
         icount = icount + ppiclf_lrp
         IF(ppiclf_lrp3 .GT. 1) THEN
-          CALL ppiclf_copy(rtemp(icount,i),
-     >                     ppiclf_rprop3(1,i),ppiclf_lrp3)
+          CALL ppiclf_copy(rtemp(icount,i),&
+     &                     ppiclf_rprop3(1,i),ppiclf_lrp3)
           icount = icount + ppiclf_lrp3
         END IF
-        CALL ppiclf_copy(rtemp(icount,i),
-     >                   ppiclf_feedbk(1,i),ppiclf_lrp_pro)
+        CALL ppiclf_copy(rtemp(icount,i),&
+     &                   ppiclf_feedbk(1,i),ppiclf_lrp_pro)
       END DO
 
-      CALL pfgslib_crystal_tuple_transfer(ppiclf_cr_hndl
-     >             ,ppiclf_npart,ppiclf_maxpart ! Setup
-     >             ,ppiclf_iprop,PPICLF_LIP   ! Integer Comm
-     >             ,partl,0                   ! Logical Comm
-     >             ,rtemp,rtempLim            ! Real Comm
-     >             ,j0)                       ! Receiver processor index
+      CALL pfgslib_crystal_tuple_transfer(ppiclf_cr_hndl&
+     &             ,ppiclf_npart,ppiclf_maxpart& ! Setup
+     &             ,ppiclf_iprop,PPICLF_LIP&   ! Integer Comm
+     &             ,partl,0&                   ! Logical Comm
+     &             ,rtemp,rtempLim&            ! Real Comm
+     &             ,j0)                       ! Receiver processor index
 
       ! Cannot happen after NumIncoming; kept as a guard against losing
       ! particles silently
       IF(ppiclf_npart .GT. ppiclf_maxpart .OR. ppiclf_npart .LT. 0) THEN
         PRINT*,'Particles received:',ppiclf_npart,' rank:',ppiclf_nid
-        CALL ppiclf_exittr('MoveParticle: more particles received '//
-     >    'than allocated$',0.0d0,ppiclf_npart)
+        CALL ppiclf_exittr('MoveParticle: more particles received '//&
+     &    'than allocated$',0.0d0,ppiclf_npart)
       END IF
  
       ! Update processor particle values with newly transfered rtemp
@@ -848,12 +848,12 @@
         CALL ppiclf_copy(ppiclf_rprop(1,i),rtemp(icount,i),ppiclf_lrp)
         icount = icount + ppiclf_lrp
         IF(ppiclf_lrp3 .GT. 1) THEN
-          CALL ppiclf_copy(ppiclf_rprop3(1,i),rtemp(icount,i),
-     >                     ppiclf_lrp3)
+          CALL ppiclf_copy(ppiclf_rprop3(1,i),rtemp(icount,i),&
+     &                     ppiclf_lrp3)
           icount = icount + ppiclf_lrp3
         END IF
-        CALL ppiclf_copy(ppiclf_feedbk(1,i),rtemp(icount,i),
-     >           ppiclf_lrp_pro)
+        CALL ppiclf_copy(ppiclf_feedbk(1,i),rtemp(icount,i),&
+     &           ppiclf_lrp_pro)
       END DO
         
       RETURN
@@ -890,13 +890,13 @@
       ALLOCATE(cnt(0:ppiclf_np-1))
       cnt = 0
       DO i = 1,n
-        IF (list(irow,i) .LT. 0 .OR. list(irow,i) .GE. ppiclf_np)
-     >    CALL ppiclf_exittr('NumIncoming: invalid receiving rank$',
-     >                       0.0d0,list(irow,i))
+        IF (list(irow,i) .LT. 0 .OR. list(irow,i) .GE. ppiclf_np)&
+     &    CALL ppiclf_exittr('NumIncoming: invalid receiving rank$',&
+     &                       0.0d0,list(irow,i))
         cnt(list(irow,i)) = cnt(list(irow,i)) + 1
       END DO
-      CALL MPI_Reduce_scatter_block(cnt, nin, 1, MPI_INTEGER, MPI_SUM,
-     >                              ppiclf_comm, ierr)
+      CALL MPI_Reduce_scatter_block(cnt, nin, 1, MPI_INTEGER, MPI_SUM,&
+     &                              ppiclf_comm, ierr)
       DEALLOCATE(cnt)
 
       RETURN
@@ -917,13 +917,13 @@
       INTEGER*4 icalld
       SAVE      icalld
       DATA      icalld /0/
-      INTEGER*4 nkey(3), i, j, k, l, ie, iee, ii, jj, kk, nrank,
-     >          nl, nii, njj, nrr, iic, jjc, kkc il, ierr
-      INTEGER*4 ix, iy, iz, ixLow, ixHigh, iyLow,
-     >          iyHigh, izLow, izHigh 
-      REAL*8    rxval, ryval, rzval, EleSizei(3), MaxPoint(3),
-     >          MinPoint(3), ppiclf_vlmin, ppiclf_vlmax,
-     >          centeri(3), exchCellMultiplier
+      INTEGER*4 nkey(3), i, j, k, l, ie, iee, ii, jj, kk, nrank,&
+     &          nl, nii, njj, nrr, iic, jjc, kkc, il, ierr
+      INTEGER*4 ix, iy, iz, ixLow, ixHigh, iyLow,&
+     &          iyHigh, izLow, izHigh 
+      REAL*8    rxval, ryval, rzval, EleSizei(3), MaxPoint(3),&
+     &          MinPoint(3), ppiclf_vlmin, ppiclf_vlmax,&
+     &          centeri(3), exchCellMultiplier
       LOGICAL   partl, ErrorFound
       EXTERNAL  ppiclf_vlmin, ppiclf_vlmax, ppiclf_comm_BinRank
       INTEGER*4 ppiclf_comm_BinRank
@@ -951,11 +951,11 @@
       DO ie=1,ppiclf_nFVCells
         ! The cell (m = 0) and, with rotational periodicity, its rotated
         ! images near the sector
-        CALL ppiclf_comm_RotImages(ie, exchCellMultiplier*
-     >       MAXVAL(ppiclf_fluid_grid(4:6,ie)), nimg, mimg, MAXIMG)
+        CALL ppiclf_comm_RotImages(ie, exchCellMultiplier*&
+     &       MAXVAL(ppiclf_fluid_grid(4:6,ie)), nimg, mimg, MAXIMG)
         DO img = 1,nimg
-        CALL ppiclf_comm_RotImageGeom(mimg(img),ppiclf_fluid_grid(1,ie),
-     >                                centeri, celllen)
+        CALL ppiclf_comm_RotImageGeom(mimg(img),ppiclf_fluid_grid(1,ie),&
+     &                                centeri, celllen)
         DO l=1,3
          EleSizei(l) =  exchCellMultiplier*celllen(l)
          ! Small bins: map at least the 1.8 cell length support of
@@ -1005,22 +1005,22 @@
         ! bin boundary.  If any .NE. 2, then fluid cell is mapped to
         ! multiple ppiclf bins. 
         
-        IF(FLOOR((rxval + EleSizei(1) - ppiclf_binb(1))
-     >       /ppiclf_bins_dx(1)) .NE. ii)  ixHigh = 3
+        IF(FLOOR((rxval + EleSizei(1) - ppiclf_binb(1))&
+     &       /ppiclf_bins_dx(1)) .NE. ii)  ixHigh = 3
 
-        IF(FLOOR((rxval - EleSizei(1) - ppiclf_binb(1))
-     >       /ppiclf_bins_dx(1)) .NE. ii)  ixLow = 1
-        IF(FLOOR((ryval + EleSizei(2) - ppiclf_binb(3))
-     >       /ppiclf_bins_dx(2)) .NE. jj)  iyHigh = 3
+        IF(FLOOR((rxval - EleSizei(1) - ppiclf_binb(1))&
+     &       /ppiclf_bins_dx(1)) .NE. ii)  ixLow = 1
+        IF(FLOOR((ryval + EleSizei(2) - ppiclf_binb(3))&
+     &       /ppiclf_bins_dx(2)) .NE. jj)  iyHigh = 3
 
-        IF(FLOOR((ryval - EleSizei(2) - ppiclf_binb(3))
-     >       /ppiclf_bins_dx(2)) .NE. jj)  iyLow = 1
+        IF(FLOOR((ryval - EleSizei(2) - ppiclf_binb(3))&
+     &       /ppiclf_bins_dx(2)) .NE. jj)  iyLow = 1
 
-        IF(ppiclf_ndim .GT. 2 .AND. FLOOR((rzval + EleSizei(3)
-     >    - ppiclf_binb(5))/ppiclf_bins_dx(3)) .NE. kk)  izHigh = 3
+        IF(ppiclf_ndim .GT. 2 .AND. FLOOR((rzval + EleSizei(3)&
+     &    - ppiclf_binb(5))/ppiclf_bins_dx(3)) .NE. kk)  izHigh = 3
 
-        IF(ppiclf_ndim .GT. 2 .AND. FLOOR((rzval - EleSizei(3)
-     >    - ppiclf_binb(5))/ppiclf_bins_dx(3)) .NE. kk)  izLow = 1
+        IF(ppiclf_ndim .GT. 2 .AND. FLOOR((rzval - EleSizei(3)&
+     &    - ppiclf_binb(5))/ppiclf_bins_dx(3)) .NE. kk)  izLow = 1
 
         DO ix=ixLow,ixHigh
           DO iy=iyLow,iyHigh
@@ -1038,18 +1038,18 @@
               ! This covers ghost exchanged cells for linear periodicity
               ! Maps cells greater than ppiclf bin domain to first bin
               ! Maps cells less than ppiclf bin domain to last bin
-              IF(ppiclf_linperiodic(1) .AND. ppiclf_EqualDomain(1)
-     >                               .AND. ppiclf_n_bins(1) .GT. 1) THEN
+              IF(ppiclf_linperiodic(1) .AND. ppiclf_EqualDomain(1)&
+     &                               .AND. ppiclf_n_bins(1) .GT. 1) THEN
                 IF(ii .EQ. ppiclf_n_bins(1)) ii = 0
                 IF(ii .EQ. -1) ii = ppiclf_n_bins(1) - 1
               END IF
-              IF(ppiclf_linperiodic(2) .AND. ppiclf_EqualDomain(2)
-     >                               .AND. ppiclf_n_bins(2) .GT. 1) THEN
+              IF(ppiclf_linperiodic(2) .AND. ppiclf_EqualDomain(2)&
+     &                               .AND. ppiclf_n_bins(2) .GT. 1) THEN
                 IF(jj .EQ. ppiclf_n_bins(2)) jj = 0
                 IF(jj .EQ. -1) jj = ppiclf_n_bins(2) - 1
               END IF
-              IF(ppiclf_linperiodic(3) .AND. ppiclf_EqualDomain(3)
-     >                               .AND. ppiclf_n_bins(3) .GT. 1) THEN
+              IF(ppiclf_linperiodic(3) .AND. ppiclf_EqualDomain(3)&
+     &                               .AND. ppiclf_n_bins(3) .GT. 1) THEN
                 IF(kk .EQ. ppiclf_n_bins(3)) kk = 0
                 IF(kk .EQ. -1) kk = ppiclf_n_bins(3) - 1
               END IF
@@ -1099,16 +1099,16 @@
       DO ie=1,ppiclf_nCells_FV2PICL 
         ! These copy all indicies since Fortran is column-major
         iee = ppiclf_cell_map(1,ie)
-        CALL ppiclf_copy(ppiclf_picl_grid(1,ie)
-     >                 ,ppiclf_fluid_grid(1,iee),ppiclf_lgrid)
+        CALL ppiclf_copy(ppiclf_picl_grid(1,ie)&
+     &                 ,ppiclf_fluid_grid(1,iee),ppiclf_lgrid)
         ! A rotational image: rotated centroid, cell lengths and
         ! boundary faces
         IF(ppiclf_cell_map(7,ie) .NE. 0) THEN
-          CALL ppiclf_comm_RotImageGeom(ppiclf_cell_map(7,ie),
-     >      ppiclf_fluid_grid(1,iee),ppiclf_picl_grid(1,ie),
-     >      ppiclf_picl_grid(4,ie))
-          CALL ppiclf_comm_RotImageFaces(ppiclf_cell_map(7,ie),
-     >      ppiclf_picl_grid(1,ie))
+          CALL ppiclf_comm_RotImageGeom(ppiclf_cell_map(7,ie),&
+     &      ppiclf_fluid_grid(1,iee),ppiclf_picl_grid(1,ie),&
+     &      ppiclf_picl_grid(4,ie))
+          CALL ppiclf_comm_RotImageFaces(ppiclf_cell_map(7,ie),&
+     &      ppiclf_picl_grid(1,ie))
         END IF
  
         ! ppiclf_filter initially set in PICL_InitSolver
@@ -1129,8 +1129,8 @@
       ppiclf_nCells_FV2PICL_Orig = ppiclf_nCells_FV2PICL
       DO ie=1,ppiclf_nCells_FV2PICL_Orig
          ! Copies cells to rank mapping (integer copy)
-         CALL ppiclf_icopy(ppiclf_cell_map_Orig(1,ie)
-     >            ,ppiclf_cell_map(1,ie),PPICLF_LRMAX)
+         CALL ppiclf_icopy(ppiclf_cell_map_Orig(1,ie)&
+     &            ,ppiclf_cell_map(1,ie),PPICLF_LRMAX)
       END DO
 
       ! GSLIB required info
@@ -1151,35 +1151,35 @@
 
       ! Grow the cell arrays to what this rank will receive. Before,
       ! cells beyond PPICLF_LEE were dropped here without a message.
-      CALL ppiclf_comm_NumIncoming(ppiclf_nCells_FV2PICL, nii,
-     >                             ppiclf_cell_map, njj, nin)
+      CALL ppiclf_comm_NumIncoming(ppiclf_nCells_FV2PICL, nii,&
+     &                             ppiclf_cell_map, njj, nin)
       CALL ppiclf_data_GrowCell(nin)
 
-      CALL pfgslib_crystal_tuple_transfer(
-     >        ppiclf_cr_hndl,ppiclf_nCells_FV2PICL,ppiclf_maxcell !setup
-     >        ,ppiclf_cell_map,nii ! Integer Comm
-     >        ,partl,nl                 ! Logical Comm
-     >        ,ppiclf_picl_grid,nrr      ! Real Comm
-     >        ,njj)                      ! Receiver processor index
-      IF (ppiclf_nCells_FV2PICL .GT. ppiclf_maxcell)
-     >  CALL ppiclf_exittr('MapOverlapGrid: more cells received '//
-     >    'than allocated$',0.0d0,ppiclf_nCells_FV2PICL)
-      CALL pfgslib_crystal_tuple_sort(
-     >        ppiclf_cr_hndl,ppiclf_nCells_FV2PICL !setup
-     >        ,ppiclf_cell_map,nii !Integer to sort
-     >        ,partl,nl                 !Logical to sort
-     >        ,ppiclf_picl_grid,nrr      !Real to sort
-     >        ,nkey,3)                  !sorting method
+      CALL pfgslib_crystal_tuple_transfer(&
+     &        ppiclf_cr_hndl,ppiclf_nCells_FV2PICL,ppiclf_maxcell& !setup
+     &        ,ppiclf_cell_map,nii& ! Integer Comm
+     &        ,partl,nl&                 ! Logical Comm
+     &        ,ppiclf_picl_grid,nrr&      ! Real Comm
+     &        ,njj)                      ! Receiver processor index
+      IF (ppiclf_nCells_FV2PICL .GT. ppiclf_maxcell)&
+     &  CALL ppiclf_exittr('MapOverlapGrid: more cells received '//&
+     &    'than allocated$',0.0d0,ppiclf_nCells_FV2PICL)
+      CALL pfgslib_crystal_tuple_sort(&
+     &        ppiclf_cr_hndl,ppiclf_nCells_FV2PICL& !setup
+     &        ,ppiclf_cell_map,nii& !Integer to sort
+     &        ,partl,nl&                 !Logical to sort
+     &        ,ppiclf_picl_grid,nrr&      !Real to sort
+     &        ,nkey,3)                  !sorting method
 
 
       IF (icalld .EQ. 0) THEN 
          icalld = icalld + 1
          CALL ppiclf_prints('   *Begin mpi_comm_split$')
-            CALL mpi_comm_split(ppiclf_comm
-     >                         ,ppiclf_nid
-     >                         ,0
-     >                         ,ppiclf_comm_nid
-     >                         ,ierr)
+            CALL mpi_comm_split(ppiclf_comm&
+     &                         ,ppiclf_nid&
+     &                         ,0&
+     &                         ,ppiclf_comm_nid&
+     &                         ,ierr)
          CALL ppiclf_prints('    End mpi_comm_split$')
          CALL ppiclf_io_OutputDiagGrid
       END IF
@@ -1196,10 +1196,10 @@
 !
 ! Internal:
 !
-      REAL*8     GhostPos(3), PeriodicShift(3), 
-     >           distSQ(3), distCheckSQ, buffer
-      INTEGER*4  ip, idum, iip, jjp, kkp, iig, jjg, kkg, nrank, 
-     >           j, k, l, GhostInc(3), ix, iy, iz
+      REAL*8     GhostPos(3), PeriodicShift(3),& 
+     &           distSQ(3), distCheckSQ, buffer
+      INTEGER*4  ip, idum, iip, jjp, kkp, iig, jjg, kkg, nrank,& 
+     &           j, k, l, GhostInc(3), ix, iy, iz
       EXTERNAL   ppiclf_comm_BinRank
       INTEGER*4  ppiclf_comm_BinRank
 
@@ -1241,8 +1241,8 @@
           distSQ = 0.0D0
           GhostPos(1) = ppiclf_cp_map(1,ip)
           IF(ix .LT. 3) THEN
-            CALL ppiclf_comm_GhostDistCheck(ix,GhostPos(1),
-     >                     ppiclf_nndist*buffer,GhostInc(1),1,distSQ(1))
+            CALL ppiclf_comm_GhostDistCheck(ix,GhostPos(1),&
+     &                     ppiclf_nndist*buffer,GhostInc(1),1,distSQ(1))
             IF(GhostInc(1) .EQ. 0) CYCLE
           ELSE
             GhostInc(1) = 0 !For ghosts in other 2 dimensions only
@@ -1255,8 +1255,8 @@
           ! If ghost is outside of ppiclf domain:
           IF(iig .LT. 0 .OR. iig .GT. ppiclf_n_bins(1)-1) THEN
             IF(ppiclf_linperiodic(1).AND. ppiclf_EqualDomain(1)) THEN
-              CALL ppiclf_comm_LinearPeriodicityGhost
-     >                       (iig,1,GhostPos(1),PeriodicShift(1))
+              CALL ppiclf_comm_LinearPeriodicityGhost&
+     &                       (iig,1,GhostPos(1),PeriodicShift(1))
             ELSE
               CYCLE
             END IF
@@ -1265,8 +1265,8 @@
           DO iy = 1,3
             GhostPos(2) = ppiclf_cp_map(2,ip)
             IF(iy .LT. 3) THEN
-              CALL ppiclf_comm_GhostDistCheck(iy,GhostPos(2),
-     >                    ppiclf_nndist*buffer,GhostInc(2),2,distSQ(2))
+              CALL ppiclf_comm_GhostDistCheck(iy,GhostPos(2),&
+     &                    ppiclf_nndist*buffer,GhostInc(2),2,distSQ(2))
               IF(GhostInc(2) .EQ. 0.) CYCLE
               ! This corner/edge check caused issues when unit testing
               ! Removing this makes extra ghost particles
@@ -1281,10 +1281,10 @@
 
             ! If ghost is outside of ppiclf domain:
             IF(jjg .LT. 0 .OR. jjg .GT. ppiclf_n_bins(2)-1) THEN
-              IF(ppiclf_linperiodic(2) .AND.
-     >                     ppiclf_EqualDomain(2)) THEN
-                CALL ppiclf_comm_LinearPeriodicityGhost(jjg,2,
-     >                           GhostPos(2),PeriodicShift(2))
+              IF(ppiclf_linperiodic(2) .AND.&
+     &                     ppiclf_EqualDomain(2)) THEN
+                CALL ppiclf_comm_LinearPeriodicityGhost(jjg,2,&
+     &                           GhostPos(2),PeriodicShift(2))
               ELSE
                 CYCLE
               END IF
@@ -1295,8 +1295,8 @@
               IF(ppiclf_ndim .EQ. 2 .AND. iz .LT. 3) CYCLE
               GhostPos(3) = ppiclf_cp_map(3,ip)
               IF(iz .LT. 3) THEN
-                CALL ppiclf_comm_GhostDistCheck(iz,GhostPos(3),
-     >                    ppiclf_nndist*buffer,GhostInc(3),3,distSQ(3))
+                CALL ppiclf_comm_GhostDistCheck(iz,GhostPos(3),&
+     &                    ppiclf_nndist*buffer,GhostInc(3),3,distSQ(3))
                 IF(GhostInc(3) .EQ. 0) CYCLE
                 ! This corner/edge check caused issues when unit testing
                 ! Removing this makes extra ghost particles
@@ -1312,18 +1312,18 @@
 
               ! If ghost is outside of ppiclf domain:
               IF(kkg .LT. 0 .OR. kkg .GT. ppiclf_n_bins(3)-1) THEN
-                IF(ppiclf_linperiodic(3) .AND.
-     >                        ppiclf_EqualDomain(3)) THEN
-                  CALL ppiclf_comm_LinearPeriodicityGhost
-     >                           (kkg,3,GhostPos(3),PeriodicShift(3))
+                IF(ppiclf_linperiodic(3) .AND.&
+     &                        ppiclf_EqualDomain(3)) THEN
+                  CALL ppiclf_comm_LinearPeriodicityGhost&
+     &                           (kkg,3,GhostPos(3),PeriodicShift(3))
                 ELSE
                   CYCLE
                 END IF
               END IF
 
               ! This prevents ghost in same bin.
-              IF(GhostInc(1) .EQ. 0 .AND. GhostInc(2) .EQ. 0 .AND.
-     >           GhostInc(3) .EQ. 0 ) CYCLE
+              IF(GhostInc(1) .EQ. 0 .AND. GhostInc(2) .EQ. 0 .AND.&
+     &           GhostInc(3) .EQ. 0 ) CYCLE
               
               ! Add ghost particle and map integer and real properties
               nrank = ppiclf_comm_BinRank(iig,jjg,kkg)
@@ -1350,8 +1350,8 @@
               END DO
               ! only the rprop slots the neighbour search reads
               DO k=1,ppiclf_lrp_ghost
-                ppiclf_rprop_gp(ppiclf_lrs+k,ppiclf_npart_gp) =
-     >            ppiclf_cp_map(ppiclf_lrs+ppiclf_ghost_slots(k),ip)
+                ppiclf_rprop_gp(ppiclf_lrs+k,ppiclf_npart_gp) =&
+     &            ppiclf_cp_map(ppiclf_lrs+ppiclf_ghost_slots(k),ip)
               END DO
             END DO !iz = 1:3
           END DO !iy = 1:3
@@ -1381,8 +1381,8 @@
 !
       INTEGER*4 MAXIMG
       PARAMETER (MAXIMG = 64)
-      INTEGER*4 ip, img, nimg, mimg(MAXIMG), l, ib(3), jb(3), off(3),
-     >          k, j, c, nrank, ngp, kslot(3), nfound, nd3, i1, i2, i3
+      INTEGER*4 ip, img, nimg, mimg(MAXIMG), l, ib(3), jb(3), off(3),&
+     &          k, j, c, nrank, ngp, kslot(3), nfound, nd3, i1, i2, i3
       REAL*8    reach, q(3), qg(3), rot(3,3), lo, dist2, v(3)
       EXTERNAL  ppiclf_comm_BinRank
       INTEGER*4 ppiclf_comm_BinRank
@@ -1392,8 +1392,8 @@
       nd3 = 0
       IF(ppiclf_ndim .GT. 2) nd3 = 1
       DO ip = 1,ppiclf_npart
-        CALL ppiclf_comm_RotImagesOf(ppiclf_y(PPICLF_JX:PPICLF_JX+2,ip),
-     >                               reach,nimg,mimg,MAXIMG)
+        CALL ppiclf_comm_RotImagesOf(ppiclf_y(PPICLF_JX:PPICLF_JX+2,ip),&
+     &                               reach,nimg,mimg,MAXIMG)
         DO img = 2,nimg
           CALL ppiclf_comm_RotMatrix(mimg(img),rot)
           q = MATMUL(rot,ppiclf_y(PPICLF_JX:PPICLF_JX+2,ip))
@@ -1413,10 +1413,10 @@
             ! Past the bins: wrap in a linear periodic direction
             DO l = 1,3
               IF(jb(l) .LT. 0 .OR. jb(l) .GT. ppiclf_n_bins(l)-1) THEN
-                IF(.NOT. (ppiclf_linperiodic(l) .AND.
-     >                    ppiclf_EqualDomain(l))) GOTO 100
-                CALL ppiclf_comm_LinearPeriodicityGhost(jb(l),l,qg(l),
-     >               ppiclf_xdrange(2,l)-ppiclf_xdrange(1,l))
+                IF(.NOT. (ppiclf_linperiodic(l) .AND.&
+     &                    ppiclf_EqualDomain(l))) GOTO 100
+                CALL ppiclf_comm_LinearPeriodicityGhost(jb(l),l,qg(l),&
+     &               ppiclf_xdrange(2,l)-ppiclf_xdrange(1,l))
               END IF
             END DO
             ! Bin box within reach of the image
@@ -1448,13 +1448,13 @@
             END DO
             DO k = 1,ppiclf_nvec_y
               j = ppiclf_vec_y(k)
-              ppiclf_rprop_gp(j:j+2,ngp) =
-     >          MATMUL(rot,ppiclf_y(j:j+2,ip))
+              ppiclf_rprop_gp(j:j+2,ngp) =&
+     &          MATMUL(rot,ppiclf_y(j:j+2,ip))
             END DO
             ppiclf_rprop_gp(PPICLF_JX:PPICLF_JX+2,ngp) = qg
             DO k = 1,ppiclf_lrp_ghost
-              ppiclf_rprop_gp(ppiclf_lrs+k,ngp) =
-     >          ppiclf_rprop(ppiclf_ghost_slots(k),ip)
+              ppiclf_rprop_gp(ppiclf_lrs+k,ngp) =&
+     &          ppiclf_rprop(ppiclf_ghost_slots(k),ip)
             END DO
             ! Vector ghost slots (e.g. R_WDOT): all three, rotated
             DO k = 1,ppiclf_nvec_rprop
@@ -1468,9 +1468,9 @@
                 IF(kslot(c) .GT. 0) nfound = nfound + 1
               END DO
               IF(nfound .EQ. 0) CYCLE
-              IF(nfound .NE. 3) CALL ppiclf_exittr(
-     >          'Vector only partly in the ghost slots, rprop slot$',
-     >          0.0d0,j)
+              IF(nfound .NE. 3) CALL ppiclf_exittr(&
+     &          'Vector only partly in the ghost slots, rprop slot$',&
+     &          0.0d0,j)
               DO c = 1,3
                 v(c) = ppiclf_rprop(j+c-1,ip)
               END DO
@@ -1489,8 +1489,8 @@
       RETURN
       END
 !-----------------------------------------------------------------------
-      SUBROUTINE ppiclf_comm_GhostDistCheck(ix,Pos,distchk,
-     >                                      GhostInc,l,dSQ)
+      SUBROUTINE ppiclf_comm_GhostDistCheck(ix,Pos,distchk,&
+     &                                      GhostInc,l,dSQ)
       use ppiclf_data
       
       IMPLICIT NONE
@@ -1506,8 +1506,8 @@
 
       ! ppiclf_bin_pos(1,1) is bin min position in x
       ! ppiclf_bin_pos(2,1) is bin max position in x
-      IF(ABS(Pos - ppiclf_bin_pos(ix,l)) 
-     >                          .LT. distchk) THEN
+      IF(ABS(Pos - ppiclf_bin_pos(ix,l))& 
+     &                          .LT. distchk) THEN
         dSQ = (Pos-ppiclf_bin_pos(ix,l))**2
         IF(ix .EQ. 1) GhostInc = -1 ! close to bin min
         IF(ix .EQ. 2) GhostInc =  1 ! clost to bin max
@@ -1555,24 +1555,24 @@
                            ! that should receive ghost particle
 
       ! Grow the ghost arrays to what this rank will receive
-      CALL ppiclf_comm_NumIncoming(ppiclf_npart_gp, PPICLF_LIP_GP,
-     >                             ppiclf_iprop_gp, iprop_proc_index,
-     >                             nin)
+      CALL ppiclf_comm_NumIncoming(ppiclf_npart_gp, PPICLF_LIP_GP,&
+     &                             ppiclf_iprop_gp, iprop_proc_index,&
+     &                             nin)
       CALL ppiclf_data_GrowGhost(nin)
 
-      CALL pfgslib_crystal_tuple_transfer(ppiclf_cr_hndl
-     >             ,ppiclf_npart_gp,ppiclf_maxghost ! Setup
-     >             ,ppiclf_iprop_gp,PPICLF_LIP_GP   ! Integer Comm
-     >             ,partl,0                         ! Logical Comm
-     >             ,ppiclf_rprop_gp,ppiclf_lrp_gp   ! Real Comm
-     >             ,iprop_proc_index)               ! Receiver processor index
+      CALL pfgslib_crystal_tuple_transfer(ppiclf_cr_hndl&
+     &             ,ppiclf_npart_gp,ppiclf_maxghost& ! Setup
+     &             ,ppiclf_iprop_gp,PPICLF_LIP_GP&   ! Integer Comm
+     &             ,partl,0&                         ! Logical Comm
+     &             ,ppiclf_rprop_gp,ppiclf_lrp_gp&   ! Real Comm
+     &             ,iprop_proc_index)               ! Receiver processor index
 
       ! gslib drops ghosts beyond the capacity and returns the full
       ! count; cannot happen after NumIncoming, kept as a guard
       IF(ppiclf_npart_gp .GT. ppiclf_maxghost) THEN
         PRINT*,'Ghosts received:',ppiclf_npart_gp,' rank:',ppiclf_nid
-        CALL ppiclf_exittr('MoveGhost: more ghosts received '//
-     >    'than allocated$',0.0d0,ppiclf_npart_gp)
+        CALL ppiclf_exittr('MoveGhost: more ghosts received '//&
+     &    'than allocated$',0.0d0,ppiclf_npart_gp)
       END IF
 
       RETURN

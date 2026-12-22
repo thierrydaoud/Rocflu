@@ -17,7 +17,7 @@ There are two kinds of test:
   changes every golden on purpose.
 
 Particle fields are read by name (`vp_x`, `rho_g`, `dp`, ...; see
-`libpicl/user_files/ppiclf_user_OutputFields.f`). The template input
+`libpicl/user_files/ppiclf_user_OutputFields.F90`). The template input
 `templates/rectshktb.inp` turns on `PARTICLE_WRT`, `GAS_WRT` and `GRADGAS_WRT`, because the
 goldens and checks use the particle temperature, spin, density and volume and the gas
 values at the particles; keep them on. Gas gradients are written only when a model that is
@@ -300,8 +300,8 @@ the flow solver's own conservation.
 
 ### Unit test
 
-`unit/bin-counts` compiles `bin_counts/bin_counts_test.f` with ppiclF's bin-count routine
-(`libpicl/source/ppiclf_bincounts.f`) and runs it, without MPI. It checks a table of bin
+`unit/bin-counts` compiles `bin_counts/bin_counts_test.F90` with ppiclF's bin-count routine
+(`libpicl/source/ppiclf_bincounts.F90`) and runs it, without MPI. It checks a table of bin
 boxes against the counts they must get (the wedge bed as it stretches, a cube, a slab, a
 long bed, one rank) and that every layout over about 330 000 boxes and rank counts is
 valid: no more bins than ranks, bins at least the minimum length. The cases run on at most

@@ -45,8 +45,8 @@
 !
 ! Internal:
 !
-      real*8 aSDE,bq,chi,denum,dW1,dW2,dW3,fq,Fs,
-     >   sigD,tF_inv,theta,upflct,vpflct,wpflct,Z1,Z2,Z3
+      real*8 aSDE,bq,chi,denum,dW1,dW2,dW3,fq,Fs,&
+     &   sigD,tF_inv,theta,upflct,vpflct,wpflct,Z1,Z2,Z3
       real*8 TwoPi
       real*8 bSDE_CD, bSDE_CL, CD_frac, CD_prime
       real*8 sigT,sigCT
@@ -79,10 +79,10 @@
       ! Equations (9-12) of Osnes paper, with eqn (9) corrected
       ! Note that sigD has units of force; N = Pa-m^2
       fq = 6.52*rphip - 22.56*(rphip**2) + 49.90*(rphip**3)
-      Fs = 3.0*rpi*rmu*dp*(1.0+0.15*((rep*(1.0-rphip))**0.687))
-     >          *(1.0-rphip)*vmag
-      bq = min(sqrt(20.0*rmachp),1.0)*0.55*(rphip**0.7) 
-     >          *(1.0+tanh((rmachp-0.5)/0.2))
+      Fs = 3.0*rpi*rmu*dp*(1.0+0.15*((rep*(1.0-rphip))**0.687))&
+     &          *(1.0-rphip)*vmag
+      bq = min(sqrt(20.0*rmachp),1.0)*0.55*(rphip**0.7)& 
+     &          *(1.0+tanh((rmachp-0.5)/0.2))
       sigD = (fq + bq)*Fs
 
 ! Particle velocity fluctuation and Granular Temperature
@@ -99,16 +99,16 @@
       ! Granular temperature
       ! theta = (upflct*upflct + vpflct*vpflct + wpflct*wpflct)/3.0
       ! This is averaged over neighboring particles
-      theta  = ((u2pmean + v2pmean + w2pmean) - 
-     >          (upmean**2 + vpmean**2 + wpmean**2))/3.0d0
+      theta  = ((u2pmean + v2pmean + w2pmean) -& 
+     &          (upmean**2 + vpmean**2 + wpmean**2))/3.0d0
 
       ! 11/21/24 - Thierry - prevent NaN variables
       if(theta.le.1.d-12) then
         theta = 0.0d0
       endif
 
-      chi = (1.0 + 2.50*rphip + 4.51*(rphip**2) + 4.52*(rphip**3))
-     >         /((1.0-(rphip/0.64)**3)**0.68)
+      chi = (1.0 + 2.50*rphip + 4.51*(rphip**2) + 4.52*(rphip**3))&
+     &         /((1.0-(rphip/0.64)**3)**0.68)
 
       tF_inv = (24.0*rphip*chi/dp) * sqrt(theta/rpi)
 
@@ -126,9 +126,9 @@
       if(vmag > 1.d-8) then
         avec = [vx,vy,vz]/vmag
 
-        CD_prime = ppiclf_rprop(PPICLF_R_FLUCTFX,i)*avec(1) +
-     >             ppiclf_rprop(PPICLF_R_FLUCTFY,i)*avec(2) +
-     >             ppiclf_rprop(PPICLF_R_FLUCTFZ,i)*avec(3)
+        CD_prime = ppiclf_rprop(PPICLF_R_FLUCTFX,i)*avec(1) +&
+     &             ppiclf_rprop(PPICLF_R_FLUCTFY,i)*avec(2) +&
+     &             ppiclf_rprop(PPICLF_R_FLUCTFZ,i)*avec(3)
         CD_frac  = CD_prime/sigD
 
       else
@@ -176,8 +176,8 @@
       cvec    = cvec / denum
 
       ! Generate  Gaussian Random Values
-      call ppiclf_op_UniformRandom(ppiclf_rprop(PPICLF_R_SEED,i),
-     >                             UnifRnd,6)
+      call ppiclf_op_UniformRandom(ppiclf_rprop(PPICLF_R_SEED,i),&
+     &                             UnifRnd,6)
 
 ! Box-Muller transform for generating two independent standard normal
 ! (Gaussian) random variables
@@ -204,15 +204,15 @@
       if(qs_fluct_flag .eq. 0) then
         fqs_fluct = 0.0d0
       else
-      fqs_fluct(1) = 
-     >           (1.0-aSDE*fac)*ppiclf_rprop(PPICLF_R_FLUCTFX,i)
-     >           + bSDE_CD*dW1*avec(1) + bSDE_CL*dW2*dvec(1)
-      fqs_fluct(2) = 
-     >           (1.0-aSDE*fac)*ppiclf_rprop(PPICLF_R_FLUCTFY,i)
-     >           + bSDE_CD*dW1*avec(2) + bSDE_CL*dW2*dvec(2)
-      fqs_fluct(3) = 
-     >           (1.0-aSDE*fac)*ppiclf_rprop(PPICLF_R_FLUCTFZ,i)
-     >           + bSDE_CD*dW1*avec(3) + bSDE_CL*dW2*dvec(3)
+      fqs_fluct(1) =& 
+     &           (1.0-aSDE*fac)*ppiclf_rprop(PPICLF_R_FLUCTFX,i)&
+     &           + bSDE_CD*dW1*avec(1) + bSDE_CL*dW2*dvec(1)
+      fqs_fluct(2) =& 
+     &           (1.0-aSDE*fac)*ppiclf_rprop(PPICLF_R_FLUCTFY,i)&
+     &           + bSDE_CD*dW1*avec(2) + bSDE_CL*dW2*dvec(2)
+      fqs_fluct(3) =& 
+     &           (1.0-aSDE*fac)*ppiclf_rprop(PPICLF_R_FLUCTFZ,i)&
+     &           + bSDE_CD*dW1*avec(3) + bSDE_CL*dW2*dvec(3)
       endif
 
 

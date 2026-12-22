@@ -124,11 +124,11 @@
          x0(l) = ppiclf_binb(2*l-1) + i_Bin(l)*ppiclf_bins_dx(l) - h
       END DO
 
-      same = wsb_tot .EQ. tot_SBin .AND. wsb_h .EQ. h
-     >       .AND. wsb_nwall .EQ. ppiclf_nwall
+      same = wsb_tot .EQ. tot_SBin .AND. wsb_h .EQ. h&
+     &       .AND. wsb_nwall .EQ. ppiclf_nwall
       DO l = 1,3
-         same = same .AND. wsb_n(l) .EQ. n_SBin(l)
-     >               .AND. wsb_x0(l) .EQ. x0(l)
+         same = same .AND. wsb_n(l) .EQ. n_SBin(l)&
+     &               .AND. wsb_x0(l) .EQ. x0(l)
       END DO
       IF (same) RETURN
 
@@ -148,10 +148,10 @@
          END IF
          DO w = 1,ppiclf_nwall
             DO l = 1,3
-               rlo(l) = min(ppiclf_wall_c(l,w),ppiclf_wall_c(l+3,w),
-     >                      ppiclf_wall_c(l+6,w)) - rch
-               rhi(l) = max(ppiclf_wall_c(l,w),ppiclf_wall_c(l+3,w),
-     >                      ppiclf_wall_c(l+6,w)) + rch
+               rlo(l) = min(ppiclf_wall_c(l,w),ppiclf_wall_c(l+3,w),&
+     &                      ppiclf_wall_c(l+6,w)) - rch
+               rhi(l) = max(ppiclf_wall_c(l,w),ppiclf_wall_c(l+3,w),&
+     &                      ppiclf_wall_c(l+6,w)) + rch
                ilo(l) = max(0, FLOOR((rlo(l)-x0(l))/h))
                ihi(l) = min(n_SBin(l)-1, FLOOR((rhi(l)-x0(l))/h))
             END DO
@@ -163,8 +163,8 @@
                cc(3) = x0(3) + (i3+0.5d0)*h
                dpl = 0.0d0
                DO l = 1,3
-                  dpl = dpl + ppiclf_wall_n(l,w)
-     >                       *(cc(l) - ppiclf_wall_c(l,w))
+                  dpl = dpl + ppiclf_wall_n(l,w)&
+     &                       *(cc(l) - ppiclf_wall_c(l,w))
                END DO
                IF (abs(dpl) .GT. rmax) CYCLE
                sb = i1 + n_SBin(1)*i2 + n_SBin(1)*n_SBin(2)*i3
@@ -218,8 +218,8 @@
       REAL*8 p(3), a(3), b(3), c(3), q(3)
       INTEGER*4 ireg
 !
-      REAL*8 ab(3), ac(3), ap(3), bp(3), cp(3), d1, d2, d3, d4, d5, d6,
-     >       va, vb, vc, v, w, denom
+      REAL*8 ab(3), ac(3), ap(3), bp(3), cp(3), d1, d2, d3, d4, d5, d6,&
+     &       va, vb, vc, v, w, denom
       INTEGER*4 l
 !
       DO l = 1,3
@@ -265,8 +265,8 @@
          RETURN
       END IF
       va = d3*d6 - d5*d4
-      IF (va .LE. 0.0d0 .AND. (d4-d3) .GE. 0.0d0
-     >                  .AND. (d5-d6) .GE. 0.0d0) THEN
+      IF (va .LE. 0.0d0 .AND. (d4-d3) .GE. 0.0d0&
+     &                  .AND. (d5-d6) .GE. 0.0d0) THEN
          w = (d4 - d3)/((d4 - d3) + (d5 - d6))
          q = b + w*(c - b)
          ireg = 1
@@ -317,10 +317,10 @@
 !
       INTEGER*4 LCON
       PARAMETER (LCON = 64)
-      REAL*8 p(3), a(3), b(3), c(3), q(3), rnf(3), rad, s, d, dlt, tol,
-     >       cq(3,LCON), cnf(3,LCON), crn(3,LCON), cdl(LCON), dot
-      INTEGER*4 creg(LCON), ncon, isb(3), sb, k, w, l, ireg, m, n,
-     >          iord(LCON), nkeep, m1
+      REAL*8 p(3), a(3), b(3), c(3), q(3), rnf(3), rad, s, d, dlt, tol,&
+     &       cq(3,LCON), cnf(3,LCON), crn(3,LCON), cdl(LCON), dot
+      INTEGER*4 creg(LCON), ncon, isb(3), sb, k, w, l, ireg, m, n,&
+     &          iord(LCON), nkeep, m1
       LOGICAL keep(LCON), ppiclf_solve_PointBefore
       EXTERNAL ppiclf_solve_PointBefore
 !
@@ -346,8 +346,8 @@
          END DO
          CALL ppiclf_solve_ClosestPtTri(p,a,b,c,q,ireg)
          ! Signed distance of the centre from the triangle's plane
-         s = (p(1)-a(1))*rnf(1) + (p(2)-a(2))*rnf(2)
-     >     + (p(3)-a(3))*rnf(3)
+         s = (p(1)-a(1))*rnf(1) + (p(2)-a(2))*rnf(2)&
+     &     + (p(3)-a(3))*rnf(3)
 
          ! A closest point on an edge or vertex that is the centre's
          ! own projection on the plane (centre right above or below
@@ -380,9 +380,9 @@
          IF (dlt .LE. 0.0d0) CYCLE
 
          ncon = ncon + 1
-         IF (ncon .GT. LCON)
-     >   CALL ppiclf_exittr('Too many wall contacts for a particle$'
-     >                     ,0.d0,ncon)
+         IF (ncon .GT. LCON)&
+     &   CALL ppiclf_exittr('Too many wall contacts for a particle$'&
+     &                     ,0.d0,ncon)
          DO l = 1,3
             cq(l,ncon)  = q(l)
             cnf(l,ncon) = rnf(l)
@@ -400,12 +400,12 @@
          keep(m) = .TRUE.
          DO n = 1,m-1
             IF (.NOT. keep(n) .OR. creg(n) .NE. 0) CYCLE
-            dot = cnf(1,m)*cnf(1,n) + cnf(2,m)*cnf(2,n)
-     >          + cnf(3,m)*cnf(3,n)
-            IF (dot .GT. 1.0d0 - 1.0d-10 .AND.
-     >          abs((cq(1,m)-cq(1,n))*cnf(1,n)
-     >            + (cq(2,m)-cq(2,n))*cnf(2,n)
-     >            + (cq(3,m)-cq(3,n))*cnf(3,n)) .LT. tol) THEN
+            dot = cnf(1,m)*cnf(1,n) + cnf(2,m)*cnf(2,n)&
+     &          + cnf(3,m)*cnf(3,n)
+            IF (dot .GT. 1.0d0 - 1.0d-10 .AND.&
+     &          abs((cq(1,m)-cq(1,n))*cnf(1,n)&
+     &            + (cq(2,m)-cq(2,n))*cnf(2,n)&
+     &            + (cq(3,m)-cq(3,n))*cnf(3,n)) .LT. tol) THEN
                keep(m) = .FALSE.
                EXIT
             END IF
@@ -418,16 +418,16 @@
          DO n = 1,ncon
             IF (.NOT. keep(n) .OR. n .EQ. m) CYCLE
             IF (creg(n) .EQ. 0) THEN
-               IF (abs((cq(1,m)-cq(1,n))*cnf(1,n)
-     >               + (cq(2,m)-cq(2,n))*cnf(2,n)
-     >               + (cq(3,m)-cq(3,n))*cnf(3,n)) .LT. tol) THEN
+               IF (abs((cq(1,m)-cq(1,n))*cnf(1,n)&
+     &               + (cq(2,m)-cq(2,n))*cnf(2,n)&
+     &               + (cq(3,m)-cq(3,n))*cnf(3,n)) .LT. tol) THEN
                   keep(m) = .FALSE.
                   EXIT
                END IF
             ELSE IF (n .LT. m) THEN
-               IF (abs(cq(1,m)-cq(1,n)) .LT. tol .AND.
-     >             abs(cq(2,m)-cq(2,n)) .LT. tol .AND.
-     >             abs(cq(3,m)-cq(3,n)) .LT. tol) THEN
+               IF (abs(cq(1,m)-cq(1,n)) .LT. tol .AND.&
+     &             abs(cq(2,m)-cq(2,n)) .LT. tol .AND.&
+     &             abs(cq(3,m)-cq(3,n)) .LT. tol) THEN
                   keep(m) = .FALSE.
                   EXIT
                END IF
@@ -444,8 +444,8 @@
          nkeep = nkeep + 1
          iord(nkeep) = m
          DO n = nkeep,2,-1
-            IF (.NOT. ppiclf_solve_PointBefore(cq(1,iord(n)),
-     >                                    cq(1,iord(n-1)))) EXIT
+            IF (.NOT. ppiclf_solve_PointBefore(cq(1,iord(n)),&
+     &                                    cq(1,iord(n-1)))) EXIT
             m1 = iord(n)
             iord(n) = iord(n-1)
             iord(n-1) = m1
@@ -453,8 +453,8 @@
       END DO
       DO n = 1,nkeep
          m = iord(n)
-         CALL ppiclf_user_EvalWallContact(i,ppiclf_cp_map(1,i)
-     >        ,ppiclf_cp_map(1+ppiclf_lrs,i),crn(1,m),cdl(m))
+         CALL ppiclf_user_EvalWallContact(i,ppiclf_cp_map(1,i)&
+     &        ,ppiclf_cp_map(1+ppiclf_lrs,i),crn(1,m),cdl(m))
       END DO
 
       RETURN
