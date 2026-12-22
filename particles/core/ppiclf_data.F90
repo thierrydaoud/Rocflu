@@ -475,3 +475,131 @@
 
       return
       end
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_solve_InitZero
+      use ppiclf_data
+      use ppiclf_unsteady
+!
+! Allocates ppiclF's arrays on the first call and zeroes them (called
+! again on restart, after the particle file is read)
+!
+      use particle_globals
+      IMPLICIT NONE
+!
+!
+      ! Allocate the arrays of module ppiclf_data on the first call.
+      ! They start with room for one entry and grow as the run needs
+      ! (ppiclf_data_Grow*).
+      IF (ppiclf_maxpart .EQ. 0) THEN
+        ppiclf_maxpart  = 1
+        ppiclf_maxghost = 1
+        ppiclf_maxcell  = 1
+        ppiclf_maxfv    = 1
+        ppiclf_maxwall  = 1
+        CALL ppiclf_data_Allocate
+      END IF
+
+      ! zero'ing real and ghost particle properties
+      ppiclf_y     = 0.0D0
+      ppiclf_ydot  = 0.0D0
+      ppiclf_ydotc = 0.0D0
+      ppiclf_y1    = 0.0D0
+      ppiclf_rprop  = 0.0D0
+      ppiclf_iprop  = 0
+      ppiclf_feedbk = 0.0D0
+      ppiclf_iprop_gp = 0
+      ppiclf_rprop_gp = 0.0D0
+
+      ppiclf_npart = 0
+      ! zero'ing grid properties for interpolation
+      ppiclf_int_fld = 0.0D0
+
+      ! viscous-unsteady history
+      ppiclf_rprop3    = 0.0D0
+      ppiclf_TimeBH    = 0.0D0
+      ppiclf_drudtMixt = 0.0D0
+      ppiclf_drudtPlag = 0.0D0
+      ppiclf_dTdtMixt  = 0.0D0
+      ppiclf_dTdtPlag  = 0.0D0
+      ppiclf_TMixt     = 0.0D0
+      ppiclf_TPlag     = 0.0D0
+
+      RETURN
+      END
+!-----------------------------------------------------------------------
+#ifdef PPICLC
+      SUBROUTINE ppiclf_solve_AddParticles(npart,y,rprop)&
+     & bind(C, name="ppiclc_solve_AddParticles")
+#else
+      SUBROUTINE ppiclf_solve_AddParticles(npart,y,rprop)
+#endif
+      use ppiclf_data
+!
+      use particle_globals
+      IMPLICIT NONE
+!
+!
+! Input: 
+!
+      INTEGER*4  npart
+      REAL*8     y(*)
+      REAL*8     rprop(*)
+!
+! Internal:
+!
+      INTEGER*4 ppiclf_iglsum,ntotal,i,j
+      external ppiclf_iglsum
+!
+
+      CALL ppiclf_prints('   *Begin AddParticles$')
+
+      IF(npart .lt. 0)&
+     &   CALL ppiclf_exittr('Invalid number of particles$',&
+     &                      0.0D0,npart)
+      CALL ppiclf_data_GrowPart(ppiclf_npart + npart)
+
+      CALL ppiclf_printsi('      -Begin copy particles$',npart)
+
+      CALL ppiclf_copy(ppiclf_y(1,ppiclf_npart+1),&
+     &                 y,&
+     &                 npart*ppiclf_lrs)
+      CALL ppiclf_copy(ppiclf_rprop(1,ppiclf_npart+1),&
+     &                 rprop, npart*ppiclf_lrp)
+
+      ppiclf_npart = ppiclf_npart + npart
+
+      CALL ppiclf_printsi('      -Begin copy particles$',ppiclf_npart)
+
+      IF(.NOT. PPICLF_RESTART) THEN
+         CALL ppiclf_prints('      -Begin ParticleTag$')
+            CALL ppiclf_solve_SetParticleTag(npart)
+         CALL ppiclf_prints('       End ParticleTag$')
+      END IF
+
+      CALL ppiclf_prints('    End AddParticles$')
+
+      END
+!-----------------------------------------------------------------------
+      SUBROUTINE ppiclf_solve_SetParticleTag(npart)
+      use ppiclf_data
+!
+      use particle_globals
+      IMPLICIT NONE
+!
+! 
+! Input: 
+! 
+      INTEGER*4 npart
+! 
+! Internal: 
+! 
+      INTEGER*4 i
+!
+      DO i=ppiclf_npart-npart+1,ppiclf_npart
+         ppiclf_iprop(1,i) = i
+         ppiclf_iprop(2,i) = ppiclf_nid
+         ppiclf_iprop(3,i) = ppiclf_cycle
+      END DO
+
+      RETURN
+      END

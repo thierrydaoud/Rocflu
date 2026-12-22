@@ -37,7 +37,9 @@ set(PPICLF_SOURCES
     ${PPICLF_SOURCE_DIR}/particle_globals.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_unsteady.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_data.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_slot_registry.F90
     ${PPICLF_USER_DIR}/ppiclf_user.F90
+    ${PPICLF_USER_DIR}/ppiclf_user_ParticleState.F90
     ${PPICLF_USER_DIR}/ppiclf_user_subbinMap.F90
     ${PPICLF_USER_DIR}/ppiclf_user_QuasiSteady.F90
     ${PPICLF_USER_DIR}/ppiclf_user_Fluctuations.F90
@@ -49,6 +51,7 @@ set(PPICLF_SOURCES
     ${PPICLF_USER_DIR}/ppiclf_user_Lift.F90
     ${PPICLF_USER_DIR}/ppiclf_user_ViscousUnsteady.F90
     ${PPICLF_USER_DIR}/ppiclf_user_EvalNearestNeighbor.F90
+    ${PPICLF_SOURCE_DIR}/ppiclf_neighbor.F90
     ${PPICLF_USER_DIR}/ppiclf_user_OutputFields.F90
     ${PPICLF_USER_DIR}/ppiclf_user_Layout.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_comm.F90

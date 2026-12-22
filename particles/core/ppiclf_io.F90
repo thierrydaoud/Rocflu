@@ -1039,62 +1039,6 @@
       return
       end
 !-----------------------------------------------------------------------
-      subroutine ppiclf_io_AddOutputField(isource,islot,fname)
-!
-! Appends one field to the particle output (par*.vtu): slot islot of
-! ppiclf_y (isource = PPICLF_OUT_Y), ppiclf_rprop (PPICLF_OUT_RPROP)
-! or ppiclf_iprop (PPICLF_OUT_TAG), written under the name fname.
-! Called from ppiclf_user_OutputFields. Slot 0 of y or rprop is a slot
-! this build does not have (PPICLF_LAYOUT.h): the field is left out.
-!
-      use ppiclf_data
-!
-      use particle_globals
-      implicit none
-!
-!
-! Input:
-!
-      integer*4 isource, islot
-      character (len = *) fname
-!
-! Internal:
-!
-      integer*4 k, nslot
-!
-      if (islot .eq. 0 .and. isource .ne. PPICLF_OUT_TAG) return
-      if (ppiclf_nout .ge. ppiclf_max_out) call ppiclf_exittr(&
-     &   'AddOutputField: too many output fields$',0.0d0,ppiclf_nout)
-
-      if (isource .eq. PPICLF_OUT_Y) then
-         nslot = ppiclf_lrs
-      elseif (isource .eq. PPICLF_OUT_RPROP) then
-         nslot = ppiclf_lrp
-      elseif (isource .eq. PPICLF_OUT_TAG) then
-         nslot = PPICLF_LIP
-      else
-         call ppiclf_exittr('AddOutputField: unknown source$',0.0d0,&
-     &                      isource)
-      endif
-      if (islot .lt. 1 .or. islot .gt. nslot) call ppiclf_exittr(&
-     &   'AddOutputField: slot out of range$',0.0d0,islot)
-
-      if (len_trim(fname) .lt. 1 .or. len_trim(fname) .gt.&
-     &    len(ppiclf_out_name(1))) call ppiclf_exittr(&
-     &   'AddOutputField: empty or too long name$',0.0d0,islot)
-      do k=1,ppiclf_nout
-         if (ppiclf_out_name(k) .eq. fname) call ppiclf_exittr(&
-     &      'AddOutputField: name used twice$',0.0d0,k)
-      enddo
-
-      ppiclf_nout = ppiclf_nout + 1
-      ppiclf_out_source(ppiclf_nout) = isource
-      ppiclf_out_slot(ppiclf_nout)   = islot
-      ppiclf_out_name(ppiclf_nout)   = fname
-
-      return
-      end
-!-----------------------------------------------------------------------
       subroutine ppiclf_io_WriteDataArrayVTU(vtu,dataname,ncomp,idist)
 !
       implicit none
