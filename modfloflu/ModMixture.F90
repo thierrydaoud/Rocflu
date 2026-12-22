@@ -174,6 +174,7 @@ MODULE ModMixture
     REAL(RFREAL), DIMENSION(:,:,:), POINTER :: piclGradPhiRsg
     REAL(RFREAL), DIMENSION(:), POINTER :: piclKsg
     REAL(RFREAL), DIMENSION(:,:), POINTER :: DivPhiRsg, FCell
+    REAL(RFREAL), DIMENSION(:), POINTER :: DivPhiQsg, ECell
 
 
     REAL(RFREAL), DIMENSION(:,:), POINTER :: piclPhiQsg

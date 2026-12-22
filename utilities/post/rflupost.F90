@@ -455,7 +455,7 @@ CONTAINS
     INTEGER(1), ALLOCATABLE :: cellTypes(:)
     INTEGER(8) :: nConn
     INTEGER(8), ALLOCATABLE :: connectivity(:),offsets(:)
-    LOGICAL :: gradRhogRead
+    LOGICAL :: energyPTRead,gradRhogRead
     LOGICAL, SAVE :: gradRhogWarned = .FALSE.
     REAL(8), ALLOCATABLE :: rhoG(:),phi(:),work(:,:)
     TYPE(t_grid), POINTER :: pGrid
@@ -467,7 +467,7 @@ CONTAINS
 
 ! State of the step: gas, PICL and pseudo-turbulence fields, NSCBC faces
     global%currentStep = stepNumber
-    CALL RFLU_ReadRestartData(pRegion,gradRhogRead)
+    CALL RFLU_ReadRestartData(pRegion,gradRhogRead,energyPTRead)
     pRegion%mixt%cvState = CV_MIXT_STATE_CONS
     CALL RFLU_SetGasVars(pRegion,1,nCells)
     CALL RFLU_SetDependentVars(pRegion,1,nCells)
@@ -562,6 +562,13 @@ CONTAINS
         CALL AddPostField(fields,nFields,'DivPhiRsg',work)
         work = pRegion%mixt%FCell(1:3,1:nCells)
         CALL AddPostField(fields,nFields,'FCell',work)
+! Dumps before version 8 do not hold these
+        IF ( energyPTRead ) THEN
+          CALL AddPostField(fields,nFields,'DivPhiQsg', &
+            RESHAPE(REAL(pRegion%mixt%DivPhiQsg(1:nCells),8),(/1,nCells/)))
+          CALL AddPostField(fields,nFields,'ECell', &
+            RESHAPE(REAL(pRegion%mixt%ECell(1:nCells),8),(/1,nCells/)))
+        END IF ! energyPTRead
       END IF ! global%postWritePT
     END IF ! global%piclUsed
 #endif

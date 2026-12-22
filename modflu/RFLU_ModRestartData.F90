@@ -10,7 +10,7 @@
 !   (raw bytes, no Fortran record markers, native byte order):
 !
 !     CHARACTER(8)  'RFLUDUMP'
-!     INTEGER(4)    format version (7; versions 3 to 6 are still read)
+!     INTEGER(4)    format version (8; versions 3 to 7 are still read)
 !     INTEGER(8)    step
 !     REAL(8)       time
 !     INTEGER(4)    region, nCells, nCv
@@ -30,7 +30,8 @@
 !     (versions 3, 4: REAL(8) piclVF(1:nCells), then piclgradRhog for i = 1..3)
 !     PSEUDOTURB only: REAL(8) DivPhiRsg(i,1:nCells), then FCell(i,1:nCells),
 !                   for i = 1..3 (output only), then piclKsg(1:nCells)
-!                   (not in versions 3 and 6: 0)
+!                   (not in versions 3 and 6: 0), then DivPhiQsg(1:nCells),
+!                   ECell(1:nCells) (output only, from version 8)
 !     INTEGER(4)    number of NSCBC patches (non-reflecting boundaries, whose
 !                   face state evolves in time), then per patch: INTEGER(4)
 !                   global patch number, nBFaces; REAL(8) face state
@@ -109,7 +110,7 @@ MODULE RFLU_ModRestartData
   INTEGER, PARAMETER, PUBLIC :: RESTART_FORM_PURE = 1, &
                                 RESTART_FORM_VOLUME_WEIGHTED = 2
 
-  INTEGER, PARAMETER :: RESTART_DATA_VERSION = 7
+  INTEGER, PARAMETER :: RESTART_DATA_VERSION = 8
 
   INTERFACE
     FUNCTION c_mkdir(path,mode) BIND(C,NAME='mkdir')
@@ -230,6 +231,8 @@ CONTAINS
         WRITE(iFile) REAL(pRegion%mixt%FCell(i,1:nCells),8)
       END DO ! i
       WRITE(iFile) REAL(pRegion%mixt%piclKsg(1:nCells),8)
+      WRITE(iFile) REAL(pRegion%mixt%DivPhiQsg(1:nCells),8)
+      WRITE(iFile) REAL(pRegion%mixt%ECell(1:nCells),8)
     END IF ! withPT
 #endif
 
@@ -741,13 +744,14 @@ CONTAINS
 !
 ! Output:
 !   gradRhogRead  (optional) whether the dump held piclgradRhog
+!   energyPTRead  (optional) whether the dump held DivPhiQsg and ECell
 !
 ! ******************************************************************************
 
-  SUBROUTINE RFLU_ReadRestartData(pRegion,gradRhogRead)
+  SUBROUTINE RFLU_ReadRestartData(pRegion,gradRhogRead,energyPTRead)
 
     TYPE(t_region), POINTER :: pRegion
-    LOGICAL, INTENT(OUT), OPTIONAL :: gradRhogRead
+    LOGICAL, INTENT(OUT), OPTIONAL :: gradRhogRead,energyPTRead
 
     CHARACTER(8) :: magic
     CHARACTER(CHRLEN) :: fileName
@@ -755,6 +759,7 @@ CONTAINS
     INTEGER(4) :: dumpRegion,form,nBFacesDump,nCellsDump,nCvDump,nGrad, &
                   nNonzero,nPatchesNSCBC,patchGlobalDump,version,withGrad, &
                   withPicl,withPT
+    INTEGER :: nPTFields
     INTEGER(4), ALLOCATABLE :: cells(:)
     INTEGER(8) :: step
     REAL(8) :: dumpTime
@@ -863,11 +868,15 @@ CONTAINS
       END DO ! i
     END IF ! withPicl
     IF ( PRESENT(gradRhogRead) ) gradRhogRead = (nGrad > 0)
+    IF ( PRESENT(energyPTRead) ) energyPTRead = (withPT == 1) .AND. (version >= 8)
 
 ! Pseudo-turbulence fields: DivPhiRsg x, y, z, FCell x, y, z, then piclKsg
-! (from version 7)
+! (from version 7), then DivPhiQsg and ECell (from version 8)
     IF ( withPT == 1 ) THEN
-      DO iVar = 1,MERGE(7,6,version >= 7)
+      nPTFields = 6
+      IF ( version >= 7 ) nPTFields = 7
+      IF ( version >= 8 ) nPTFields = 9
+      DO iVar = 1,nPTFields
         READ(iFile,IOSTAT=errorFlag) values
         IF ( errorFlag /= 0 ) THEN
           CALL ErrorStop(global,ERR_FILE_READ,__LINE__,TRIM(fileName))
@@ -877,8 +886,12 @@ CONTAINS
           pRegion%mixt%DivPhiRsg(iVar,1:pGrid%nCells) = REAL(values,RFREAL)
         ELSE IF ( iVar <= 6 ) THEN
           pRegion%mixt%FCell(iVar-3,1:pGrid%nCells) = REAL(values,RFREAL)
-        ELSE
+        ELSE IF ( iVar == 7 ) THEN
           pRegion%mixt%piclKsg(1:pGrid%nCells) = REAL(values,RFREAL)
+        ELSE IF ( iVar == 8 ) THEN
+          pRegion%mixt%DivPhiQsg(1:pGrid%nCells) = REAL(values,RFREAL)
+        ELSE
+          pRegion%mixt%ECell(1:pGrid%nCells) = REAL(values,RFREAL)
         END IF ! iVar
 #endif
       END DO ! iVar

@@ -451,10 +451,11 @@ SUBROUTINE PICL_Runge(pRegion)
         CALL ErrorStop(global,ERR_INVALID_VALUE,__LINE__,'PICL_Runge: NaN subgrid energy flux')
       END IF
 
-      ! F_gp of each cell, for the fluid output
+      ! F_gp and E_gp of each cell, for the fluid output
       DO k = 1,3
         pRegion%mixt%FCell(k,1:nCells) = feedbackMom(1:nCells,k)
       END DO ! k
+      pRegion%mixt%ECell(1:nCells) = feedbackEnergy(1:nCells)
     END IF ! piclPseudoTurbFlag
   END IF ! global%piclFeedbackFlag
 

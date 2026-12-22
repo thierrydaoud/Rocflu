@@ -51,6 +51,7 @@ SUBROUTINE PICL_AddSubgridDivergence(pRegion)
     pRegion%mixt%DivPhiRsg(XCOORD,icg) = divRsgX
     pRegion%mixt%DivPhiRsg(YCOORD,icg) = divRsgY
     pRegion%mixt%DivPhiRsg(ZCOORD,icg) = divRsgZ
+    pRegion%mixt%DivPhiQsg(icg)        = divQsg
 
     pRegion%mixt%rhs(CV_MIXT_XMOM,icg) = pRegion%mixt%rhs(CV_MIXT_XMOM,icg) + divRsgX
     pRegion%mixt%rhs(CV_MIXT_YMOM,icg) = pRegion%mixt%rhs(CV_MIXT_YMOM,icg) + divRsgY
