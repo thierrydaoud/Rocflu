@@ -200,9 +200,8 @@
       use ppiclf_data
 !
       use particle_globals
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
 ! Input:
 !
@@ -751,9 +750,8 @@
       use ppiclf_data
 !
       use particle_globals
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
 ! Input:
 !
@@ -1270,9 +1268,8 @@
       use ppiclf_unsteady
 !
       use particle_globals
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
 ! Input:
 !
@@ -1431,9 +1428,8 @@
       use ppiclf_data
 !
       use particle_globals
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
       integer*4 ncol, stored(*)
       integer*8 n
@@ -1474,9 +1470,8 @@
       use ppiclf_data
 !
       use particle_globals
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
       integer*4 ncol, stored(*), a(ncol,*), shared(*)
       integer*8 n
@@ -1514,9 +1509,8 @@
 ! (columns,n), and move offset past them. Collective.
       subroutine ppiclf_io_WriteColumns(fh,offset,a,ncol,n,stored)
 !
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
       integer*4 fh, ncol, stored(*)
       integer*8 n
@@ -1550,9 +1544,8 @@
 ! ppiclf_io_WriteColumns for the integer columns (iprop)
       subroutine ppiclf_io_WriteTags(fh,offset,a,ncol,n,stored)
 !
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
       integer*4 fh, ncol, stored(*), a(ncol,*)
       integer*8 n
@@ -1587,9 +1580,8 @@
 ! value, and move offset past them. Collective.
       subroutine ppiclf_io_ReadColumns(fh,offset,a,ncol,n,stored,shared)
 !
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
       integer*4 fh, ncol, stored(*)
       integer*8 n
@@ -1627,9 +1619,8 @@
 ! ppiclf_io_ReadColumns for the integer columns (iprop)
       subroutine ppiclf_io_ReadTags(fh,offset,a,ncol,n,stored,shared)
 !
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
       integer*4 fh, ncol, stored(*), a(ncol,*), shared(*)
       integer*8 n
@@ -1680,9 +1671,8 @@
       use ppiclf_unsteady
 !
       use particle_globals
+      use mpi
       implicit none
-!
-      include 'mpif.h'
 !
       character (len = *) fname
       integer*4 istartoutin

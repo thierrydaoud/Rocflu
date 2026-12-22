@@ -3,10 +3,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Input:
 !
       real*8 x(n), w(n)
@@ -42,10 +41,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Input:
 !
       integer*4 x(n), w(n)
@@ -291,9 +289,8 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
-! 
-      include 'mpif.h'
 ! 
 ! Vars:
 ! 
@@ -320,10 +317,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
 
@@ -349,10 +345,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       character*(*) stringi
@@ -377,10 +372,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       character*(*) stringi
@@ -406,10 +400,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       character*(*) stringi
@@ -491,10 +484,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       character fnamei*(*)
@@ -521,10 +513,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       real*4 buf(1)          ! buffer
@@ -542,10 +533,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       real*4 buf(1)          ! buffer
@@ -562,10 +552,9 @@
 !--------------------------------------------------------------------------
       subroutine ppiclf_byte_close_mpi(mpi_fh,ierr)
 ! 
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       integer*4 mpi_fh, ierr
@@ -578,10 +567,9 @@
 !--------------------------------------------------------------------------
       subroutine ppiclf_byte_set_view(ioff_in,mpi_fh)
 ! 
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       integer*8 ioff_in
@@ -597,10 +585,9 @@
       use ppiclf_data
 ! 
       use particle_globals
+      use mpi
       implicit none
 ! 
-      include 'mpif.h'
-!
 ! Vars:
 !
       real*4 buf(1)

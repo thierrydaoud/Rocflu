@@ -650,9 +650,8 @@
 ! of the bin box (ppiclf_binb, lengths given), bins numbered from 0.
 !
       use particle_globals
+      use mpi
       IMPLICIT NONE
-!
-      INCLUDE "mpif.h"
 !
 ! Input:
 !
@@ -869,9 +868,8 @@
 !
       use ppiclf_data
       use particle_globals
+      use mpi
       IMPLICIT NONE
-!
-      INCLUDE 'mpif.h'
 !
 ! Input:
 !
@@ -908,9 +906,8 @@
 ! This subroutine is called from ppiclf_solve_InitSolve
 !
       use particle_globals
+      use mpi
       IMPLICIT NONE
-!
-      INCLUDE 'mpif.h'
 !
 ! Internal:
 !

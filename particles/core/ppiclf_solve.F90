@@ -166,9 +166,8 @@
 ! Called from particles/coupling/PICL_InitSolver.F90
 
       use particle_globals
+      use mpi
       IMPLICIT NONE
-!
-      INCLUDE 'mpif.h'
 !
 ! Input: 
 !
@@ -893,10 +892,9 @@
       use ppiclf_data
 !
       use particle_globals
+      use mpi
       IMPLICIT NONE
 !
-      INCLUDE "mpif.h"
-! 
 ! Internal: 
 ! 
       INTEGER*4 :: i, j
@@ -956,9 +954,8 @@
       use ppiclf_data
 !
       use particle_globals
+      use mpi
       IMPLICIT NONE
-!
-      INCLUDE "mpif.h"
 !
 ! Internal:
 !
