@@ -161,6 +161,11 @@ target_include_directories(flu PRIVATE
   $<$<COMPILE_LANGUAGE:Fortran>:${PROJECT_SOURCE_DIR}/particles/core>
   $<$<COMPILE_LANGUAGE:Fortran>:${PPICLF_LAYOUT_DIR}>)
 target_link_libraries(flu PUBLIC MPI::MPI_Fortran)
+# particles/coupling uses ppiclF modules (particle_model_inputs)
+if(ROCFLU_PICL)
+  add_dependencies(flu ppiclF)
+  target_include_directories(flu PRIVATE ${CMAKE_BINARY_DIR}/modules/ppiclF)
+endif()
 
 # Links like the Makefiles: C++ linker, own objects, then libflu.
 function(rocflu_executable name dir)

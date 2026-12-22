@@ -44,9 +44,9 @@
 ! Add triangle (xp1,xp2,xp3). rnf points into the fluid; the stored
 ! normal is oriented the same way.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -102,9 +102,9 @@
 !
       USE ppiclf_wallbin
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -305,9 +305,9 @@
 !
       USE ppiclf_wallbin
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !

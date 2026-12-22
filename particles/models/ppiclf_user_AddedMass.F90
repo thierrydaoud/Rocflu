@@ -17,9 +17,9 @@
      &                 famx,famy,famz,rmass_add)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -166,9 +166,9 @@
      &                 famx,famy,famz,rmass_add)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer i, j, k, l, n, jj
       integer*4 iStage
@@ -232,9 +232,9 @@
      &                 famx,famy,famz,rmass_add)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer i, j, k, l, n, jj
       integer*4 iStage
@@ -313,9 +313,9 @@
       subroutine ppiclf_user_AM_GasAccel(i,rho_accel)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i, k
       real*8 rho_accel(3), slip(3), SDrho, vgradrho
@@ -353,9 +353,9 @@
       subroutine ppiclf_user_AM_Briney_Wdot
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i, k
       real*8 rho_accel(3)

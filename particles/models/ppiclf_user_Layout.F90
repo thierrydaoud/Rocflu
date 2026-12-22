@@ -6,7 +6,7 @@
 ! slots are interpolated or sent with ghost particles.
 !
 ! Called once by ppiclf_solve_InitLayout, after the PICL flags of the
-! input file are set (/RFLU_ppiclF/, PPICLF_USER_COMMON.h) and before
+! input file are set (module particle_model_inputs) and before
 ! any particle array is allocated. The slot numbers are the PPICLF_J*,
 ! PPICLF_R_* and PPICLF_P_* names of PPICLF_USER.h.
 !
@@ -28,9 +28,9 @@
       subroutine ppiclf_user_Layout
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 jp
 !

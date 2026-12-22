@@ -1,0 +1,11 @@
+!-----------------------------------------------------------------------
+! Domain range and cell counts of the overlap grid (the overlap-grid
+! arrays are in ppiclf_data).
+!-----------------------------------------------------------------------
+      module particle_overlap_grid
+      implicit none
+      REAL*8  PPICLF_XDRANGE(2,3)
+      INTEGER*4 PPICLF_NCELLS_FV2PICL, PPICLF_NCELLS_FV2PICL_ORIG,&
+     &         PPICLF_NCELLS_INTERP, PPICLF_NCELLS_PROJ
+      INTEGER*4 PPICLF_NFVCELLS
+      end module particle_overlap_grid

@@ -33,9 +33,9 @@
       subroutine ppiclf_user_QS_fluct_Osnes(i,iStage,fqs_fluct)
       use ppiclf_data
 !                                                    
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Input:
       integer*4 i, iStage

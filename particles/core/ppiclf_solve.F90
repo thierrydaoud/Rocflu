@@ -9,9 +9,9 @@
 ! the sizes of y (nstate) and rprop (nprop), which the caller needs to
 ! hand particles to ppiclf_solve_InitParticle.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Output:
 !
@@ -75,9 +75,9 @@
 ! the field over with ppiclf_solve_InterpFieldUser(jp, field).
 ! jp = 0 is a slot this build does not have (PPICLF_LAYOUT.h): ignored.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 jp, k
 !
@@ -102,9 +102,9 @@
       SUBROUTINE ppiclf_solve_AddRestartSlot(jp)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 jp, k
 !
@@ -132,9 +132,9 @@
 ! (rpropj). A ghost's other rprop slots are zero in that routine.
 ! jp = 0 is a slot this build does not have (PPICLF_LAYOUT.h): ignored.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 jp, k
 !
@@ -165,9 +165,9 @@
 !
 ! Called from particles/coupling/PICL_InitSolver.F90
 
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
       INCLUDE 'mpif.h'
 !
 ! Input: 
@@ -223,9 +223,9 @@
       SUBROUTINE ppiclf_solve_InitParam(imethod,ndim,iendian)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -319,9 +319,9 @@
 ! Allocates ppiclF's arrays on the first call and zeroes them (called
 ! again on restart, after the particle file is read)
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       ! Allocate the arrays of module ppiclf_data on the first call.
       ! They start with room for one entry and grow as the run needs
@@ -371,9 +371,9 @@
 #endif
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input: 
 !
@@ -419,9 +419,9 @@
       SUBROUTINE ppiclf_solve_SetParticleTag(npart)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 ! Input: 
 ! 
@@ -443,9 +443,9 @@
       SUBROUTINE ppiclf_solve_NearestNeighborSB(i,SBt,SBs,SBl,SBn)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 ! Input:
 !
@@ -546,9 +546,9 @@
 #endif
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 ! Input: 
 ! 
@@ -574,9 +574,9 @@
 #endif
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 ! Input: 
 ! 
@@ -609,9 +609,9 @@
       SUBROUTINE ppiclf_solve_IntegrateRK3s_Rocflu(iout)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 ! Internal: 
 ! 
@@ -683,9 +683,9 @@
       use ppiclf_data
 !
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Internal:
 !
@@ -731,9 +731,9 @@
 !
 ! Rotates particle i (position and every vector it carries) by rot
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 #include "PPICLF_VECTORS.inc"
 !
 ! Input:
@@ -781,9 +781,9 @@
       SUBROUTINE ppiclf_solve_InvokeLinearPeriodic(i)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 ! Internal: 
 ! 
@@ -820,9 +820,9 @@
       SUBROUTINE ppiclf_solve_SetRK3Coeff(dt)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -877,9 +877,9 @@
       SUBROUTINE ppiclf_solve_SetYdot
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 !      IF(.NOT. PPICLF_READYTOSOLVE)
 !     >  CALL ppiclf_solve_InitSolve
@@ -892,9 +892,9 @@
       SUBROUTINE ppiclf_solve_InitSolve
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
       INCLUDE "mpif.h"
 ! 
 ! Internal: 
@@ -955,9 +955,9 @@
       SUBROUTINE ppiclf_solve_InterpParticleGrid
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
       INCLUDE "mpif.h"
 !
 ! Internal:
@@ -1029,9 +1029,9 @@
 ! slot must be given once per stage. jp = 0 is a slot this build does
 ! not have (PPICLF_LAYOUT.h): ignored too.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -1068,9 +1068,9 @@
       SUBROUTINE ppiclf_solve_InitInterp
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 ! 
 ! Internal: 
 ! 
@@ -1093,9 +1093,9 @@
       SUBROUTINE ppiclf_solve_InterpField(j)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input: 
 !
@@ -1122,9 +1122,9 @@
       SUBROUTINE ppiclf_solve_InterpTupleTransfer
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Internal: 
 !
@@ -1187,9 +1187,9 @@
       SUBROUTINE ppiclf_solve_SBParticleToCellMap
       use ppiclf_data
 
+      use particle_globals
       IMPLICIT NONE
 
-      INCLUDE "PPICLF"
 
       ! Local Variables
       INTEGER*4 i, j, k, l, ix, iy, iz, ip, ie, iee, nxyz, nnearest,& 
@@ -1573,9 +1573,9 @@
 ! a centre more than a cell length behind it counts. The particle is
 ! printed (at most 20 per rank) and counted in ppiclf_noutside.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 ip, n, ids(*)
       REAL*8    xp(3), blen(3)
@@ -1658,9 +1658,9 @@
 ! and directions where the stencil has no spread are dropped from the
 ! fit. Each value is clamped to the stencil min/max.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -1805,9 +1805,9 @@
       use ppiclf_data
 !
       USE ppiclf_unsteady
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 
 ! Internal:
 !
@@ -1853,9 +1853,9 @@
       SUBROUTINE ppiclf_solve_ProjectParticleGrid
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 
       ! Internal:
       INTEGER*4 i, j, ip, ie, nCellProj, CellID, nl, nii, njj,&
@@ -1947,9 +1947,9 @@
       SUBROUTINE ppiclf_solve_GetProFld(e,m,fld)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -1986,9 +1986,9 @@
       SUBROUTINE ppiclf_solve_GetNBins(nbins)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Output: number of bins in x, y, z (set by ppiclf_comm_CreateBin)
 !
@@ -2518,9 +2518,9 @@
 ! Vector fields of rotational images of cells (ppiclf_cell_map_interp
 ! row 7 = m) rotated by the image rotation, before they are sent
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 #include "PPICLF_VECTORS.inc"
 !
       INTEGER*4 ie, k, j, c, kfld(3), nfound, m
@@ -2562,9 +2562,9 @@
 ! Projected vectors received for rotational images of a cell
 ! (ppiclf_cell_map_proj row 7 = m) rotated back by the inverse rotation
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 #include "PPICLF_VECTORS.inc"
 !
       INTEGER*4 ie, k, j, m

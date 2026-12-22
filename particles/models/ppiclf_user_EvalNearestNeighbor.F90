@@ -23,9 +23,9 @@
      &    (i,j,yi,rpropi,yj,rpropj)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Input:
 !
@@ -316,9 +316,9 @@
       subroutine ppiclf_user_EvalWallContact(i,yi,rpropi,rn,rdelta)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Input:
 !
@@ -384,9 +384,9 @@
      &     omgrx,omgry,omgrz)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Input:
 !

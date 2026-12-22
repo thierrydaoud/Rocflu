@@ -2,9 +2,9 @@
       subroutine ppiclf_gop( x, w, op, n)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Input:
@@ -41,9 +41,9 @@
       subroutine ppiclf_igop( x, w, op, n)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Input:
@@ -290,9 +290,9 @@
       subroutine ppiclf_exittr(stringi,rdata,idata)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 ! 
 ! Vars:
@@ -319,9 +319,9 @@
       subroutine ppiclf_printsri(stringi,rdata,idata)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:
@@ -348,9 +348,9 @@
       subroutine ppiclf_printsi(stringi,idata)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:
@@ -376,9 +376,9 @@
       subroutine ppiclf_printsr(stringi,rdata)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:
@@ -405,9 +405,9 @@
       subroutine ppiclf_prints(stringi)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:
@@ -490,9 +490,9 @@
       subroutine ppiclf_byte_open_mpi(fnamei,mpi_fh,ifro,ierr)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:
@@ -520,9 +520,9 @@
       subroutine ppiclf_byte_read_mpi(buf,icount,mpi_fh,ierr)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:
@@ -541,9 +541,9 @@
       subroutine ppiclf_byte_write_mpi(buf,icount,iorank,mpi_fh,ierr)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:
@@ -596,9 +596,9 @@
       subroutine ppiclf_bcast(buf,len)
       use ppiclf_data
 ! 
+      use particle_globals
       implicit none
 ! 
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Vars:

@@ -11,9 +11,9 @@
      &                                  SBin_start, SBin_list)
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !

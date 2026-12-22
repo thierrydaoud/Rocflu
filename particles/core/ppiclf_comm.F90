@@ -9,9 +9,9 @@
 !
 !     This subroutine is called from rocflu/RFLU_InitFlowSolver.F90
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input: 
 !
@@ -49,9 +49,9 @@
 !
 !     This subroutine is called form ppiclf_comm_InitMPI
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 
 !
 ! Code:
@@ -75,9 +75,9 @@
 !
 ! This subroutine is called from particles/coupling/PICL_InitSolver.F90
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -147,9 +147,9 @@
 !
 ! This subroutine is called from particles/coupling/PICL_InitSolver.F90
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -193,9 +193,9 @@
 ! Rotation of image m: plane-1 rotation applied m times (m > 0), plane-2
 ! rotation -m times (m < 0), identity for m = 0
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 m, k, i
       REAL*8 rot(3,3)
@@ -221,9 +221,9 @@
 ! Centroid and axis-aligned cell lengths of image m of a fluid cell
 ! (grid: centroid, lengths, volume as in ppiclf_fluid_grid)
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 m
       REAL*8 grid(7), center(3), celllen(3), rot(3,3)
@@ -241,9 +241,9 @@
 ! Boundary faces of image m of a cell (rows 9 on of ppiclf_picl_grid):
 ! normals and centroids rotated
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 m, k, b
       REAL*8 grid(*), rot(3,3)
@@ -265,9 +265,9 @@
 ! Distance from point q to the periodic sector (0 inside), ignoring the
 ! coordinate along the axis
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       REAL*8 q(3), p(3), d(2), t
       INTEGER*4 i
@@ -297,9 +297,9 @@
 !
 ! Images of fluid cell ie to map (ppiclf_comm_RotImagesOf its centroid)
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 ie, nimg, maximg, mimg(maximg)
       REAL*8 reach
@@ -317,9 +317,9 @@
 ! plane 1, m < 0 by plane 2, up to 180 degrees) that puts x within reach
 ! of the sector
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
       INTEGER*4 nimg, maximg, mimg(maximg), k, isgn, iplane
       REAL*8 x(3), reach, q(3)
@@ -355,9 +355,9 @@
 !
 ! This subroutine is called from ppiclf_solve_InitSolve
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Internal:
 !
@@ -587,9 +587,9 @@
 ! bin lengths) whose bins with particles fit the ranks; only those bins
 ! get a rank, numbered in bin order.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -649,9 +649,9 @@
 ! Particles of all ranks in each bin of an nb(1) x nb(2) x nb(3) layout
 ! of the bin box (ppiclf_binb, lengths given), bins numbered from 0.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
       INCLUDE "mpif.h"
 !
 ! Input:
@@ -693,9 +693,9 @@
 ! Rank of bin (ii,jj,kk) from the table, -1 if the bin has no rank.
 ! Indices past the bins give the bin number itself (no table entry).
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Input:
 !
@@ -721,9 +721,9 @@
 !
 ! This subroutine is called from ppiclf_solve_InitSolve
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Internal:
 !
@@ -763,9 +763,9 @@
 ! This subroutine is called from ppiclf_solve_InitSolve
 !
       USE ppiclf_unsteady
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Internal:
 !
@@ -868,9 +868,9 @@
 ! receiving arrays, so the arrays must be grown to nin beforehand.
 !
       use ppiclf_data
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
       INCLUDE 'mpif.h'
 !
 ! Input:
@@ -907,9 +907,9 @@
 !
 ! This subroutine is called from ppiclf_solve_InitSolve
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
       INCLUDE 'mpif.h'
 !
 ! Internal:
@@ -1190,9 +1190,9 @@
       SUBROUTINE ppiclf_comm_CreateGhost
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Internal:
 !
@@ -1372,9 +1372,9 @@
 ! bins within that distance of the image, the particle's own bin
 ! included. Position and vectors are rotated.
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 #include "PPICLF_VECTORS.inc"
 !
 ! Internal:
@@ -1493,9 +1493,9 @@
      &                                      GhostInc,l,dSQ)
       use ppiclf_data
       
+      use particle_globals
       IMPLICIT NONE
       
-      INCLUDE "PPICLF"
 
       ! ix: ghostcheck loop counter, GhostInc: bin +/-, l: dimenison
       INTEGER*4 ix, GhostInc, l
@@ -1520,9 +1520,9 @@
       SUBROUTINE ppiclf_comm_LinearPeriodicityGhost(iig,l,Pos,PerShift)
       use ppiclf_data
       
+      use particle_globals
       IMPLICIT NONE
       
-      INCLUDE "PPICLF"
 
       !iig: Ghost bin index, l: dimension Number (1:x,2:y,3:z)
       INTEGER*4 iig, l 
@@ -1542,9 +1542,9 @@
       SUBROUTINE ppiclf_comm_MoveGhost
       use ppiclf_data
 !
+      use particle_globals
       IMPLICIT NONE
 !
-      INCLUDE "PPICLF"
 !
 ! Internal:
 !

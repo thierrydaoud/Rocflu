@@ -231,9 +231,9 @@
 !
       use ppiclf_data
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 n, ierr
 !

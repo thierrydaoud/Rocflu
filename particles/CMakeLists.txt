@@ -25,6 +25,16 @@ target_link_libraries(gs PUBLIC MPI::MPI_C)
 # Compiled as one file, as the Makefile did: the core and user files are
 # concatenated behind the two headers that define the layout macros.
 set(PPICLF_SOURCES
+    ${PPICLF_SOURCE_DIR}/particle_options.F90
+    ${PPICLF_SOURCE_DIR}/particle_parallel.F90
+    ${PPICLF_SOURCE_DIR}/particle_bins.F90
+    ${PPICLF_SOURCE_DIR}/particle_ghosts.F90
+    ${PPICLF_SOURCE_DIR}/particle_overlap_grid.F90
+    ${PPICLF_SOURCE_DIR}/particle_walls.F90
+    ${PPICLF_SOURCE_DIR}/particle_state.F90
+    ${PPICLF_USER_DIR}/particle_model_inputs.F90
+    ${PPICLF_USER_DIR}/particle_model_scratch.F90
+    ${PPICLF_SOURCE_DIR}/particle_globals.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_unsteady.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_data.F90
     ${PPICLF_USER_DIR}/ppiclf_user.F90
@@ -49,37 +59,12 @@ set(PPICLF_SOURCES
     ${PPICLF_SOURCE_DIR}/ppiclf_wall.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_mxm.F90)
 
-# The user's headers come first so they win over any copy in source/.
-set(PPICLF_HEADERS
-    ${PPICLF_SOURCE_DIR}/PPICLF_SOLN.h
-    ${PPICLF_SOURCE_DIR}/PPICLF_GRID.h
-    ${PPICLF_SOURCE_DIR}/PPICLF_OPT.h
-    ${PPICLF_SOURCE_DIR}/PPICLF_PARALLEL.h
-    ${PPICLF_USER_DIR}/PPICLF_USER_COMMON.h
-    ${PPICLF_SOURCE_DIR}/PPICLF_GEOM.h)
-
 set(PPICLF_GEN_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
 # The helper scripts take their file lists '|'-separated: a ';' would split
 # the command line.
-string(REPLACE ";" "|" headers_arg "${PPICLF_HEADERS}")
 string(REPLACE ";" "|" sources_arg "${PPICLF_SOURCES}")
 file(MAKE_DIRECTORY ${PPICLF_GEN_DIR})
-
-# PPICLF: the Fortran include file with all common blocks, made by running
-# the C preprocessor over the headers and dropping its # lines.
-add_custom_command(
-  OUTPUT ${PPICLF_GEN_DIR}/PPICLF
-  COMMAND ${CMAKE_COMMAND} -DCPP=${CMAKE_C_COMPILER}
-          -DOUTPUT=${PPICLF_GEN_DIR}/PPICLF
-          "-DINCLUDES=${PPICLF_USER_DIR}|${PPICLF_SOURCE_DIR}|${PPICLF_LAYOUT_DIR}"
-          "-DHEADERS=${headers_arg}"
-          -P ${PROJECT_SOURCE_DIR}/cmake/PpiclfCommonBlocks.cmake
-  DEPENDS ${PPICLF_HEADERS} ${PROJECT_SOURCE_DIR}/cmake/PpiclfCommonBlocks.cmake
-          ${PPICLF_USER_DIR}/PPICLF_USER.h ${PPICLF_SOURCE_DIR}/PPICLF_STD.h
-          ${PPICLF_LAYOUT_DIR}/PPICLF_LAYOUT.h
-  COMMENT "Generating ppiclF common-block include file PPICLF"
-  VERBATIM)
 
 add_custom_command(
   OUTPUT ${PPICLF_GEN_DIR}/ppiclf.F90
@@ -90,8 +75,7 @@ add_custom_command(
   COMMENT "Concatenating ppiclF sources into ppiclf.F90"
   VERBATIM)
 
-add_library(ppiclF STATIC ${PPICLF_GEN_DIR}/ppiclf.F90 ${PPICLF_GEN_DIR}/PPICLF)
-set_source_files_properties(${PPICLF_GEN_DIR}/PPICLF PROPERTIES HEADER_FILE_ONLY TRUE)
+add_library(ppiclF STATIC ${PPICLF_GEN_DIR}/ppiclf.F90)
 set_target_properties(ppiclF PROPERTIES
   Fortran_FORMAT FREE
   Fortran_PREPROCESS ON

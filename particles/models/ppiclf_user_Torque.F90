@@ -24,9 +24,9 @@
      &                                 taux_hydro,tauy_hydro,tauz_hydro)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -73,9 +73,9 @@
       subroutine Torque_Hydro(i,taux_hydro,tauy_hydro,tauz_hydro)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -164,9 +164,9 @@
      &           taux_undist,tauy_undist,tauz_undist)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !

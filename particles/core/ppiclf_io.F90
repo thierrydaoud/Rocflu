@@ -9,9 +9,9 @@
 #endif
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Input:
 !
@@ -37,8 +37,6 @@
       ! Sam - this modifies the interface for ppiclC. Will now need to
       ! include NULL for optional arguments
       integer*4, optional :: istartoutin
-      integer*4 istartout
-      common /ppiclf_io_restart/ istartout
 !
       call ppiclf_prints(' *Begin ReadParticleVTU$')
       
@@ -201,9 +199,9 @@
       subroutine ppiclf_io_WriteBinVTU(filein1)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Input:
@@ -226,8 +224,6 @@
      &          ioff_dum, itype, iorank, if_cll, if_pos, icount_pos,& 
      &          icount_cll, ierr, isize, ivtu_size
       real*4 rpoint(3)
-      integer*4 istartout
-      common /ppiclf_io_restart/ istartout
 !
 
 
@@ -754,9 +750,9 @@
       subroutine ppiclf_io_WriteParticleVTU(filein1)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Input:
@@ -780,8 +776,6 @@
      &          ivtu_size
       integer*4 ppiclf_iglsum
       external ppiclf_iglsum
-      integer*4 istartout
-      common /ppiclf_io_restart/ istartout
 !
 
       call ppiclf_printsi(' *Begin WriteParticleVTU$',ppiclf_cycle)
@@ -1057,9 +1051,9 @@
 !
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Input:
 !
@@ -1130,9 +1124,9 @@
       subroutine ppiclf_io_OutputDiagAll
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       call ppiclf_prints('*********** PPICLF OUTPUT *****************$')
       call ppiclf_io_OutputDiagGen
@@ -1145,9 +1139,9 @@
       subroutine ppiclf_io_OutputDiagGen
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -1199,9 +1193,9 @@
       subroutine ppiclf_io_OutputDiagGrid
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -1235,9 +1229,9 @@
       subroutine ppiclf_io_OutputDiagGhost
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -1275,9 +1269,9 @@
       use ppiclf_data
       use ppiclf_unsteady
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
       include 'mpif.h'
 !
 ! Input:
@@ -1436,9 +1430,9 @@
       subroutine ppiclf_io_SharedColumns(a,ncol,n,stored,shared)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
       include 'mpif.h'
 !
       integer*4 ncol, stored(*)
@@ -1479,9 +1473,9 @@
       subroutine ppiclf_io_SharedTags(a,ncol,n,stored,shared)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
       include 'mpif.h'
 !
       integer*4 ncol, stored(*), a(ncol,*), shared(*)
@@ -1685,9 +1679,9 @@
       use ppiclf_data
       use ppiclf_unsteady
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
       include 'mpif.h'
 !
       character (len = *) fname
@@ -1716,8 +1710,6 @@
       integer*4, allocatable :: itmp(:,:), cells(:)
       integer*4, allocatable :: sty(:), str(:), sti(:), sth(:),&
      &                          stf(:), shi(:)
-      integer*4 istartout
-      common /ppiclf_io_restart/ istartout
 !
       call ppiclf_solve_InitZero
       PPICLF_RESTART = .true.
@@ -1980,9 +1972,9 @@
       subroutine ppiclf_io_SavedSlots(saved,nsaved)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 saved(*), nsaved
 !

@@ -28,14 +28,12 @@
       subroutine ppiclf_user_SetYdot
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
-      real*8 ppiclf_rcp_part
-      common /RFLU_ppiclf_misc01/ ppiclf_rcp_part
 
 ! Forces (x,y,z) and torques of a particle
       real*8 f_qs(3), f_fluct(3), f_am(3), f_pg(3), f_vu(3),&
@@ -250,9 +248,9 @@
       subroutine ppiclf_user_ParticleState(i)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i
       real*8 temp
@@ -301,9 +299,9 @@
       subroutine ppiclf_user_ZeroNeighborSums
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       nneighbors = 0
       Fam = 0.0d0
@@ -327,9 +325,9 @@
       subroutine ppiclf_user_StartFluctMeans(i)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i
       real*8 maxFilter, gkern, volp
@@ -373,9 +371,9 @@
       subroutine ppiclf_user_Feedback(i,f_qs,f_pg,f_coll,q_gp)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i, k
       real*8 f_qs(3), f_pg(3), f_coll(3), q_gp
@@ -425,9 +423,9 @@
       subroutine ppiclf_user_RestartDensity(rhop_in,nbad,rhop_bad)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       real*8 rhop_in, rhop_bad
       integer*4 nbad, i

@@ -30,9 +30,9 @@
       subroutine ppiclf_user_VU_driver(i,iStage,f_vu,qq_du)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i, iStage
       real*8 f_vu(3), qq_du
@@ -71,9 +71,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -211,9 +211,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -375,9 +375,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -504,9 +504,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -726,9 +726,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -796,9 +796,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i, iStage, jj
       real*8 SDrho
@@ -902,9 +902,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i,k,ic,iT
 !
@@ -966,9 +966,9 @@
       use ppiclf_data
 !
       use ppiclf_unsteady
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i,k,ic,iT
 !

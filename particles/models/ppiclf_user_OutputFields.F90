@@ -22,9 +22,9 @@
       subroutine ppiclf_user_OutputFields
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Default: particle velocity, volume fraction, diameter and ID
 !
@@ -145,9 +145,9 @@
       subroutine ppiclf_user_AddGasField(jp, fname)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 jp, k
       character*(*) fname

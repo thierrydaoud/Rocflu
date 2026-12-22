@@ -18,9 +18,9 @@
       subroutine ppiclf_user_HT_driver(i,Nuss,qq)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -69,9 +69,9 @@
       subroutine HTModel_Stokes(i,Nuss)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -110,9 +110,9 @@
       subroutine HTModel_RM(i,Nuss)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -157,9 +157,9 @@
       subroutine HTModel_Gunn(i,Nuss)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -210,9 +210,9 @@
       subroutine HTModel_Fox(i,Nuss)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -249,9 +249,9 @@
       subroutine HTModel_Sun(i,Nuss,Nu_bulk,theta)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -288,9 +288,9 @@
       subroutine HTModel_Sun_NuTheta(es, Re_mean, Nu_bulk, theta)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !

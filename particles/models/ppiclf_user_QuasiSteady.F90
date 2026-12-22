@@ -19,9 +19,9 @@
       subroutine ppiclf_user_QS_driver(i,beta)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
       integer*4 i
       real*8 beta
@@ -68,9 +68,9 @@
       subroutine ppiclf_user_QS_Parmar(i,beta)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -187,9 +187,9 @@
       subroutine ppiclf_user_QS_Osnes(i,beta)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal:
 !
@@ -301,9 +301,9 @@
       subroutine ppiclf_user_QS_Gidaspow(i,beta)
       use ppiclf_data
 !
+      use particle_globals
       implicit none
 !
-      include "PPICLF"
 !
 ! Internal variables
 !

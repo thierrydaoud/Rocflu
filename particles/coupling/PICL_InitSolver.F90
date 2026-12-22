@@ -88,6 +88,17 @@ SUBROUTINE PICL_InitSolver( pRegion)
 !PICL
   USE ModRandom, ONLY: Rand1Uniform,Rand1Normal
   USE RFLU_ModInCellTest
+  USE particle_model_inputs, ONLY: rmu_ref, tref, suth, ksp, erest, &
+        youngs, poisson, mu_slide, theta_roll, &
+        velocity_model, qs_flag, am_flag, pg_flag, &
+        collisional_flag, heattransfer_flag, feedback_flag, &
+        qs_fluct_flag, rmu_flag, &
+        rmu_fixed_param, rmu_suth_param, qs_fluct_filter_flag, &
+        qs_fluct_filter_adapt_flag, &
+        ViscousUnsteady_flag, ppiclf_nUnsteadyData,ppiclf_nTimeBH, &
+        sbNearest_flag, flow_model, &
+        HTUnsteady_flag, out_particle_flag, out_gas_flag, &
+        out_gradgas_flag, out_model_flag, ppiclf_rcp_part
   USE RFLU_ModRestartData, ONLY: RFLU_ParticleDumpName
   USE RFLU_ModJobEnd, ONLY: RFLU_JobEndReadTime
   USE PICL_ModInterfaces, ONLY: PICL_SetPeriodicity
@@ -152,35 +163,11 @@ INTEGER :: errorFlag,icg
 
    INTEGER :: CellVertices
 
-   INTEGER :: velocity_model, qs_flag, am_flag, pg_flag, &
-        collisional_flag, heattransfer_flag, feedback_flag, &
-        qs_fluct_flag, rmu_flag, &
-        rmu_fixed_param, rmu_suth_param, qs_fluct_filter_flag, &
-        qs_fluct_filter_adapt_flag, &
-        ViscousUnsteady_flag, ppiclf_nUnsteadyData,ppiclf_nTimeBH, &
-        sbNearest_flag, flow_model, &
-        HTUnsteady_flag, out_particle_flag, out_gas_flag, &
-        out_gradgas_flag, out_model_flag
    INTEGER :: nRhoBad
    REAL(RFREAL) :: rhoBad
    CHARACTER(160) :: rhoMsg
-   REAL(RFREAL) :: rmu_ref, tref, suth, ksp, erest, youngs, poisson, &
-        mu_slide, theta_roll
-   COMMON /RFLU_ppiclF/ rmu_ref, tref, suth, ksp, erest, &
-        youngs, poisson, mu_slide, theta_roll, &
-        velocity_model, qs_flag, am_flag, pg_flag, &
-        collisional_flag, heattransfer_flag, feedback_flag, &
-        qs_fluct_flag, rmu_flag, &
-        rmu_fixed_param, rmu_suth_param, qs_fluct_filter_flag, &
-        qs_fluct_filter_adapt_flag, &
-        ViscousUnsteady_flag, ppiclf_nUnsteadyData,ppiclf_nTimeBH, &
-        sbNearest_flag, flow_model, &
-        HTUnsteady_flag, out_particle_flag, out_gas_flag, &
-        out_gradgas_flag, out_model_flag
    ! entries per particle in y and rprop (ppiclf_user_Layout)
    INTEGER :: nStateSlots, nPropSlots
-   REAL(RFREAL) :: ppiclf_rcp_part
-   COMMON /RFLU_ppiclf_misc01/ ppiclf_rcp_part
 
    ! Fluid domain extent (min, max in x, y, z) and periodic directions
    REAL(RFREAL) :: domainRange(2,3)
