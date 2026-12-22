@@ -12,7 +12,7 @@ case is fine, 1 when it is not.
 
 ./rocflu.sh run calls it before building, ./rocflu.sh validate on its own,
 and tests/run_tests.py on every case. The allowed values and defaults below
-mirror rocpicl/PICL_ReadPiclSection.F90, libflu/RFLU_InitGlobal.F90 and
+mirror particles/coupling/PICL_ReadPiclSection.F90, libflu/RFLU_InitGlobal.F90 and
 modflu/RFLU_ModReadBcInputFile.F90: keep them in step when any changes.
 """
 

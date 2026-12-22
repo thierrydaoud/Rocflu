@@ -63,7 +63,7 @@ add `--machine` to the command, e.g. `./rocflu.sh build --machine dane` (see
 
 `rflump` is built from `simulation/` (its main program and driver) and the library
 `libflu`, which holds the rest of Rocflu (`modfloflu`, `modflu`, `libfloflu`,
-`libflu`, `rocflu`, `rocinteract`, `rocpicl`, and the optional physics modules). The
+`libflu`, `rocflu`, `rocinteract`, `particles/coupling`, and the optional physics modules); ppiclF itself (`particles/core`, `particles/models`) is its own library. The
 pre-processing tools are built from `utilities/map`, `utilities/part` and
 `utilities/init`, the post program from `utilities/post`, each plus `libflu`.
 
@@ -270,7 +270,7 @@ spin) and its properties and the gas values at the particle in `ppiclf_rprop`; t
 fields it projects to the gas are in `ppiclf_feedbk`. Every entry ("slot") has a name,
 `PPICLF_JX`, `PPICLF_R_JRHOG`, `PPICLF_P_JFX`, ..., used in ppiclF and Rocflu.
 
-The slots are listed in `libpicl/user_files/ppiclf_slots.txt`, in groups by the
+The slots are listed in `particles/models/ppiclf_slots.txt`, in groups by the
 physics that needs them, with a rule for each optional group:
 
 ```text

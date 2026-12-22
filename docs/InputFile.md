@@ -127,7 +127,7 @@ off (e.g. `KSP` without collisions) is not read and may stay in the file with an
 ### Particle materials
 
 `MATERIAL` sets the particle density and the contact properties together, so that they
-describe one material. The values are in `rocpicl/PICL_ReadPiclSection.F90`.
+describe one material. The values are in `particles/coupling/PICL_ReadPiclSection.F90`.
 
 | `MATERIAL` | Density [kg/m³] | Young's modulus E [GPa] | Poisson's ratio ν | Restitution e | Sliding friction μ | Rolling friction θ_r | Source |
 |---|---|---|---|---|---|---|---|
@@ -136,7 +136,7 @@ describe one material. The values are in `rocpicl/PICL_ReadPiclSection.F90`.
 | `flour` | 1530 | 2 | 0.30 | 0.70 | 0.5 | 0 | density of the flour (fine corn flour) of Rodriguez et al. 2013, *Phys. Rev. E* 88, 063011 (Table I); E: AFM modulus of dry native starch granules (about 2.0 GPa dynamic, 1.4 GPa by indentation; *J. Food Eng.*, 2014, "High resolution imaging of native wheat and potato starch granules based on local mechanical contrast"); ν assumed (glassy polymers); e as chosen by Koneru et al. 2020, *Phys. Fluids* 32, 093301; μ: middle of the 0.2–0.8 range of wheat-flour DEM calibrations, not measured. Flour is cohesive; the contact model has no adhesion |
 | (no `MATERIAL`) | `DENSITY` | 1 | 0.35 | `EREST` | 0.4 | 0.06 | built-in values |
 
-How each property is used (`libpicl/user_files/ppiclf_user_EvalNearestNeighbor.F90`):
+How each property is used (`particles/models/ppiclf_user_EvalNearestNeighbor.F90`):
 
 - The normal stiffness is the smaller of k₁ = m*(π² + ln²e)/(`KSP`·dt)², with which a
   linear contact lasts `KSP` time steps and ends with restitution e, and the Hertzian
@@ -160,7 +160,7 @@ Particle periodicity is not an input: it follows the `BC_PERIODIC` patches of
 
 The filter width of the particle projection is not an input: it is twice the largest cell
 length around the particles. `./rocflu.sh run` builds only the particle data the models
-that are on need (`libpicl/user_files/ppiclf_slots.txt`, see
+that are on need (`particles/models/ppiclf_slots.txt`, see
 [Getting started](GettingStarted.md#particle-slots)).
 
 ### Models that need other models
@@ -281,7 +281,7 @@ before building, and the regression suite runs it on every case. It checks:
 
 Without particles (`USED 0` or no `# PICL`), only the keys of `# PICL` are checked.
 
-The validator mirrors `rocpicl/PICL_ReadPiclSection.F90` (keys and their order),
+The validator mirrors `particles/coupling/PICL_ReadPiclSection.F90` (keys and their order),
 `libflu/RFLU_InitGlobal.F90` (defaults) and `modflu/RFLU_ModReadBcInputFile.F90` (the
 `.bc` sections and keys): change it with them. Its tests need no cluster:
 `python3 tests/test_case_validator.py`.

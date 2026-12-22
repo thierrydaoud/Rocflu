@@ -224,7 +224,7 @@ def run_bin_counts():
     os.makedirs(work, exist_ok=True)
     exe = os.path.join(work, "bin_counts_test")
     sources = [os.path.join(TESTS_DIR, "bin_counts", "bin_counts_test.F90"),
-               os.path.join(TESTS_DIR, "..", "libpicl", "source", "ppiclf_bincounts.F90")]
+               os.path.join(TESTS_DIR, "..", "particles", "core", "ppiclf_bincounts.F90")]
     build = subprocess.run(["gfortran", "-O2", "-o", exe] + sources,
                            capture_output=True, text=True)
     if build.returncode != 0:

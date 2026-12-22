@@ -13,9 +13,9 @@ option(ROCFLU_PLAG      "Rocpart Lagrangian particles"                     OFF)
 option(ROCFLU_FOLDER    "Write output into per-kind folders"               ON)
 option(ROCFLU_UTILITIES "Build the pre-processing utilities (map, part, init)" ON)
 
-# Species transport and Rocpart have not been tested or maintained for a
-# while: building them is disabled. Their sources and #ifdef SPEC/PLAG
-# branches are kept; to re-enable one, remove it from this check.
+# Species transport has not been tested or maintained for a while: building
+# it is disabled; its sources and #ifdef SPEC branches are kept. Rocpart's
+# sources were removed (particles/ replaces it); #ifdef PLAG branches remain.
 if(ROCFLU_SPEC OR ROCFLU_PLAG)
   message(FATAL_ERROR "ROCFLU_SPEC and ROCFLU_PLAG are disabled for now: species "
                       "transport and Rocpart have not been tested for a while "
@@ -115,7 +115,7 @@ endfunction()
 
 # --- Particle field layout -------------------------------------------------
 # Slot numbers of ppiclF's y, rprop and projected arrays (PPICLF_LAYOUT.h),
-# shared by ppiclF and Rocflu, from libpicl/user_files/ppiclf_slots.txt.
+# shared by ppiclF and Rocflu, from particles/models/ppiclf_slots.txt.
 # With ROCFLU_CASE only the slot groups that case's input needs are built.
 set(ROCFLU_CASE "" CACHE FILEPATH
     "Case input file (.inp) that decides the particle slots (empty: all slots)")
@@ -123,7 +123,7 @@ if(ROCFLU_CASE AND NOT EXISTS "${ROCFLU_CASE}")
   message(FATAL_ERROR "ROCFLU_CASE: no file ${ROCFLU_CASE}")
 endif()
 set(PPICLF_LAYOUT_DIR ${CMAKE_BINARY_DIR}/generated)
-ppiclf_layout(${PROJECT_SOURCE_DIR}/libpicl/user_files/ppiclf_slots.txt
+ppiclf_layout(${PROJECT_SOURCE_DIR}/particles/models/ppiclf_slots.txt
               "${ROCFLU_CASE}" ${PPICLF_LAYOUT_DIR}/PPICLF_LAYOUT.h
               ${PPICLF_LAYOUT_DIR}/PPICLF_LAYOUT_CHECK.inc
               ${PPICLF_LAYOUT_DIR}/PPICLF_VECTORS.inc PPICLF_LAYOUT_GROUPS)
@@ -131,7 +131,7 @@ message(STATUS "Particle slot groups: ${PPICLF_LAYOUT_GROUPS}")
 
 # --- ppiclF ------------------------------------------------------------------
 if(ROCFLU_PICL)
-  add_subdirectory(libpicl)
+  add_subdirectory(particles)
 endif()
 
 # --- libflu: everything shared by the solver and the utilities --------------
@@ -139,11 +139,8 @@ set(FLU_DIRS modfloflu modflu libfloflu libflu rocflu)
 if(ROCFLU_DEF_INRT)
   list(APPEND FLU_DIRS rocinteract)
 endif()
-if(ROCFLU_PLAG)
-  list(APPEND FLU_DIRS rocpart)
-endif()
 if(ROCFLU_PICL)
-  list(APPEND FLU_DIRS rocpicl)
+  list(APPEND FLU_DIRS particles/coupling)
 endif()
 if(ROCFLU_SPEC)
   list(APPEND FLU_DIRS rocspecies)
@@ -160,8 +157,8 @@ rocflu_flags(flu)
 target_include_directories(flu INTERFACE ${CMAKE_BINARY_DIR}/modules/flu)
 # The ppiclF layout macros (PPICLF_USER.h, PPICLF_STD.h); the user's copy first.
 target_include_directories(flu PRIVATE
-  $<$<COMPILE_LANGUAGE:Fortran>:${PROJECT_SOURCE_DIR}/libpicl/user_files>
-  $<$<COMPILE_LANGUAGE:Fortran>:${PROJECT_SOURCE_DIR}/libpicl/source>
+  $<$<COMPILE_LANGUAGE:Fortran>:${PROJECT_SOURCE_DIR}/particles/models>
+  $<$<COMPILE_LANGUAGE:Fortran>:${PROJECT_SOURCE_DIR}/particles/core>
   $<$<COMPILE_LANGUAGE:Fortran>:${PPICLF_LAYOUT_DIR}>)
 target_link_libraries(flu PUBLIC MPI::MPI_Fortran)
 

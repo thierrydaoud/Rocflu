@@ -1,5 +1,5 @@
 !
-! Unit test of ppiclf_comm_BinCounts (libpicl/source/ppiclf_bincounts.F90),
+! Unit test of ppiclf_comm_BinCounts (particles/core/ppiclf_bincounts.F90),
 ! run by run_tests.py as unit/bin-counts.
 !   1. Golden table: named bin boxes and the bin counts they must get.
 !   2. Scan: every layout over many boxes and rank counts is valid
