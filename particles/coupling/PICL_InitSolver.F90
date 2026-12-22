@@ -883,7 +883,7 @@ DO i = 1, nCells
 END DO
 
 maxVF = MAXVAL(volp)
-CALL MPI_Allreduce(maxVF,maxVF,1,MPI_RFREAL,MPI_MAX, &
+CALL MPI_Allreduce(MPI_IN_PLACE,maxVF,1,MPI_RFREAL,MPI_MAX, &
       global%mpiComm,global%mpierr )
 ! Particle Volume Fraction Sanity Check
 IF(maxVF .GT. 0.65 .AND. global%myProcid == MASTERPROC) THEN
