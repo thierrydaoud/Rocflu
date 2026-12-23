@@ -1,3 +1,5 @@
+      module ppiclf_bincounts
+      contains
 !-----------------------------------------------------------------------
       SUBROUTINE ppiclf_comm_BinCounts(length,minLen,nRanks,nBins)
 !
@@ -44,3 +46,4 @@
 
       RETURN
       END
+      end module ppiclf_bincounts

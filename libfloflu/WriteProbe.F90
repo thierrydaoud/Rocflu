@@ -82,6 +82,9 @@ SUBROUTINE WriteProbe( regions,iReg )
 
   USE ModInterfaces, ONLY : MixtPerf_R_CpG, MixtPerf_T_DPR
   USE RFLU_ModPlottingVars
+#ifdef PICL
+  USE ppiclf_solve, ONLY: ppiclf_solve_GetProFld
+#endif
   IMPLICIT NONE
 
 

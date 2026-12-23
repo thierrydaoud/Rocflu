@@ -1,3 +1,6 @@
+      module ppiclf_neighbor
+      use ppiclf_user_EvalNearestNeighbor_mod, only: ppiclf_user_EvalNearestNeighbor
+      contains
 !-----------------------------------------------------------------------
 !
 ! Neighbour search over the collision subbins.
@@ -145,3 +148,4 @@
 
       RETURN
       END
+      end module ppiclf_neighbor

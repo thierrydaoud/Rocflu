@@ -1,3 +1,6 @@
+      module ppiclf_user_subbinMap_mod
+      use ppiclf_neighbor, only: ppiclf_solve_SortSubbins
+      contains
 !-----------------------------------------------------------------------
 !
 ! Created Oct. 18, 2024
@@ -110,3 +113,4 @@
 
       RETURN
       END 
+      end module ppiclf_user_subbinMap_mod

@@ -1,3 +1,10 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_AddedMass
+      use ppiclf_user_AddedMass_functions, only: IA_analytical,&
+           &  IA_numerical, II_analytical, II_numerical
+      use ppiclf_user_ParticleState_mod, only: ppiclf_user_ParticleState
+      contains
 !-----------------------------------------------------------------------
 !
 ! Created Feb. 1, 2024
@@ -245,7 +252,6 @@
       real*8 alpha
 
 ! Declare functions
-      real*8 IA_analytical, IA_numerical, II_analytical, II_numerical
 !
 ! Code:
 !
@@ -371,3 +377,4 @@
 
       return
       end
+      end module ppiclf_user_AddedMass

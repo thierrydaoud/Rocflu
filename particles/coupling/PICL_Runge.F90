@@ -72,6 +72,8 @@ SUBROUTINE PICL_Runge(pRegion)
   USE ModParameters
 #ifdef PICL
   USE ModInterfaces, ONLY: RFLU_DecideWrite
+  USE ppiclf_solve, ONLY: ppiclf_solve_GetProFld, ppiclf_solve_IntegrateParticle, &
+      ppiclf_solve_InterpFieldUser
 #endif
 
 #ifdef PICL

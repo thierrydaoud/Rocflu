@@ -1,3 +1,5 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
 !-----------------------------------------------------------------------
 !
 ! Particle, ghost, overlap-grid and wall arrays of ppiclF. They used to
@@ -23,6 +25,8 @@
 !
 !-----------------------------------------------------------------------
       module ppiclf_data
+      use ppiclf_op, only: ppiclf_copy, ppiclf_exittr, ppiclf_prints,&
+           &  ppiclf_printsi
       implicit none
       integer*4 ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,&
      &          ppiclf_maxfv, ppiclf_maxwall
@@ -222,14 +226,12 @@
       ppiclf_newcap = max(nneed, nold + nold/2, 1)
       end function ppiclf_newcap
 
-      end module ppiclf_data
 !-----------------------------------------------------------------------
       subroutine ppiclf_data_Allocate
 !
 ! Allocates every array of modules ppiclf_data and ppiclf_unsteady that
 ! is not allocated yet, with the current capacities, and zeroes it.
 !
-      use ppiclf_data
       use ppiclf_unsteady
       use particle_globals
       implicit none
@@ -342,7 +344,6 @@
 ! Makes room for nneed real particles on this rank: the particle arrays
 ! of ppiclf_data and the viscous-unsteady history of ppiclf_unsteady.
 !
-      use ppiclf_data
       use ppiclf_unsteady
       implicit none
       integer*4 nneed, n
@@ -378,7 +379,6 @@
 !
 ! Makes room for nneed ghost particles on this rank
 !
-      use ppiclf_data
       implicit none
       integer*4 nneed, n
 !
@@ -395,7 +395,6 @@
 !
 ! Makes room for nneed overlap-grid cells on this rank
 !
-      use ppiclf_data
       implicit none
       integer*4 nneed, n
 !
@@ -417,7 +416,6 @@
 !
 ! Makes room for nneed fluid-solver cells (set once, from Rocflu)
 !
-      use ppiclf_data
       implicit none
       integer*4 nneed
 !
@@ -435,7 +433,6 @@
 ! Rows per cell of fluid_grid and picl_grid, set before any cell is
 ! stored
 !
-      use ppiclf_data
       implicit none
       integer*4 nrow, ierr
 !
@@ -463,7 +460,6 @@
 !
 ! Makes room for nneed particle-wall triangles
 !
-      use ppiclf_data
       implicit none
       integer*4 nneed, n
 !
@@ -477,7 +473,6 @@
       end
 !-----------------------------------------------------------------------
       SUBROUTINE ppiclf_solve_InitZero
-      use ppiclf_data
       use ppiclf_unsteady
 !
 ! Allocates ppiclF's arrays on the first call and zeroes them (called
@@ -533,7 +528,6 @@
 #else
       SUBROUTINE ppiclf_solve_AddParticles(npart,y,rprop)
 #endif
-      use ppiclf_data
 !
       use particle_globals
       IMPLICIT NONE
@@ -547,8 +541,7 @@
 !
 ! Internal:
 !
-      INTEGER*4 ppiclf_iglsum,ntotal,i,j
-      external ppiclf_iglsum
+      INTEGER*4 ntotal,i,j
 !
 
       CALL ppiclf_prints('   *Begin AddParticles$')
@@ -581,7 +574,6 @@
       END
 !-----------------------------------------------------------------------
       SUBROUTINE ppiclf_solve_SetParticleTag(npart)
-      use ppiclf_data
 !
       use particle_globals
       IMPLICIT NONE
@@ -603,3 +595,4 @@
 
       RETURN
       END
+      end module ppiclf_data

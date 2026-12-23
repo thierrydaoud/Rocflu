@@ -158,6 +158,7 @@ SUBROUTINE RFLU_InitFlowSolver(casename,verbLevel,global,levels)
  
 #ifdef PICL
   USE PICL_ModInterfaces, ONLY: PICL_InitSolver
+  USE ppiclf_comm, ONLY: ppiclf_comm_InitMPI
 #endif
 
 #ifdef PICL

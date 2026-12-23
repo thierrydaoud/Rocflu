@@ -7,6 +7,7 @@
 ! Prints the failures; exit code 1 if any.
 !
       PROGRAM bin_counts_test
+      USE ppiclf_bincounts, ONLY: ppiclf_comm_BinCounts
       IMPLICIT NONE
       INTEGER*4 NGOLD
       PARAMETER (NGOLD = 10)

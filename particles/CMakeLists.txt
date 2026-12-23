@@ -14,16 +14,17 @@ set(GSLIB_SOURCES gs sort sarray_transfer sarray_sort gs_local fail crystal
 list(TRANSFORM GSLIB_SOURCES PREPEND ${GSLIB_DIR}/gslib/src/)
 list(TRANSFORM GSLIB_SOURCES APPEND .c)
 
-add_library(gs STATIC ${GSLIB_SOURCES})
+# ppiclf_mxm.F90: the Fortran routines gslib calls (pfgslib_mxm, the exit handler).
+add_library(gs STATIC ${GSLIB_SOURCES} ${PPICLF_SOURCE_DIR}/ppiclf_mxm.F90)
 target_include_directories(gs PRIVATE ${GSLIB_DIR}/gslib/src)
 target_compile_definitions(gs PRIVATE MPI UNDERSCORE GLOBAL_LONG_LONG
                            PREFIX=pgslib_ FPREFIX=pfgslib_ USE_USR_EXIT)
-target_compile_options(gs PRIVATE ${GSLIB_C_FLAGS})
+target_compile_options(gs PRIVATE $<$<COMPILE_LANGUAGE:C>:${GSLIB_C_FLAGS}>
+                                  $<$<COMPILE_LANGUAGE:Fortran>:${PPICLF_Fortran_FLAGS}>)
 target_link_libraries(gs PUBLIC MPI::MPI_C)
 
 # --- ppiclF ------------------------------------------------------------------
-# Compiled as one file, as the Makefile did: the core and user files are
-# concatenated behind the two headers that define the layout macros.
+# One module per file; CMake orders the compilation by module dependencies.
 set(PPICLF_SOURCES
     ${PPICLF_SOURCE_DIR}/particle_options.F90
     ${PPICLF_SOURCE_DIR}/particle_parallel.F90
@@ -59,32 +60,15 @@ set(PPICLF_SOURCES
     ${PPICLF_SOURCE_DIR}/ppiclf_op.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_io.F90
     ${PPICLF_SOURCE_DIR}/ppiclf_solve.F90
-    ${PPICLF_SOURCE_DIR}/ppiclf_wall.F90
-    ${PPICLF_SOURCE_DIR}/ppiclf_mxm.F90)
+    ${PPICLF_SOURCE_DIR}/ppiclf_wall.F90)
 
-set(PPICLF_GEN_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
-
-# The helper scripts take their file lists '|'-separated: a ';' would split
-# the command line.
-string(REPLACE ";" "|" sources_arg "${PPICLF_SOURCES}")
-file(MAKE_DIRECTORY ${PPICLF_GEN_DIR})
-
-add_custom_command(
-  OUTPUT ${PPICLF_GEN_DIR}/ppiclf.F90
-  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${PPICLF_GEN_DIR}/ppiclf.F90
-          "-DSOURCES=${sources_arg}"
-          -P ${PROJECT_SOURCE_DIR}/cmake/PpiclfConcatenate.cmake
-  DEPENDS ${PPICLF_SOURCES} ${PROJECT_SOURCE_DIR}/cmake/PpiclfConcatenate.cmake
-  COMMENT "Concatenating ppiclF sources into ppiclf.F90"
-  VERBATIM)
-
-add_library(ppiclF STATIC ${PPICLF_GEN_DIR}/ppiclf.F90)
+add_library(ppiclF STATIC ${PPICLF_SOURCES})
 set_target_properties(ppiclF PROPERTIES
   Fortran_FORMAT FREE
   Fortran_PREPROCESS ON
   Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/modules/ppiclF)
 target_include_directories(ppiclF PRIVATE
-  ${PPICLF_USER_DIR} ${PPICLF_SOURCE_DIR} ${PPICLF_GEN_DIR} ${PPICLF_LAYOUT_DIR}
+  ${PPICLF_USER_DIR} ${PPICLF_SOURCE_DIR} ${PPICLF_LAYOUT_DIR}
   ${GSLIB_DIR}/include)
 target_compile_options(ppiclF PRIVATE ${PPICLF_Fortran_FLAGS})
 target_link_libraries(ppiclF PUBLIC gs MPI::MPI_Fortran)

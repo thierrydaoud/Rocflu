@@ -34,6 +34,10 @@
 ! Calculates the rotation matrix Q to align the coordinate 
 !    system such that the point (x, y, z) is on the x-axis
 
+      module ppiclf_user_AddedMass_subroutines
+      use ppiclf_user_AddedMass_functions, only: B11_11, B11_22, B12_11,&
+           &  B12_22
+      contains
       subroutine rotation_matrix(x, y, z, Q)
        
       ! inputs
@@ -89,7 +93,6 @@
       real*8 dist
        
       ! declare functions
-      real*8 B11_11, B11_22, B12_11, B12_22
        
       ! get rotation matrix Q
       call rotation_matrix(x, y, z, Q)
@@ -141,3 +144,4 @@
 
       return
       end
+      end module ppiclf_user_AddedMass_subroutines

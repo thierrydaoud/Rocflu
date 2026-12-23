@@ -1,3 +1,5 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
 !-----------------------------------------------------------------------
 !
 ! Particle-wall contacts.
@@ -25,6 +27,11 @@
       REAL*8 :: wsb_x0(3) = 0.0d0, wsb_h = 0.0d0, wsb_reach = 0.0d0
       INTEGER*4, ALLOCATABLE :: wsb_start(:), wsb_list(:)
       END MODULE ppiclf_wallbin
+      module ppiclf_wall
+      use ppiclf_data, only: ppiclf_data_GrowWall
+      use ppiclf_op, only: ppiclf_exittr
+      use ppiclf_user_EvalNearestNeighbor_mod, only: ppiclf_user_EvalWallContact
+      contains
 !-----------------------------------------------------------------------
       SUBROUTINE ppiclf_solve_SetWallReach(reach)
 !
@@ -321,8 +328,7 @@
      &       cq(3,LCON), cnf(3,LCON), crn(3,LCON), cdl(LCON), dot
       INTEGER*4 creg(LCON), ncon, isb(3), sb, k, w, l, ireg, m, n,&
      &          iord(LCON), nkeep, m1
-      LOGICAL keep(LCON), ppiclf_solve_PointBefore
-      EXTERNAL ppiclf_solve_PointBefore
+      LOGICAL keep(LCON)
 !
       IF (wsb_tot .LE. 0) RETURN
 
@@ -477,3 +483,4 @@
 
       RETURN
       END
+      end module ppiclf_wall

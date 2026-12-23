@@ -1,3 +1,8 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_HeatTransfer
+      use ppiclf_op, only: ppiclf_exittr
+      contains
 !-----------------------------------------------------------------------
 !
 ! Created June 17, 2024
@@ -308,3 +313,4 @@
       return
       end
 !-----------------------------------------------------------------------
+      end module ppiclf_user_HeatTransfer

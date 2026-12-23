@@ -1,3 +1,8 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_ViscousUnsteady
+      use ppiclf_op, only: ppiclf_exittr
+      contains
 !-----------------------------------------------------------------------
 !
 ! Created Feb.  1, 2024
@@ -871,7 +876,7 @@
         dt = ppiclf_dt
       else
         print*, "Unsupported beyond RK3 in Viscous-Unsteady"
-        call ppiclf_exittr('Unsupported iStage', 0.0, 0)
+        call ppiclf_exittr('Unsupported iStage', 0.0d0, 0)
       endif
 
       ! dT/dt update for Diffusive Unsteady HT
@@ -1010,3 +1015,4 @@
 
       return
       end
+      end module ppiclf_user_ViscousUnsteady

@@ -1,3 +1,9 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_Layout_mod
+      use ppiclf_slot_registry, only: ppiclf_solve_AddGhostSlot,&
+           &  ppiclf_solve_AddInterpSlot, ppiclf_solve_AddRestartSlot
+      contains
 !-----------------------------------------------------------------------
 !
 ! Field layout of a run: how many entries each particle carries in y
@@ -117,3 +123,4 @@
 
       return
       end
+      end module ppiclf_user_Layout_mod

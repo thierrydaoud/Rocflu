@@ -1,3 +1,15 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_comm
+      use ppiclf_bincounts, only: ppiclf_comm_BinCounts
+      use ppiclf_data, only: ppiclf_data_GrowCell, ppiclf_data_GrowFV,&
+           &  ppiclf_data_GrowGhost, ppiclf_data_GrowPart,&
+           &  ppiclf_data_SetGridRows
+      use ppiclf_io, only: ppiclf_io_OutputDiagGrid
+      use ppiclf_op, only: ppiclf_copy, ppiclf_exittr, ppiclf_gop,&
+           &  ppiclf_icopy, ppiclf_iglmax, ppiclf_iglsum, ppiclf_prints,&
+           &  ppiclf_vlmax, ppiclf_vlmin
+      contains
 !-----------------------------------------------------------------------
 #ifdef PPICLC
       SUBROUTINE ppiclf_comm_InitMPI(comm,id,np,verbose)&
@@ -323,8 +335,6 @@
 !
       INTEGER*4 nimg, maximg, mimg(maximg), k, isgn, iplane
       REAL*8 x(3), reach, q(3)
-      REAL*8 ppiclf_comm_SectorDist
-      EXTERNAL ppiclf_comm_SectorDist
 !
       nimg = 1
       mimg(1) = 0
@@ -362,12 +372,11 @@
 ! Internal:
 !
       INTEGER*4 ix, iy, iz, npt_total, i, j, k, idum, jdum, kdum,&
-     &          ppiclf_iglsum, BinCheck, myBin, b
+     &          BinCheck, myBin, b
       REAL*8    xmin, ymin, zmin, xmax, ymax, zmax, temp1, temp2,&
      &          binb_length(3), BinMinLen(3), periodicDistCheck,&
      &          BinBuffer(3), extent(6), work(6)
       LOGICAL   lowNear, highNear
-      EXTERNAL  ppiclf_iglsum
 !
 
       ix = 1
@@ -375,7 +384,7 @@
       iz = 3
         
       ! iglsum is integer global sum across MPI ranks.
-      npt_total = ppiclf_iglsum(ppiclf_npart,1)
+      npt_total = ppiclf_iglsum((/ppiclf_npart/),1)
 
       ! Bin must be larger than nearest neighbor search distance
       ! and the ppiclf_filter(1:3).  This makes a buffer around the bin
@@ -727,8 +736,6 @@
 ! Internal:
 !
       INTEGER*4  i, ii, jj, kk, nrank, partcheck
-      EXTERNAL   ppiclf_iglmax, ppiclf_comm_BinRank
-      INTEGER*4  ppiclf_iglmax, ppiclf_comm_BinRank
 !
       partcheck = 0
       DO i=1,ppiclf_npart
@@ -751,7 +758,7 @@
          ppiclf_iprop(7,i) = kk    ! z bin #
          ppiclf_iprop(8,i) = nrank ! total bin number
       END DO
-      ppiclf_particleMoved = ppiclf_iglmax(partcheck,1)
+      ppiclf_particleMoved = ppiclf_iglmax((/partcheck/),1)
 
       RETURN
       END
@@ -919,11 +926,9 @@
       INTEGER*4 ix, iy, iz, ixLow, ixHigh, iyLow,&
      &          iyHigh, izLow, izHigh 
       REAL*8    rxval, ryval, rzval, EleSizei(3), MaxPoint(3),&
-     &          MinPoint(3), ppiclf_vlmin, ppiclf_vlmax,&
+     &          MinPoint(3),&
      &          centeri(3), exchCellMultiplier
       LOGICAL   partl, ErrorFound
-      EXTERNAL  ppiclf_vlmin, ppiclf_vlmax, ppiclf_comm_BinRank
-      INTEGER*4 ppiclf_comm_BinRank
       INTEGER*4 nSent, sentTo(27), m, nin
       ! Rotational images of a cell (ppiclf_comm_RotImages)
       INTEGER*4 MAXIMG
@@ -1197,8 +1202,6 @@
      &           distSQ(3), distCheckSQ, buffer
       INTEGER*4  ip, idum, iip, jjp, kkp, iig, jjg, kkg, nrank,& 
      &           j, k, l, GhostInc(3), ix, iy, iz
-      EXTERNAL   ppiclf_comm_BinRank
-      INTEGER*4  ppiclf_comm_BinRank
 
       ! Calculate the linear periodicity shift in each dimension
       DO l = 1,3
@@ -1381,8 +1384,6 @@
       INTEGER*4 ip, img, nimg, mimg(MAXIMG), l, ib(3), jb(3), off(3),&
      &          k, j, c, nrank, ngp, kslot(3), nfound, nd3, i1, i2, i3
       REAL*8    reach, q(3), qg(3), rot(3,3), lo, dist2, v(3)
-      EXTERNAL  ppiclf_comm_BinRank
-      INTEGER*4 ppiclf_comm_BinRank
 !
       ! Same reach as the bin ghosts (ppiclf_comm_CreateGhost)
       reach = ppiclf_nndist*1.02D0
@@ -2347,5 +2348,4 @@
 !      enddo
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
+      end module ppiclf_comm

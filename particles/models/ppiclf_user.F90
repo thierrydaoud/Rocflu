@@ -1,3 +1,23 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user
+      use ppiclf_neighbor, only: ppiclf_solve_NearestNeighborSB
+      use ppiclf_user_AddedMass, only: ppiclf_user_AM_Briney_Binary,&
+           &  ppiclf_user_AM_Briney_Unary, ppiclf_user_AM_Briney_Wdot,&
+           &  ppiclf_user_AM_Parmar
+      use ppiclf_user_Fluctuations, only: ppiclf_user_QS_fluct_Osnes
+      use ppiclf_user_HeatTransfer, only: ppiclf_user_HT_driver
+      use ppiclf_user_Lift, only: ppiclf_user_Lift_driver
+      use ppiclf_user_ParticleState_mod, only: ppiclf_user_ParticleState
+      use ppiclf_user_QuasiSteady, only: ppiclf_user_QS_driver
+      use ppiclf_user_Torque, only: ppiclf_user_Torque_driver
+      use ppiclf_user_ViscousUnsteady, only: ppiclf_user_plag2prop,&
+           &  ppiclf_user_prop2plag, ppiclf_user_ShiftUnsteadyData,&
+           &  ppiclf_user_UpdatePlag, ppiclf_user_VU_driver
+      use ppiclf_user_subbinMap_mod, only: ppiclf_user_subbinMap
+      use ppiclf_wall, only: ppiclf_solve_WallContacts,&
+           &  ppiclf_solve_WallSubbins
+      contains
 !-----------------------------------------------------------------------
 !
 ! Right-hand side of the particle equations, ydot = F(y,t), and the
@@ -390,3 +410,4 @@
 !
       return
       end
+      end module ppiclf_user

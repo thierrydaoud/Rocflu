@@ -1,3 +1,8 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_EvalNearestNeighbor_mod
+      use ppiclf_user_AddedMass_subroutines, only: resistance_pair
+      contains
 !-----------------------------------------------------------------------
 !
 ! Created Feb. 1, 2024
@@ -521,3 +526,4 @@
 
       return
       end
+      end module ppiclf_user_EvalNearestNeighbor_mod

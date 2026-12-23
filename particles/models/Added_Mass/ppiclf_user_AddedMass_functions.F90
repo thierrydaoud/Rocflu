@@ -1,3 +1,5 @@
+      module ppiclf_user_AddedMass_functions
+      contains
 !------------------------------------------------------------------------
 !
 ! Created May 20, 2024
@@ -350,7 +352,6 @@
       real*8 g, f11, f22, rho, pi, w
 
       ! declare funcitons used
-      real*8 rdf_analytical, B11_11, B11_22
       
       pi = 4.0*ATAN(1.0)
       
@@ -384,7 +385,6 @@
       real*8 g, f11, f22, rho, pi, w
           
       ! declare funcitons used
-      real*8 rdf_analytical, B12_11, B12_22
       
       pi = 4.0*ATAN(1.0)
       
@@ -415,7 +415,6 @@
       integer npts, i, j
           
       ! declare funcitons used
-      real*8 IA_numerical_integrand
       
       npts = 1001 ! must be odd
       
@@ -471,7 +470,6 @@
       integer npts, i, j
       
       ! declare funcitons used
-      real*8 II_numerical_integrand
           
       npts = 1001 ! must be odd
       
@@ -511,3 +509,4 @@
       
       return 
       end
+      end module ppiclf_user_AddedMass_functions

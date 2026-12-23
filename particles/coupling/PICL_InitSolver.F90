@@ -102,6 +102,12 @@ SUBROUTINE PICL_InitSolver( pRegion)
   USE RFLU_ModRestartData, ONLY: RFLU_ParticleDumpName
   USE RFLU_ModJobEnd, ONLY: RFLU_JobEndReadTime
   USE PICL_ModInterfaces, ONLY: PICL_SetPeriodicity
+  USE ppiclf_comm, ONLY: ppiclf_comm_InitOverlapGrid, ppiclf_comm_InitRotPeriodic
+  USE ppiclf_io, ONLY: ppiclf_io_ReadRestart
+  USE ppiclf_solve, ONLY: ppiclf_solve_GetNActiveBins, ppiclf_solve_GetNBins, ppiclf_solve_GetProFld, &
+      ppiclf_solve_InitLayout, ppiclf_solve_InitParticle, ppiclf_solve_InitSolve
+  USE ppiclf_user, ONLY: ppiclf_user_RestartDensity
+  USE ppiclf_wall, ONLY: ppiclf_solve_AddWall, ppiclf_solve_SetWallReach
 
   IMPLICIT NONE
 #ifdef PICL

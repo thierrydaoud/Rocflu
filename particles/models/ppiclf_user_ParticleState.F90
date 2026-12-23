@@ -1,3 +1,8 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_ParticleState_mod
+      use ppiclf_op, only: ppiclf_exittr
+      contains
 !-----------------------------------------------------------------------
 !
 ! Gas and slip quantities at one particle, shared by the models.
@@ -53,3 +58,4 @@
 
       return
       end
+      end module ppiclf_user_ParticleState_mod

@@ -25,6 +25,7 @@ SUBROUTINE PICL_WriteRestartData(pRegion)
   USE RFLU_ModRestartData, ONLY: RFLU_CreateRestartDataDir, &
                                  RFLU_FinishRestartFile, &
                                  RFLU_ParticleDumpName
+  USE ppiclf_io, ONLY: ppiclf_io_WriteRestart
 
   IMPLICIT NONE
 

@@ -12,6 +12,7 @@ SUBROUTINE PICL_FillFeedback(pRegion)
   USE ModGlobal, ONLY: t_global
   USE ModError
   USE ModParameters
+  USE ppiclf_solve, ONLY: ppiclf_solve_GetProFld
 
 !DEC$ NOFREEFORM
 #include "PPICLF_USER.h"

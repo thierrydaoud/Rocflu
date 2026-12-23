@@ -1,3 +1,21 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_solve
+      use ppiclf_comm, only: ppiclf_comm_CreateBin,&
+           &  ppiclf_comm_CreateGhost, ppiclf_comm_FindParticle,&
+           &  ppiclf_comm_MapOverlapGrid, ppiclf_comm_MoveGhost,&
+           &  ppiclf_comm_MoveParticle, ppiclf_comm_NumIncoming,&
+           &  ppiclf_comm_RotMatrix
+      use ppiclf_data, only: ppiclf_data_GrowCell,&
+           &  ppiclf_solve_AddParticles, ppiclf_solve_InitZero
+      use ppiclf_io, only: ppiclf_io_OutputDiagAll,&
+           &  ppiclf_io_WriteBinVTU, ppiclf_io_WriteParticleVTU
+      use ppiclf_neighbor, only: ppiclf_solve_SortSubbins
+      use ppiclf_op, only: ppiclf_copy, ppiclf_exittr, ppiclf_icopy,&
+           &  ppiclf_iglmax, ppiclf_iglsum, ppiclf_prints
+      use ppiclf_user, only: ppiclf_user_SetYdot
+      use ppiclf_user_Layout_mod, only: ppiclf_user_Layout
+      contains
 !-----------------------------------------------------------------------
       SUBROUTINE ppiclf_solve_InitLayout(nstate, nprop)
       use ppiclf_data
@@ -90,8 +108,6 @@
       INTEGER*4  iendian ! From rocpicl: 0
       INTEGER*4  npart
       INTEGER*4  l
-      INTEGER*4  ppiclf_iglmax
-      EXTERNAL   ppiclf_iglmax
       REAL*8     y(*)
       REAL*8     rprop(*)
       REAL*8     filt2(3)
@@ -122,7 +138,7 @@
         CALL ppiclf_prints('   *Begin AddParticles$')
         CALL ppiclf_solve_AddParticles(npart,y,rprop)
         ! Lines of points.dat per rank: rank 0 reads the most
-        ppiclf_idlines = ppiclf_iglmax(npart,1)
+        ppiclf_idlines = ppiclf_iglmax((/npart/),1)
         CALL ppiclf_prints('   *End AddParticles$')
       END IF
 
@@ -308,8 +324,6 @@
       save      icalld
       data      icalld /0/
 
-      EXTERNAL  ppiclf_glsum
-      REAL*8    ppiclf_glsum
       REAL*8    fxsum, fysum, fzsum, fxabssum, fyabssum, fzabssum
 
 !
@@ -648,8 +662,6 @@
 ! Internal:
 !
       INTEGER*4 j, nout, ierr
-      INTEGER*4 ppiclf_iglsum
-      EXTERNAL  ppiclf_iglsum
 !
       ! Every interpolated field must have been handed over this stage
       ! (ppiclf_solve_InterpFieldUser), or none: the call from
@@ -690,7 +702,7 @@
 
       ! Stop on every rank if a particle is outside the fluid domain
       ! (each rank has printed its own)
-      nout = ppiclf_iglsum(ppiclf_noutside,1)
+      nout = ppiclf_iglsum((/ppiclf_noutside/),1)
       IF(nout .GT. 0) THEN
         IF(ppiclf_nid .EQ. 0) CALL ppiclf_exittr(&
      &    'Particles outside the fluid domain:$',ppiclf_time,nout)
@@ -902,8 +914,6 @@
      &           temp_SBin, iSB, jSB, kSB, loopSB, i_count,&
      &           firstSB(3), lastSB(3)  
       REAL*8    bin_Min(3), x_range(3), size_SBin(3)
-      LOGICAL   ppiclf_solve_Outside
-      EXTERNAL  ppiclf_solve_Outside
       ! Least-squares interpolation stencil: cells whose support
       ! (1.8 cell lengths per direction) contains the particle.
       ! Sized by lsCap, the most subbin entries any particle's 27
@@ -2223,3 +2233,4 @@
 
       RETURN
       END
+      end module ppiclf_solve

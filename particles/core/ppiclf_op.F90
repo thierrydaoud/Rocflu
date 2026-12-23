@@ -1,6 +1,9 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_op
+      contains
 !-----------------------------------------------------------------------
       subroutine ppiclf_gop( x, w, op, n)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -38,7 +41,6 @@
       end
 !-----------------------------------------------------------------------
       subroutine ppiclf_igop( x, w, op, n)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -286,7 +288,6 @@
       END
 !-----------------------------------------------------------------------
       subroutine ppiclf_exittr(stringi,rdata,idata)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -314,7 +315,6 @@
       end
 !-----------------------------------------------------------------------
       subroutine ppiclf_printsri(stringi,rdata,idata)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -342,7 +342,6 @@
       end
 !-----------------------------------------------------------------------
       subroutine ppiclf_printsi(stringi,idata)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -369,7 +368,6 @@
       end
 !-----------------------------------------------------------------------
       subroutine ppiclf_printsr(stringi,rdata)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -397,7 +395,6 @@
       end
 !-----------------------------------------------------------------------
       subroutine ppiclf_prints(stringi)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -472,16 +469,18 @@
 ! 
 ! Vars:
 !
-      ! TLJ modified, but not sure why I had to
-      CHARACTER S1
       INTEGER indx1
+      CHARACTER S1(indx1)
+      INTEGER i
 !
-      PPICLF_CHSTR = S1(1:indx1)
+      PPICLF_CHSTR = ' '
+      DO i = 1, indx1
+        PPICLF_CHSTR(i:i) = S1(i)
+      END DO
       return
       END
 !-----------------------------------------------------------------------
       subroutine ppiclf_byte_open_mpi(fnamei,mpi_fh,ifro,ierr)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -510,7 +509,6 @@
       end
 !--------------------------------------------------------------------------
       subroutine ppiclf_byte_read_mpi(buf,icount,mpi_fh,ierr)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -530,7 +528,6 @@
       end
 !--------------------------------------------------------------------------
       subroutine ppiclf_byte_write_mpi(buf,icount,iorank,mpi_fh,ierr)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -582,7 +579,6 @@
       end
 !--------------------------------------------------------------------------
       subroutine ppiclf_bcast(buf,len)
-      use ppiclf_data
 ! 
       use particle_globals
       use mpi
@@ -590,7 +586,7 @@
 ! 
 ! Vars:
 !
-      real*4 buf(1)
+      integer*4 buf
       integer*4 len, ierr
 !
 
@@ -614,8 +610,7 @@
       real*8 state, u(n)
 !
       integer*4 k
-      integer*8 s, z, ppiclf_op_MulMod32
-      external ppiclf_op_MulMod32
+      integer*8 s, z
 !
       s = nint(state,8)
       do k = 1,n
@@ -643,3 +638,4 @@
 !
       return
       end
+      end module ppiclf_op

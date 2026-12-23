@@ -1,3 +1,8 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_slot_registry
+      use ppiclf_op, only: ppiclf_exittr
+      contains
 !-----------------------------------------------------------------------
 !
 ! Slot registration: the ghost, interpolated and restart rprop slots
@@ -146,3 +151,4 @@
 
       return
       end
+      end module ppiclf_slot_registry

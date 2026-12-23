@@ -1,3 +1,8 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_Fluctuations
+      use ppiclf_op, only: ppiclf_op_UniformRandom
+      contains
 !-----------------------------------------------------------------------
 !
 ! Created Feb. 1, 2024 - T.L. Jackson
@@ -218,3 +223,4 @@
 
       return
       end
+      end module ppiclf_user_Fluctuations

@@ -1,3 +1,8 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_OutputFields_mod
+      use ppiclf_slot_registry, only: ppiclf_io_AddOutputField
+      contains
 !-----------------------------------------------------------------------
 !
 ! The fields written to the particle files (par*.vtu), and their names.
@@ -161,3 +166,4 @@
 
       return
       end
+      end module ppiclf_user_OutputFields_mod

@@ -1,3 +1,7 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_user_Torque
+      contains
 !-----------------------------------------------------------------------
 !
 ! Created June 17, 2024
@@ -190,3 +194,4 @@
 
       return
       end
+      end module ppiclf_user_Torque

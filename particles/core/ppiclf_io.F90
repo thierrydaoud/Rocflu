@@ -1,3 +1,18 @@
+#include "PPICLF_USER.h"
+#include "PPICLF_STD.h"
+      module ppiclf_io
+      use ppiclf_data, only: ppiclf_data_GrowPart,&
+           &  ppiclf_solve_AddParticles, ppiclf_solve_InitZero
+      use ppiclf_op, only: ppiclf_bcast, ppiclf_byte_close_mpi,&
+           &  ppiclf_byte_open_mpi, ppiclf_byte_read_mpi,&
+           &  ppiclf_byte_set_view, ppiclf_byte_write_mpi, PPICLF_CHSTR,&
+           &  ppiclf_exittr, ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum,&
+           &  PPICLF_INDX1, ppiclf_prints, ppiclf_printsi,&
+           &  ppiclf_printsr
+      use ppiclf_user_OutputFields_mod, only: ppiclf_user_OutputFields
+      use ppiclf_user_ViscousUnsteady, only: ppiclf_user_plag2prop,&
+           &  ppiclf_user_prop2plag
+      contains
 !-----------------------------------------------------------------------
 #ifdef PPICLC
       subroutine ppiclf_io_ReadParticleVTU(filein1,istartoutin,&
@@ -30,10 +45,6 @@
      &          npart_min, npmax, npart, ndiff, iorank, icount_pos,&
      &          icount_sln, icount_lrp, icount_lip, j, ic_pos, ic_sln,&
      &          ic_lrp, ic_lip, pth, ierr, indx1
-      integer*4 ppiclf_indx1
-      external ppiclf_indx1
-      character*132 PPICLF_CHSTR
-      EXTERNAL PPICLF_CHSTR
       ! Sam - this modifies the interface for ppiclC. Will now need to
       ! include NULL for optional arguments
       integer*4, optional :: istartoutin
@@ -772,8 +783,6 @@
      &          if_pos, if_fld, ic_pos, ic_fld, i, j, k, nps, nglob,&
      &          nkey, ndum, icount_pos, icount_fld, iorank, ierr,&
      &          ivtu_size
-      integer*4 ppiclf_iglsum
-      external ppiclf_iglsum
 !
 
       call ppiclf_printsi(' *Begin WriteParticleVTU$',ppiclf_cycle)
@@ -793,7 +802,7 @@
       allocate(rout_pos(3*max(nxx,1)),&
      &         rout_fld(max(ppiclf_nout,1)*max(nxx,1)))
 
-      npt_total = ppiclf_iglsum(nxx,1)
+      npt_total = ppiclf_iglsum((/nxx/),1)
 
       jx    = 1
       jy    = 2
@@ -1088,13 +1097,11 @@
 ! Internal:
 !
       integer*4 npart_max, npart_min, npart_tot, npart_ide, nbin_total
-      integer*4 ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
-      external ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
 !
       call ppiclf_prints(' *Begin General Info$')
-         npart_max = ppiclf_iglmax(ppiclf_npart,1)
-         npart_min = ppiclf_iglmin(ppiclf_npart,1)
-         npart_tot = ppiclf_iglsum(ppiclf_npart,1)
+         npart_max = ppiclf_iglmax((/ppiclf_npart/),1)
+         npart_min = ppiclf_iglmin((/ppiclf_npart/),1)
+         npart_tot = ppiclf_iglsum((/ppiclf_npart/),1)
          npart_ide = npart_tot/ppiclf_np
 
          nbin_total = ppiclf_n_bins(1)*ppiclf_n_bins(2)*ppiclf_n_bins(3)
@@ -1143,18 +1150,16 @@
 !
       integer*4 nel_max_orig, nel_min_orig, nel_total_orig, nel_max_map,&
      &          nel_min_map, nel_total_map
-      integer*4 ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
-      external ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
 !
       call ppiclf_prints(' *Begin Grid Info$')
 
-         nel_max_orig   = ppiclf_iglmax(ppiclf_nFVCells,1)
-         nel_min_orig   = ppiclf_iglmin(ppiclf_nFVCells,1)
-         nel_total_orig = ppiclf_iglsum(ppiclf_nFVCells,1)
+         nel_max_orig   = ppiclf_iglmax((/ppiclf_nFVCells/),1)
+         nel_min_orig   = ppiclf_iglmin((/ppiclf_nFVCells/),1)
+         nel_total_orig = ppiclf_iglsum((/ppiclf_nFVCells/),1)
 
-         nel_max_map   = ppiclf_iglmax(ppiclf_nCells_FV2PICL,1)
-         nel_min_map   = ppiclf_iglmin(ppiclf_nCells_FV2PICL,1)
-         nel_total_map = ppiclf_iglsum(ppiclf_nCells_FV2PICL,1)
+         nel_max_map   = ppiclf_iglmax((/ppiclf_nCells_FV2PICL/),1)
+         nel_min_map   = ppiclf_iglmin((/ppiclf_nCells_FV2PICL/),1)
+         nel_total_map = ppiclf_iglsum((/ppiclf_nCells_FV2PICL/),1)
 
       call ppiclf_printsi('  -Orig. Global cells     :$',nel_total_orig)
       call ppiclf_printsi('  -Orig. Local cells (Max):$',nel_max_orig)
@@ -1178,14 +1183,12 @@
 ! Internal:
 !
       integer*4 npart_max, npart_min, npart_tot
-      integer*4 ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
-      external ppiclf_iglmax, ppiclf_iglmin, ppiclf_iglsum
 !
       call ppiclf_prints(' *Begin Ghost Info$')
 
-         npart_max = ppiclf_iglmax(ppiclf_npart_gp,1)
-         npart_min = ppiclf_iglmin(ppiclf_npart_gp,1)
-         npart_tot = ppiclf_iglsum(ppiclf_npart_gp,1)
+         npart_max = ppiclf_iglmax((/ppiclf_npart_gp/),1)
+         npart_min = ppiclf_iglmin((/ppiclf_npart_gp/),1)
+         npart_tot = ppiclf_iglsum((/ppiclf_npart_gp/),1)
 
       call ppiclf_printsi('  -Global ghosts          :$',npart_tot)
       call ppiclf_printsi('  -Local ghosts (Max)     :$',npart_max)
@@ -1940,3 +1943,4 @@
 
       return
       end
+      end module ppiclf_io

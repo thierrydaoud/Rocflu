@@ -1,3 +1,6 @@
+      module ppiclf_user_QuasiSteady
+      use ppiclf_op, only: ppiclf_exittr
+      contains
 !-----------------------------------------------------------------------
 !
 ! Quasi-steady drag models. Each returns beta, with the quasi-steady
@@ -38,7 +41,7 @@
          print*, "***PPICLF: Error in QS Model Selection!",&
      &           " QSFORCE must be 0 (none), 1 (Gidaspow),",&
      &           " 2 (Parmar) or 3 (Osnes)"
-         call ppiclf_exittr('Wrong QS Model Choice$', 0.0, 0)
+         call ppiclf_exittr('Wrong QS Model Choice$', 0.0d0, 0)
       endif
 
       return
@@ -78,8 +81,6 @@
       real*8 beta, rcd1, phi_corr
       real*8 reqs, lre, rmacr, rcd_mcr, rcd_std, rmach_rat, rcd_M1,&
      &   rcd_M2, C(3), fM(3), factor
-      real*8 ppiclf_user_lagrange3
-      external ppiclf_user_lagrange3
 !
 ! Code:
 !
@@ -338,3 +339,4 @@
       return
       end
 !-----------------------------------------------------------------------
+      end module ppiclf_user_QuasiSteady
