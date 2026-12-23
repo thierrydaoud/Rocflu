@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_ViscousUnsteady
+      use ModDataTypes, only: RFREAL
       use ppiclf_op, only: ppiclf_exittr
       contains
 !-----------------------------------------------------------------------
@@ -39,8 +40,10 @@
       implicit none
 !
 !
-      integer*4 i, iStage
-      real*8 f_vu(3), qq_du
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      real(RFREAL), intent(inout) :: f_vu(3)
+      real(RFREAL), intent(inout) :: qq_du
 !
       if (ViscousUnsteady_flag==1) then
          call ppiclf_user_history_uniformtrap&
@@ -82,11 +85,16 @@
 !
 ! Internal:
 !
-      integer*4 i, iStage, iT
-      real*8 fvux,fvuy,fvuz
-      real*8 time,fH,factor,A,B,kernelVU
-      real*8 factor_du,b_du,Pe,kernel_du,qq_du,alpha_fluid
-      real*8 dti, theta_sangani
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      integer iT
+      real(RFREAL), intent(inout) :: fvux
+      real(RFREAL), intent(inout) :: fvuy
+      real(RFREAL), intent(inout) :: fvuz
+      real(RFREAL) time,fH,factor,A,B,kernelVU
+      real(RFREAL), intent(inout) :: qq_du
+      real(RFREAL) factor_du, b_du, Pe, kernel_du, alpha_fluid
+      real(RFREAL) dti, theta_sangani
 
 !
 ! Code:
@@ -222,11 +230,16 @@
 !
 ! Internal:
 !
-      integer*4 i, iStage, iT
-      real*8 fvux,fvuy,fvuz
-      real*8 time,fH,factor,A,B,kernelVU
-      real*8 factor_du,b_du,Pe,kernel_du,qq_du,alpha_fluid
-      real*8 dti, theta_sangani
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      integer iT
+      real(RFREAL), intent(inout) :: fvux
+      real(RFREAL), intent(inout) :: fvuy
+      real(RFREAL), intent(inout) :: fvuz
+      real(RFREAL) time,fH,factor,A,B,kernelVU
+      real(RFREAL), intent(inout) :: qq_du
+      real(RFREAL) factor_du, b_du, Pe, kernel_du, alpha_fluid
+      real(RFREAL) dti, theta_sangani
 !
 ! Code:
 !
@@ -386,13 +399,18 @@
 !
 ! Internal:
 !
-      integer*4 i, iStage, iT
-      real*8 fvux,fvuy,fvuz
-      real*8 time,fH,factor,A,B,kernelVU
-      real*8 factor_du,b_du,Pe,kernel_du,qq_du,alpha_fluid
-      real*8 s1,s2,dsi
-      real*8 sx1,sx2,sy1,sy2,sz1,sz2,g1,g2
-      real*8 theta_sangani
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      integer iT
+      real(RFREAL), intent(inout) :: fvux
+      real(RFREAL), intent(inout) :: fvuy
+      real(RFREAL), intent(inout) :: fvuz
+      real(RFREAL) time,fH,factor,A,B,kernelVU
+      real(RFREAL), intent(inout) :: qq_du
+      real(RFREAL) factor_du, b_du, Pe, kernel_du, alpha_fluid
+      real(RFREAL) s1,s2,dsi
+      real(RFREAL) sx1,sx2,sy1,sy2,sz1,sz2,g1,g2
+      real(RFREAL) theta_sangani
 
 !
 ! Code:
@@ -515,15 +533,20 @@
 !
 ! Internal:
 !
-      integer*4 i, iStage, iT
-      real*8 fvux,fvuy,fvuz
-      real*8 time,fH,factor,A,B,kernelVU
-      real*8 factor_du,b_du,Pe,kernel_du,qq_du,alpha_fluid
-      real*8 TwoThirds
-      real*8 s1,s2,dsinv,dsi1,dsi2,dsi3,dsi4
-      real*8 sx1,sx2,sy1,sy2,sz1,sz2
-      real*8 gx,gy,gz,g1,g2,g
-      real*8 theta_sangani
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      integer iT
+      real(RFREAL), intent(inout) :: fvux
+      real(RFREAL), intent(inout) :: fvuy
+      real(RFREAL), intent(inout) :: fvuz
+      real(RFREAL) time,fH,factor,A,B,kernelVU
+      real(RFREAL), intent(inout) :: qq_du
+      real(RFREAL) factor_du, b_du, Pe, kernel_du, alpha_fluid
+      real(RFREAL) TwoThirds
+      real(RFREAL) s1,s2,dsinv,dsi1,dsi2,dsi3,dsi4
+      real(RFREAL) sx1,sx2,sy1,sy2,sz1,sz2
+      real(RFREAL) gx,gy,gz,g1,g2,g
+      real(RFREAL) theta_sangani
 
 !
 ! Code:
@@ -737,7 +760,7 @@
 !
 ! Internal:
 !
-      integer*4 i, iT
+      integer i, iT
 
 !
 ! Code:
@@ -805,12 +828,14 @@
       implicit none
 !
 !
-      integer*4 i, iStage, jj
-      real*8 SDrho
-      real*8 ug,vg,wg
-      real*8 up,vp,wp
-      real*8 vgradrho
-      real*8 dt
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      integer jj
+      real(RFREAL) SDrho
+      real(RFREAL) ug,vg,wg
+      real(RFREAL) up,vp,wp
+      real(RFREAL) vgradrho
+      real(RFREAL) dt
 
 !
 ! Code:
@@ -911,7 +936,7 @@
       implicit none
 !
 !
-      integer*4 i,k,ic,iT
+      integer i,k,ic,iT
 !
 ! Code:
 !
@@ -975,7 +1000,7 @@
       implicit none
 !
 !
-      integer*4 i,k,ic,iT
+      integer i,k,ic,iT
 !
 ! Code:
 !

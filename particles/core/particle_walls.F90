@@ -3,5 +3,5 @@
 !-----------------------------------------------------------------------
       module particle_walls
       implicit none
-      INTEGER*4  PPICLF_NWALL
+      INTEGER  PPICLF_NWALL
       end module particle_walls

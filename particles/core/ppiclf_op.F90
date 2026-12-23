@@ -1,6 +1,9 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_op
+      use ModDataTypes, only: RFREAL, SPREAL
+      use ModMPI, only: MPI_RFREAL
+      use iso_fortran_env, only: int64
       contains
 !-----------------------------------------------------------------------
       subroutine ppiclf_gop( x, w, op, n)
@@ -11,26 +14,27 @@
 ! 
 ! Input:
 !
-      real*8 x(n), w(n)
-      character*3 op
-      integer*4 n
+      real(RFREAL), intent(inout) :: x(n)
+      real(RFREAL), intent(inout) :: w(n)
+      character*3, intent(in) :: op
+      integer, intent(in) :: n
 !
 ! Internal:
 !
-      integer*4 i, ie
+      integer i, ie
 !
       if (op.eq.'+  ') then
       call mpi_allreduce&
-     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_sum,ppiclf_comm,ie)
+     &        (x,w,n,MPI_RFREAL,mpi_sum,ppiclf_comm,ie)
       elseif (op.EQ.'M  ') then
       call mpi_allreduce&
-     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_max,ppiclf_comm,ie)
+     &        (x,w,n,MPI_RFREAL,mpi_max,ppiclf_comm,ie)
       elseif (op.EQ.'m  ') then
       call mpi_allreduce&
-     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_min,ppiclf_comm,ie)
+     &        (x,w,n,MPI_RFREAL,mpi_min,ppiclf_comm,ie)
       elseif (op.EQ.'*  ') then
       call mpi_allreduce&
-     &        (x,w,n,MPI_DOUBLE_PRECISION,mpi_prod,ppiclf_comm,ie)
+     &        (x,w,n,MPI_RFREAL,mpi_prod,ppiclf_comm,ie)
       endif
 
       do i=1,n
@@ -48,13 +52,14 @@
 ! 
 ! Input:
 !
-      integer*4 x(n), w(n)
-      character*3 op
-      integer*4 n
+      integer, intent(inout) :: x(n)
+      integer, intent(inout) :: w(n)
+      character*3, intent(in) :: op
+      integer, intent(in) :: n
 !
 ! Internal:
 !
-      integer*4 i, ierr
+      integer i, ierr
 !
       if     (op.eq.'+  ') then
         call MPI_Allreduce (x,w,n,mpi_integer,mpi_sum ,ppiclf_comm,ierr)
@@ -73,20 +78,20 @@
       return
       end
 !-----------------------------------------------------------------------
-      integer*4 function ppiclf_iglsum(a,n)
+      integer function ppiclf_iglsum(a,n)
 ! 
       implicit none
 ! 
 ! Input:
 ! 
-      integer*4 a(1)
-      integer*4 n
+      integer, intent(in) :: a(1)
+      integer, intent(in) :: n
 ! 
 ! Internal:
 ! 
-      integer*4 tsum
-      integer*4 tmp(1),work(1)
-      integer*4 i
+      integer tsum
+      integer tmp(1),work(1)
+      integer i
 !
       tsum= 0
       do i=1,n
@@ -98,16 +103,18 @@
       return
       end
 !-----------------------------------------------------------------------
-      real*8 function ppiclf_glsum (x,n)
+      real(RFREAL) function ppiclf_glsum (x,n)
 ! 
       implicit none
 ! 
 ! Vars:
 ! 
       ! TLJ changed dimension of A
-      real*8 x(n),tsum
-      real*8 tmp(1),work(1)
-      integer*4 i,n
+      real(RFREAL), intent(in) :: x(n)
+      real(RFREAL) tsum
+      real(RFREAL) tmp(1),work(1)
+      integer, intent(in) :: n
+      integer i
 !
       TSUM = 0.0d0
       DO 100 I=1,N
@@ -119,16 +126,18 @@
       return
       END
 !-----------------------------------------------------------------------
-      real*8 function ppiclf_glmax(a,n)
+      real(RFREAL) function ppiclf_glmax(a,n)
 ! 
       implicit none
 ! 
 ! Vars:
 ! 
       ! TLJ changed dimension of A
-      REAL*8 A(n),tmax
-      real*8 TMP(1),WORK(1)
-      integer*4 i,n
+      REAL(RFREAL), intent(in) :: A(n)
+      REAL(RFREAL) tmax
+      real(RFREAL) TMP(1),WORK(1)
+      integer, intent(in) :: n
+      integer i
 !
       TMAX=-99.0e20
       DO 100 I=1,N
@@ -140,16 +149,18 @@
       return
       END
 !-----------------------------------------------------------------------
-      integer*4 function ppiclf_iglmax(a,n)
+      integer function ppiclf_iglmax(a,n)
 ! 
       implicit none
 ! 
 ! Vars:
 ! 
       ! TLJ changed dimension of A
-      integer*4 a(n),tmax
-      integer*4 tmp(1),work(1)
-      integer*4 i,n
+      integer, intent(in) :: a(n)
+      integer tmax
+      integer tmp(1),work(1)
+      integer, intent(in) :: n
+      integer i
 !
       tmax= -999999999
       do i=1,n
@@ -161,16 +172,18 @@
       return
       end
 !-----------------------------------------------------------------------
-      real*8 function ppiclf_glmin(a,n)
+      real(RFREAL) function ppiclf_glmin(a,n)
 ! 
       implicit none
 ! 
 ! Vars:
 ! 
       ! TLJ changed dimension of A
-      REAL*8 A(n),tmin
-      real*8 TMP(1),WORK(1)
-      integer*4 i,n
+      REAL(RFREAL), intent(in) :: A(n)
+      REAL(RFREAL) tmin
+      real(RFREAL) TMP(1),WORK(1)
+      integer, intent(in) :: n
+      integer i
 !
       TMIN=99.0e20
       DO 100 I=1,N
@@ -182,16 +195,18 @@
       return
       END
 !-----------------------------------------------------------------------
-      integer*4 function ppiclf_iglmin(a,n)
+      integer function ppiclf_iglmin(a,n)
 ! 
       implicit none
 ! 
 ! Vars:
 ! 
       ! TLJ changed dimension of a
-      integer*4 a(n),tmin
-      integer*4 tmp(1),work(1)
-      integer*4 i, n
+      integer, intent(in) :: a(n)
+      integer tmin
+      integer tmp(1),work(1)
+      integer, intent(in) :: n
+      integer i
 !
       tmin=  999999999
       do i=1,n
@@ -203,15 +218,17 @@
       return
       end
 !-----------------------------------------------------------------------
-      real*8 function ppiclf_vlmin(vec,n)
+      real(RFREAL) function ppiclf_vlmin(vec,n)
 ! 
       implicit none
 ! 
 ! Vars:
 ! 
       ! TLJ changed dimension of VEC
-      REAL*8 VEC(n),tmin
-      integer*4 i, n
+      REAL(RFREAL), intent(in) :: VEC(n)
+      REAL(RFREAL) tmin
+      integer, intent(in) :: n
+      integer i
 !
       TMIN = 99.0E20
       DO 100 I=1,N
@@ -221,15 +238,17 @@
       return
       END
 !-----------------------------------------------------------------------
-      real*8 function ppiclf_vlmax(vec,n)
+      real(RFREAL) function ppiclf_vlmax(vec,n)
 ! 
       implicit none
 ! 
 ! Vars:
 ! 
       ! TLJ changed dimension of VEC
-      REAL*8 VEC(n),tmax
-      integer*4 i, n
+      REAL(RFREAL), intent(in) :: VEC(n)
+      REAL(RFREAL) tmax
+      integer, intent(in) :: n
+      integer i
 !
       TMAX =-99.0E20
       do i=1,n
@@ -246,8 +265,10 @@
 ! Vars:
 ! 
       ! TLJ changed dimension of A and B
-      real*8 a(n),b(n)
-      integer*4 i,n
+      real(RFREAL), intent(inout) :: a(n)
+      real(RFREAL), intent(in) :: b(n)
+      integer, intent(in) :: n
+      integer i
 !
 
       do i=1,n
@@ -264,11 +285,14 @@
 ! Vars:
 ! 
       ! TLJ changed dimension of A and B
-      INTEGER*4 A(n), B(n)
-      integer*4 i,n
+      INTEGER, intent(inout) :: A(n)
+      INTEGER, intent(in) :: B(n)
+      integer, intent(in) :: n
+      integer i
 !
-      DO 100 I = 1, N
- 100     A(I) = B(I)
+      DO I = 1, N
+         A(I) = B(I)
+      END DO
       return
       END
 !-----------------------------------------------------------------------
@@ -279,11 +303,14 @@
 ! Vars:
 ! 
       ! TLJ changed A and B dimenions
-      CHARACTER*1 A(n), B(n)
-      integer*4 i,n
+      CHARACTER*1, intent(inout) :: A(n)
+      CHARACTER*1, intent(in) :: B(n)
+      integer, intent(in) :: n
+      integer i
 !
-      DO 100 I = 1, N
- 100     A(I) = B(I)
+      DO I = 1, N
+         A(I) = B(I)
+      END DO
       return
       END
 !-----------------------------------------------------------------------
@@ -295,9 +322,10 @@
 ! 
 ! Vars:
 ! 
-      character*(*) stringi
-      integer*4 ilen, ierr, idata
-      real*8 rdata
+      character*(*), intent(in) :: stringi
+      integer, intent(in) :: idata
+      integer ilen, ierr
+      real(RFREAL), intent(in) :: rdata
 !
       ! Message ends at an optional '$' terminator, else at its length
       ilen = INDEX(stringi,'$') - 1
@@ -323,9 +351,10 @@
 ! Vars:
 !
 
-      character*(*) stringi
-      integer*4 ilen, idata, ierr
-      real*8 rdata
+      character*(*), intent(in) :: stringi
+      integer, intent(in) :: idata
+      integer ilen, ierr
+      real(RFREAL), intent(in) :: rdata
       ! Message ends at an optional '$' terminator, else at its length
       ilen = INDEX(stringi,'$') - 1
       if (ilen .lt. 0) ilen = LEN_TRIM(stringi)
@@ -349,8 +378,9 @@
 ! 
 ! Vars:
 !
-      character*(*) stringi
-      integer*4 ilen, idata, ierr
+      character*(*), intent(in) :: stringi
+      integer, intent(in) :: idata
+      integer ilen, ierr
 !
       ! Message ends at an optional '$' terminator, else at its length
       ilen = INDEX(stringi,'$') - 1
@@ -375,9 +405,9 @@
 ! 
 ! Vars:
 !
-      character*(*) stringi
-      integer*4 ilen, ierr
-      real*8 rdata
+      character*(*), intent(in) :: stringi
+      integer ilen, ierr
+      real(RFREAL), intent(in) :: rdata
 !
       ! Message ends at an optional '$' terminator, else at its length
       ilen = INDEX(stringi,'$') - 1
@@ -402,8 +432,8 @@
 ! 
 ! Vars:
 !
-      character*(*) stringi
-      integer*4 ilen, ierr
+      character*(*), intent(in) :: stringi
+      integer ilen, ierr
 !
       ! Message ends at an optional '$' terminator, else at its length
       ilen = INDEX(stringi,'$') - 1
@@ -427,11 +457,12 @@
 ! Vars:
 !
       ! TLJ changed dimension of A
-      CHARACTER*1 A(N)
+      CHARACTER*1, intent(inout) :: A(N)
       CHARACTER*1 BLNK
       SAVE        BLNK
       DATA        BLNK /' '/
-      integer*4 i,n
+      integer, intent(in) :: n
+      integer i
 !
 !
       DO 10 I=1,N
@@ -440,14 +471,15 @@
       RETURN
       END
 !-----------------------------------------------------------------------
-      INTEGER*4 FUNCTION PPICLF_INDX1(S1,S2)
+      INTEGER FUNCTION PPICLF_INDX1(S1,S2)
 ! 
       implicit none
 ! 
 ! Vars:
 !
-      CHARACTER*1 S1(132),S2
-      integer*4 n1, i
+      CHARACTER*1, intent(in) :: S1(132)
+      CHARACTER*1, intent(in) :: S2
+      integer n1, i
 !
       N1=132
       PPICLF_INDX1=0
@@ -469,8 +501,8 @@
 ! 
 ! Vars:
 !
-      INTEGER indx1
-      CHARACTER S1(indx1)
+      INTEGER, intent(in) :: indx1
+      CHARACTER, intent(in) :: S1(indx1)
       INTEGER i
 !
       PPICLF_CHSTR = ' '
@@ -488,14 +520,16 @@
 ! 
 ! Vars:
 !
-      character fnamei*(*)
-      logical ifro
+      character, intent(in) :: fnamei*(*)
+      logical, intent(in) :: ifro
       CHARACTER*1 BLNK
       DATA BLNK/' '/
       character*132 fname
       character*1   fname1(132)
       equivalence  (fname1,fname)
-      integer*4 imode, ierr, mpi_fh
+      integer, intent(inout) :: ierr
+      integer, intent(inout) :: mpi_fh
+      integer imode
 !
       imode = MPI_MODE_WRONLY+MPI_MODE_CREATE
       if(ifro) then
@@ -516,8 +550,11 @@
 ! 
 ! Vars:
 !
-      real*4 buf(1)          ! buffer
-      integer*4 iout, icount, mpi_fh, ierr
+      real(SPREAL), intent(inout) :: buf(1)
+      integer, intent(in) :: icount
+      integer, intent(inout) :: mpi_fh
+      integer, intent(inout) :: ierr
+      integer iout
 !
 
       iout = icount ! icount is in 4-byte words
@@ -535,8 +572,12 @@
 ! 
 ! Vars:
 !
-      real*4 buf(1)          ! buffer
-      integer*4 icount, iorank, mpi_fh, ierr, iout
+      real(SPREAL), intent(in) :: buf(1)
+      integer, intent(in) :: icount
+      integer, intent(in) :: iorank
+      integer, intent(inout) :: mpi_fh
+      integer, intent(inout) :: ierr
+      integer iout
 !
 
       iout = icount ! icount is in 4-byte words
@@ -554,7 +595,8 @@
 ! 
 ! Vars:
 !
-      integer*4 mpi_fh, ierr
+      integer, intent(inout) :: mpi_fh
+      integer, intent(inout) :: ierr
 !
 
       call MPI_file_close(mpi_fh,ierr)
@@ -569,8 +611,9 @@
 ! 
 ! Vars:
 !
-      integer*8 ioff_in
-      integer*4 mpi_fh, ierr
+      integer(int64), intent(in) :: ioff_in
+      integer, intent(inout) :: mpi_fh
+      integer ierr
 !
       call MPI_file_set_view(mpi_fh,ioff_in,MPI_BYTE,MPI_BYTE,&
      &                       'native',MPI_INFO_NULL,ierr)
@@ -586,8 +629,9 @@
 ! 
 ! Vars:
 !
-      integer*4 buf
-      integer*4 len, ierr
+      integer, intent(inout) :: buf
+      integer, intent(in) :: len
+      integer ierr
 !
 
       call mpi_bcast (buf,len,mpi_byte,0,ppiclf_comm,ierr)
@@ -606,11 +650,12 @@
 !
       implicit none
 !
-      integer*4 n
-      real*8 state, u(n)
+      integer, intent(in) :: n
+      real(RFREAL), intent(inout) :: state
+      real(RFREAL), intent(inout) :: u(n)
 !
-      integer*4 k
-      integer*8 s, z
+      integer k
+      integer(int64) s, z
 !
       s = nint(state,8)
       do k = 1,n
@@ -627,11 +672,12 @@
 !-----------------------------------------------------------------------
 ! a*b mod 2**32 for a, b in [0, 2**32); b is split into 16-bit halves so
 ! no intermediate product exceeds 2**49 (MFC's f_mulmod32)
-      integer*8 function ppiclf_op_MulMod32(a,b)
+      integer(int64) function ppiclf_op_MulMod32(a,b)
 !
       implicit none
 !
-      integer*8 a, b
+      integer(int64), intent(in) :: a
+      integer(int64), intent(in) :: b
 !
       ppiclf_op_MulMod32 = iand(a*iand(b,65535_8)&
      &   + iand(a*ishft(b,-16),65535_8)*65536_8, 4294967295_8)

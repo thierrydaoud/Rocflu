@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_EvalNearestNeighbor_mod
+      use ModDataTypes, only: RFREAL
       use ppiclf_user_AddedMass_subroutines, only: resistance_pair
       contains
 !-----------------------------------------------------------------------
@@ -35,52 +36,52 @@
 ! Input:
 !
 
-      integer*4 i
-      integer*4 j
-      real*8 yi    (ppiclf_lrs)    
-      real*8 rpropi(ppiclf_lrp)
-      real*8 yj    (ppiclf_lrs)    
-      real*8 rpropj(ppiclf_lrp)
+      integer, intent(in) :: i
+      integer, intent(in) :: j
+      real(RFREAL), intent(in) :: yi    (ppiclf_lrs)
+      real(RFREAL), intent(in) :: rpropi(ppiclf_lrp)
+      real(RFREAL), intent(in) :: yj    (ppiclf_lrs)
+      real(RFREAL), intent(in) :: rpropj(ppiclf_lrp)
 !
 ! Internal:
 !
-      real*8 pi2, rthresh, rxdiff, rydiff, rzdiff, rdiff, rm1, rm2,&
+      real(RFREAL) pi2, rthresh, rxdiff, rydiff, rzdiff, rdiff, rm1, rm2,&
      &       rmult, eta_n, rbot, rn_12x, rn_12y, rn_12z, rdelta12,&
      &       rv12_mag, rv12_mage, rksp_max, rnmag, rksp_wall, rextra,&
      &       JDP_i,JDP_j
-      real*8 eps
+      real(RFREAL) eps
 
       ! Sam - from TLJ for box filter
-      integer*4 ifilt
-      real*8 adptfilter, dpl, phip, dist2, xdist2, ydist2, zdist2
-      real*8 dist, rsig
-      real*8 sig2, gkern, pi
+      integer ifilt
+      real(RFREAL) adptfilter, dpl, phip, dist2, xdist2, ydist2, zdist2
+      real(RFREAL) dist, rsig
+      real(RFREAL) sig2, gkern, pi
 
       ! 06/06/2024 - Thierry - Added Mass code
-      integer*4 k, l, kk, ll
-      real*8 alpha_local, rad
-      real*8 rxdiff1, rydiff1, rzdiff1
+      integer k, l, kk, ll
+      real(RFREAL) alpha_local, rad
+      real(RFREAL) rxdiff1, rydiff1, rzdiff1
 
       ! 07/16/2024 - TLJ added tangential component
       ! - does not take into account angular velocity
-      real*8 unx, uny, unz, utx, uty, utz, ut_mag, rn_mag
-      real*8 rt_12x, rt_12y, rt_12z
-      real*8 Fn_mag, Ftmin
-      real*8 eta_t, mu_c
-      real*8 A12x, A12y, A12z 
-      real*8 rad1, rad2
-      real*8 u12x, u12y, u12z
-      real*8 tcx, tcy, tcz
-      real*8 trx, try, trz
-      real*8 thetar, dp1, dp2, r12
-      real*8 omgrx, omgry, omgrz, omgr_mag
-      real*8 Ftx, Fty, Ftz
+      real(RFREAL) unx, uny, unz, utx, uty, utz, ut_mag, rn_mag
+      real(RFREAL) rt_12x, rt_12y, rt_12z
+      real(RFREAL) Fn_mag, Ftmin
+      real(RFREAL) eta_t, mu_c
+      real(RFREAL) A12x, A12y, A12z 
+      real(RFREAL) rad1, rad2
+      real(RFREAL) u12x, u12y, u12z
+      real(RFREAL) tcx, tcy, tcz
+      real(RFREAL) trx, try, trz
+      real(RFREAL) thetar, dp1, dp2, r12
+      real(RFREAL) omgrx, omgry, omgrz, omgr_mag
+      real(RFREAL) Ftx, Fty, Ftz
       
       ! 04/03/2025 - TLJ added for spring stiffness coefficient
-      real*8 nu1, nu2
-      real*8 E1, E2, Estar
-      real*8 r1, r2, Rstar 
-      real*8 ksp1, ksp2, ksp_min
+      real(RFREAL) nu1, nu2
+      real(RFREAL) E1, E2, Estar
+      real(RFREAL) r1, r2, Rstar 
+      real(RFREAL) ksp1, ksp2, ksp_min
 
 !
 ! Code:
@@ -327,14 +328,15 @@
 !
 ! Input:
 !
-      integer*4 i
-      real*8 yi    (ppiclf_lrs)    
-      real*8 rpropi(ppiclf_lrp)
-      real*8 rn(3), rdelta
+      integer, intent(in) :: i
+      real(RFREAL), intent(in) :: yi    (ppiclf_lrs)
+      real(RFREAL), intent(in) :: rpropi(ppiclf_lrp)
+      real(RFREAL), intent(in) :: rn(3)
+      real(RFREAL), intent(in) :: rdelta
 !
 ! Internal:
 !
-      real*8 rm1, rad1, u12x, u12y, u12z, A12x, A12y, A12z
+      real(RFREAL) rm1, rad1, u12x, u12y, u12z, A12x, A12y, A12z
 !
 ! Code:
 !
@@ -395,13 +397,25 @@
 !
 ! Input:
 !
-      integer*4 i
-      real*8 rn_12x, rn_12y, rn_12z, rdelta12, u12x, u12y, u12z,&
-     &       rmult, Rstar, rad1, r12, omgrx, omgry, omgrz
+      integer, intent(in) :: i
+      real(RFREAL), intent(in) :: rn_12x
+      real(RFREAL), intent(in) :: rn_12y
+      real(RFREAL), intent(in) :: rn_12z
+      real(RFREAL), intent(in) :: rdelta12
+      real(RFREAL), intent(in) :: u12x
+      real(RFREAL), intent(in) :: u12y
+      real(RFREAL), intent(in) :: u12z
+      real(RFREAL), intent(in) :: rmult
+      real(RFREAL), intent(in) :: Rstar
+      real(RFREAL), intent(in) :: rad1
+      real(RFREAL), intent(in) :: r12
+      real(RFREAL), intent(in) :: omgrx
+      real(RFREAL), intent(in) :: omgry
+      real(RFREAL), intent(in) :: omgrz
 !
 ! Internal:
 !
-      real*8 pi2, ksp1, ksp2, ksp_min, eta_n, E1, E2, nu1, nu2, Estar,&
+      real(RFREAL) pi2, ksp1, ksp2, ksp_min, eta_n, E1, E2, nu1, nu2, Estar,&
      &       rv12_mag, rksp_max, rv12_mage, rnmag, Fn_mag,&
      &       unx, uny, unz, utx, uty, utz, ut_mag,&
      &       rt_12x, rt_12y, rt_12z, Ftmin, mu_c, eta_t,&

@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_Torque
+      use ModDataTypes, only: RFREAL
       contains
 !-----------------------------------------------------------------------
 !
@@ -34,11 +35,16 @@
 !
 ! Internal:
 !
-      integer*4 i,iStage
-      real*8 taux, tauy, tauz
-      real*8 taux_hydro, tauy_hydro, tauz_hydro
-      real*8 taux_undist, tauy_undist, tauz_undist
-      real*8 rmass_local
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      real(RFREAL), intent(inout) :: taux
+      real(RFREAL), intent(inout) :: tauy
+      real(RFREAL), intent(inout) :: tauz
+      real(RFREAL), intent(inout) :: taux_hydro
+      real(RFREAL), intent(inout) :: tauy_hydro
+      real(RFREAL), intent(inout) :: tauz_hydro
+      real(RFREAL) taux_undist, tauy_undist, tauz_undist
+      real(RFREAL) rmass_local
 
 !
 ! Code:
@@ -83,11 +89,13 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 taux_hydro, tauy_hydro, tauz_hydro
-      real*8 omgrx, omgry, omgrz, omgr_mag
-      real*8 Ct1, Ct2, Ct3, Ct
-      real*8 reyr, beta, rIp, factor
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: taux_hydro
+      real(RFREAL), intent(inout) :: tauy_hydro
+      real(RFREAL), intent(inout) :: tauz_hydro
+      real(RFREAL) omgrx, omgry, omgrz, omgr_mag
+      real(RFREAL) Ct1, Ct2, Ct3, Ct
+      real(RFREAL) reyr, beta, rIp, factor
 
 !
 ! Code:
@@ -174,9 +182,11 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 taux_undist, tauy_undist, tauz_undist
-      real*8 rIf
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: taux_undist
+      real(RFREAL), intent(inout) :: tauy_undist
+      real(RFREAL), intent(inout) :: tauz_undist
+      real(RFREAL) rIf
 
 !
 ! Code:

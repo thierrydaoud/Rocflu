@@ -154,8 +154,9 @@
       implicit none
 !
 !
-      integer*4 jp, k
-      character*(*) fname
+      integer, intent(in) :: jp
+      integer k
+      character*(*), intent(in) :: fname
 !
       do k = 1, ppiclf_lrp_int
          if (ppiclf_int_slots(k) .eq. jp) then

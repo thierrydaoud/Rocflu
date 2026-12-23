@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_HeatTransfer
+      use ModDataTypes, only: RFREAL
       use ppiclf_op, only: ppiclf_exittr
       contains
 !-----------------------------------------------------------------------
@@ -29,8 +30,10 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 qq, Nuss, Q_conv, Nu_bulk, theta
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: qq
+      real(RFREAL), intent(inout) :: Nuss
+      real(RFREAL) Q_conv, Nu_bulk, theta
 
 !
 ! Code:
@@ -80,8 +83,8 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 Nuss
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: Nuss
 !
 ! Code:
 !
@@ -121,8 +124,8 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 Nuss
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: Nuss
 !
 ! Code:
 !
@@ -168,9 +171,9 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 vg
-      real*8 Nuss
+      integer, intent(in) :: i
+      real(RFREAL) vg
+      real(RFREAL), intent(inout) :: Nuss
 !
 ! Code:
 !
@@ -221,8 +224,9 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 Nuss, Ma_Re
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: Nuss
+      real(RFREAL) Ma_Re
 !
 ! Code:
 !
@@ -260,8 +264,11 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 Nuss, Nu_bulk, theta, Nu_held, theta_held, Nu_rm, s, w
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: Nuss
+      real(RFREAL), intent(inout) :: Nu_bulk
+      real(RFREAL), intent(inout) :: theta
+      real(RFREAL) Nu_held, theta_held, Nu_rm, s, w
 !
 ! Code:
 !
@@ -299,7 +306,11 @@
 !
 ! Internal:
 !
-      real*8 es, Re_mean, Nu_bulk, theta, ef
+      real(RFREAL), intent(in) :: es
+      real(RFREAL), intent(in) :: Re_mean
+      real(RFREAL), intent(inout) :: Nu_bulk
+      real(RFREAL), intent(inout) :: theta
+      real(RFREAL) ef
 !
 ! Code:
 !

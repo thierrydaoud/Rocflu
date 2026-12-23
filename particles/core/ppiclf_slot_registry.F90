@@ -22,7 +22,8 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 jp, k
+      INTEGER, intent(in) :: jp
+      INTEGER k
 !
       IF(jp .EQ. 0) RETURN
       IF(jp .LT. 0 .OR. jp .GT. ppiclf_lrp)&
@@ -49,7 +50,8 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 jp, k
+      INTEGER, intent(in) :: jp
+      INTEGER k
 !
       IF(jp .EQ. 0) RETURN
       IF(jp .LT. 0 .OR. jp .GT. ppiclf_lrp)&
@@ -79,7 +81,8 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 jp, k
+      INTEGER, intent(in) :: jp
+      INTEGER k
 !
       IF(jp .EQ. 0) RETURN
       IF(jp .LT. 0 .OR. jp .GT. ppiclf_lrp)&
@@ -112,12 +115,13 @@
 !
 ! Input:
 !
-      integer*4 isource, islot
-      character (len = *) fname
+      integer, intent(in) :: isource
+      integer, intent(in) :: islot
+      character (len = *), intent(in) :: fname
 !
 ! Internal:
 !
-      integer*4 k, nslot
+      integer k, nslot
 !
       if (islot .eq. 0 .and. isource .ne. PPICLF_OUT_TAG) return
       if (ppiclf_nout .ge. ppiclf_max_out) call ppiclf_exittr(&

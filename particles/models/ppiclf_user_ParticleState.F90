@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_ParticleState_mod
+      use ModDataTypes, only: RFREAL
       use ppiclf_op, only: ppiclf_exittr
       contains
 !-----------------------------------------------------------------------
@@ -20,8 +21,8 @@
       implicit none
 !
 !
-      integer*4 i
-      real*8 temp
+      integer, intent(in) :: i
+      real(RFREAL) temp
 !
       if (rmu_flag==rmu_fixed_param) then
          rmu = rmu_ref

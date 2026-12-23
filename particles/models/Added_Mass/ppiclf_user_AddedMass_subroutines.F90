@@ -35,19 +35,23 @@
 !    system such that the point (x, y, z) is on the x-axis
 
       module ppiclf_user_AddedMass_subroutines
+      use ModDataTypes, only: RFREAL
       use ppiclf_user_AddedMass_functions, only: B11_11, B11_22, B12_11,&
            &  B12_22
       contains
       subroutine rotation_matrix(x, y, z, Q)
+      implicit none
        
       ! inputs
-      real*8 x, y, z
+      real(RFREAL), intent(in) :: x
+      real(RFREAL), intent(in) :: y
+      real(RFREAL), intent(in) :: z
        
       ! output rotation matrix
-      real*8 Q(3, 3)
+      real(RFREAL), intent(inout) :: Q(3, 3)
        
       ! local vars
-      real*8 gamma, beta
+      real(RFREAL) gamma, beta
            
       gamma =  atan2(y, x)
       beta  = -atan2(z, sqrt(x*x + y*y))
@@ -82,15 +86,19 @@
       ! input: x, y, z of second particle relative to the second particle
       ! x = x2 - x1, etc.
       ! rad = particle radius (monodisperse)
-      real*8 x, y, z, alpha, rad
+      real(RFREAL), intent(in) :: x
+      real(RFREAL), intent(in) :: y
+      real(RFREAL), intent(in) :: z
+      real(RFREAL), intent(in) :: alpha
+      real(RFREAL), intent(in) :: rad
        
       ! output: resistance matrix
-      real*8 R(6, 6)
+      real(RFREAL), intent(inout) :: R(6, 6)
        
       ! local vars
-      real*8, dimension(3, 3) :: Q, Qt, B11, B12
+      real(RFREAL), dimension(3, 3) :: Q, Qt, B11, B12
        
-      real*8 dist
+      real(RFREAL) dist
        
       ! declare functions
        

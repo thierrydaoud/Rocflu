@@ -1,4 +1,5 @@
       module ppiclf_user_QuasiSteady
+      use ModDataTypes, only: RFREAL
       use ppiclf_op, only: ppiclf_exittr
       contains
 !-----------------------------------------------------------------------
@@ -26,8 +27,8 @@
       implicit none
 !
 !
-      integer*4 i
-      real*8 beta
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: beta
 !
       if (qs_flag==0 .or. vmag <= 0.0d0) then
          beta = 0.0d0
@@ -77,9 +78,10 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 beta, rcd1, phi_corr
-      real*8 reqs, lre, rmacr, rcd_mcr, rcd_std, rmach_rat, rcd_M1,&
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: beta
+      real(RFREAL) rcd1, phi_corr
+      real(RFREAL) reqs, lre, rmacr, rcd_mcr, rcd_std, rmach_rat, rcd_M1,&
      &   rcd_M2, C(3), fM(3), factor
 !
 ! Code:
@@ -145,11 +147,13 @@
 !
 !-----------------------------------------------------------------------
 !
-      real*8 function ppiclf_user_lagrange3(x,C,fM)
+      real(RFREAL) function ppiclf_user_lagrange3(x,C,fM)
 !
       implicit none
 !
-      real*8 x, C(3), fM(3)
+      real(RFREAL), intent(in) :: x
+      real(RFREAL), intent(in) :: C(3)
+      real(RFREAL), intent(in) :: fM(3)
 !
       ppiclf_user_lagrange3 =&
      &     fM(1)*(x-C(2))*(x-C(3))/((C(1)-C(2))*(C(1)-C(3)))&
@@ -194,10 +198,10 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 gamma,Knp,fKn,CD1,s,CD2,&
-     &   cd_loth,CM,GM,HM,b1,b2,b3,cd,beta,phi
-      real*8 sgby2, JMt, reqs, mpqs, rcd_SN
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: beta
+      real(RFREAL) gamma, Knp, fKn, CD1, s, CD2, cd_loth, CM, GM, HM, b1, b2, b3, cd, phi
+      real(RFREAL) sgby2, JMt, reqs, mpqs, rcd_SN
 !
 ! Code:
 !
@@ -308,8 +312,9 @@
 !
 ! Internal variables
 !
-      integer*4 i
-      real*8 cd, beta, phifRep, phif, phi, reqs
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: beta
+      real(RFREAL) cd, phifRep, phif, phi, reqs
 !
 ! Code:
 !

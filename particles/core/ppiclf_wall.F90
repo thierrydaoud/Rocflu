@@ -16,6 +16,7 @@
 !
 !-----------------------------------------------------------------------
       MODULE ppiclf_wallbin
+      use ModDataTypes, only: RFREAL
 !
 ! Wall triangles of subbin s: wsb_list(wsb_start(s):wsb_start(s+1)-1)
 ! Subbin (l1,l2,l3) spans wsb_x0 + [l, l+1]*wsb_h in each direction,
@@ -23,11 +24,12 @@
 ! subbin within wsb_reach of it (at least one subbin width).
 !
       IMPLICIT NONE
-      INTEGER*4 :: wsb_n(3) = 0, wsb_tot = 0, wsb_nwall = -1
-      REAL*8 :: wsb_x0(3) = 0.0d0, wsb_h = 0.0d0, wsb_reach = 0.0d0
-      INTEGER*4, ALLOCATABLE :: wsb_start(:), wsb_list(:)
+      INTEGER :: wsb_n(3) = 0, wsb_tot = 0, wsb_nwall = -1
+      REAL(RFREAL) :: wsb_x0(3) = 0.0d0, wsb_h = 0.0d0, wsb_reach = 0.0d0
+      INTEGER, ALLOCATABLE :: wsb_start(:), wsb_list(:)
       END MODULE ppiclf_wallbin
       module ppiclf_wall
+      use ModDataTypes, only: RFREAL
       use ppiclf_data, only: ppiclf_data_GrowWall
       use ppiclf_op, only: ppiclf_exittr
       use ppiclf_user_EvalNearestNeighbor_mod, only: ppiclf_user_EvalWallContact
@@ -39,7 +41,7 @@
 !
       USE ppiclf_wallbin
       IMPLICIT NONE
-      REAL*8 reach
+      REAL(RFREAL), intent(in) :: reach
 !
       wsb_reach = reach
       RETURN
@@ -57,12 +59,15 @@
 !
 ! Input:
 !
-      REAL*8 xp1(3), xp2(3), xp3(3), rnf(3)
+      REAL(RFREAL), intent(in) :: xp1(3)
+      REAL(RFREAL), intent(in) :: xp2(3)
+      REAL(RFREAL), intent(in) :: xp3(3)
+      REAL(RFREAL), intent(in) :: rnf(3)
 !
 ! Internal:
 !
-      REAL*8 e1(3), e2(3), rn(3), rmag
-      INTEGER*4 l
+      REAL(RFREAL) e1(3), e2(3), rn(3), rmag
+      INTEGER l
 !
       DO l = 1,3
          e1(l) = xp2(l) - xp1(l)
@@ -115,12 +120,14 @@
 !
 ! Input:
 !
-      INTEGER*4 i_Bin(3), n_SBin(3), tot_SBin
+      INTEGER, intent(in) :: i_Bin(3)
+      INTEGER, intent(in) :: n_SBin(3)
+      INTEGER, intent(inout) :: tot_SBin
 !
 ! Internal:
 !
-      REAL*8 x0(3), h, rch, rlo(3), rhi(3), cc(3), rmax, dpl
-      INTEGER*4 ilo(3), ihi(3), l, w, ipass, n, i1, i2, i3, sb, s
+      REAL(RFREAL) x0(3), h, rch, rlo(3), rhi(3), cc(3), rmax, dpl
+      INTEGER ilo(3), ihi(3), l, w, ipass, n, i1, i2, i3, sb, s
       LOGICAL same
 !
       IF (ppiclf_nwall .LE. 0) RETURN
@@ -222,12 +229,16 @@
 !
       IMPLICIT NONE
 !
-      REAL*8 p(3), a(3), b(3), c(3), q(3)
-      INTEGER*4 ireg
+      REAL(RFREAL), intent(in) :: p(3)
+      REAL(RFREAL), intent(in) :: a(3)
+      REAL(RFREAL), intent(in) :: b(3)
+      REAL(RFREAL), intent(in) :: c(3)
+      REAL(RFREAL), intent(inout) :: q(3)
+      INTEGER, intent(inout) :: ireg
 !
-      REAL*8 ab(3), ac(3), ap(3), bp(3), cp(3), d1, d2, d3, d4, d5, d6,&
+      REAL(RFREAL) ab(3), ac(3), ap(3), bp(3), cp(3), d1, d2, d3, d4, d5, d6,&
      &       va, vb, vc, v, w, denom
-      INTEGER*4 l
+      INTEGER l
 !
       DO l = 1,3
          ab(l) = b(l) - a(l)
@@ -318,15 +329,15 @@
 !
 ! Input:
 !
-      INTEGER*4 i
+      INTEGER, intent(in) :: i
 !
 ! Internal:
 !
-      INTEGER*4 LCON
+      INTEGER LCON
       PARAMETER (LCON = 64)
-      REAL*8 p(3), a(3), b(3), c(3), q(3), rnf(3), rad, s, d, dlt, tol,&
+      REAL(RFREAL) p(3), a(3), b(3), c(3), q(3), rnf(3), rad, s, d, dlt, tol,&
      &       cq(3,LCON), cnf(3,LCON), crn(3,LCON), cdl(LCON), dot
-      INTEGER*4 creg(LCON), ncon, isb(3), sb, k, w, l, ireg, m, n,&
+      INTEGER creg(LCON), ncon, isb(3), sb, k, w, l, ireg, m, n,&
      &          iord(LCON), nkeep, m1
       LOGICAL keep(LCON)
 !
@@ -471,7 +482,8 @@
 ! Lexicographic order of points a and b (x, then y, then z)
 !
       IMPLICIT NONE
-      REAL*8 a(3), b(3)
+      REAL(RFREAL), intent(in) :: a(3)
+      REAL(RFREAL), intent(in) :: b(3)
 !
       IF (a(1) .NE. b(1)) THEN
          ppiclf_solve_PointBefore = a(1) .LT. b(1)

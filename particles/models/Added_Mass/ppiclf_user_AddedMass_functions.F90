@@ -1,4 +1,5 @@
       module ppiclf_user_AddedMass_functions
+      use ModDataTypes, only: RFREAL
       contains
 !------------------------------------------------------------------------
 !
@@ -48,17 +49,18 @@
 !   taken from Appendix C of Briney et at (2024).
 !
 ! parallel added mass
-      real*8 function B11_11(d, alpha)
+      real(RFREAL) function B11_11(d, alpha)
       implicit none
        
       ! input
-      real*8 d, alpha
+      real(RFREAL), intent(in) :: d
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
       ! asymptotic solution (Beguin et al. 2016)
       ! empirical higher order terms
       ! empirical volume fraction correction
-      real*8 asym, hot, alpha_corr
+      real(RFREAL) asym, hot, alpha_corr
       
       ! Beguin et al. 2016
       asym = 0.5*(3.0/64.0 * (2.0/d)**6 + 9.0/256.0*(2.0/d)**8) 
@@ -73,17 +75,18 @@
       end
 
 ! perpendicular added mass
-      real*8 function B11_22(d, alpha)
+      real(RFREAL) function B11_22(d, alpha)
       implicit none
       
       ! input
-      real*8 d, alpha
+      real(RFREAL), intent(in) :: d
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
       ! hot combined with alpha correction in this case
       ! See comment in calc_B11_11
-      real*8 asym, hot
-      real*8 A, B
+      real(RFREAL) asym, hot
+      real(RFREAL) A, B
           
       ! Beguin et al. 2016
       asym = 0.5*(3.0/256.0 * (2.0/d)**6 + 3.0/256.0& 
@@ -99,14 +102,15 @@
       end
       
 ! parallel induced added mass
-      real*8 function B12_11(d, alpha)
+      real(RFREAL) function B12_11(d, alpha)
       implicit none
          
       ! input
-      real*8 d, alpha
+      real(RFREAL), intent(in) :: d
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 asym, hot, alpha_corr
+      real(RFREAL) asym, hot, alpha_corr
       
       ! Beguin et al. 2016
       asym = 0.5*(-3.0/8.0*(2.0/d)**3 - 3.0/512.0&
@@ -122,14 +126,15 @@
       end
       
 ! perpendicular induced added mass
-      real*8 function B12_22(d, alpha)
+      real(RFREAL) function B12_22(d, alpha)
       implicit none
           
       ! input
-      real*8 d, alpha
+      real(RFREAL), intent(in) :: d
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 asym, hot
+      real(RFREAL) asym, hot
           
       ! Beguin et al. 2016
       asym = 0.5*(3.0/16.0 * (2.0/d)**3 + 3.0/4096.0 * (2.0/d)**9) 
@@ -155,14 +160,16 @@
 !     rmax = center-to-center maximum neighbor distance
 !     rad = particle radius
 !     alpha = volume fraction
-      real*8 function IA_analytical(rmax, rad, alpha)
+      real(RFREAL) function IA_analytical(rmax, rad, alpha)
       implicit none
       
       ! input
-      real*8 rmax, rad, alpha
+      real(RFREAL), intent(in) :: rmax
+      real(RFREAL), intent(in) :: rad
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 term1, term2, term3, c, numerator, B11, B22, maxr
+      real(RFREAL) term1, term2, term3, c, numerator, B11, B22, maxr
       
       maxr = rmax / rad
       
@@ -200,14 +207,16 @@
       end
 
       ! induced added mass
-      real*8 function II_analytical(rmax, rad, alpha)
+      real(RFREAL) function II_analytical(rmax, rad, alpha)
       implicit none
       
       ! input
-      real*8 rmax, rad, alpha
+      real(RFREAL), intent(in) :: rmax
+      real(RFREAL), intent(in) :: rad
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 term1, term2, term3, B11, B22, c, maxr, prefactor
+      real(RFREAL) term1, term2, term3, B11, B22, c, maxr, prefactor
       
       maxr = rmax / rad ! scale the filter width
       
@@ -255,16 +264,17 @@
 !     https://doi.org/10.1063/1.1979488
 !     erratum: https://doi.org/10.1063/1.2188941
 
-      real*8 function rdf_analytical(r, alpha)
+      real(RFREAL) function rdf_analytical(r, alpha)
       implicit none
       
       ! inputs
-      real*8 r, alpha
+      real(RFREAL), intent(in) :: r
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8  eta, d, mu, alpha0, beta0, denom_gamma,& 
+      real(RFREAL)  eta, d, mu, alpha0, beta0, denom_gamma,& 
      &              gamma, omega, kappa
-      real*8  alpha1, beta, rstar, gm, gsig, Brad, Arad, delta,& 
+      real(RFREAL)  alpha1, beta, rstar, gm, gsig, Brad, Arad, delta,& 
      &               Crad, g2
       
       eta = alpha
@@ -342,14 +352,16 @@
 !     rad = radius
 !     alpha = volume fraction
 
-      real*8 function IA_numerical_integrand(d, rad, alpha)
+      real(RFREAL) function IA_numerical_integrand(d, rad, alpha)
       implicit none
       
       ! input
-      real*8 d, rad, alpha
+      real(RFREAL), intent(in) :: d
+      real(RFREAL), intent(in) :: rad
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 g, f11, f22, rho, pi, w
+      real(RFREAL) g, f11, f22, rho, pi, w
 
       ! declare funcitons used
       
@@ -375,14 +387,16 @@
 !     rad = radius
 !     alpha = volume fraction
 
-      real*8 function II_numerical_integrand(d, rad, alpha)
+      real(RFREAL) function II_numerical_integrand(d, rad, alpha)
       implicit none
       
       ! input
-      real*8 d, rad, alpha
+      real(RFREAL), intent(in) :: d
+      real(RFREAL), intent(in) :: rad
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 g, f11, f22, rho, pi, w
+      real(RFREAL) g, f11, f22, rho, pi, w
           
       ! declare funcitons used
       
@@ -404,14 +418,16 @@
 !-----------------------------------------------------------------------
 !
       
-      real*8 function IA_numerical(rmax, rad, alpha)
+      real(RFREAL) function IA_numerical(rmax, rad, alpha)
       implicit none
       
       ! input
-      real*8 rmax, rad, alpha
+      real(RFREAL), intent(in) :: rmax
+      real(RFREAL), intent(in) :: rad
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 maxr, dr, r, integral, f, coef(2)
+      real(RFREAL) maxr, dr, r, integral, f, coef(2)
       integer npts, i, j
           
       ! declare funcitons used
@@ -459,14 +475,16 @@
 !-----------------------------------------------------------------------
 !
       
-      real*8 function II_numerical(rmax, rad, alpha)
+      real(RFREAL) function II_numerical(rmax, rad, alpha)
       implicit none
       
       ! input
-      real*8 rmax, rad, alpha
+      real(RFREAL), intent(in) :: rmax
+      real(RFREAL), intent(in) :: rad
+      real(RFREAL), intent(in) :: alpha
       
       ! local vars
-      real*8 maxr, dr, r, integral, f, coef(2)
+      real(RFREAL) maxr, dr, r, integral, f, coef(2)
       integer npts, i, j
       
       ! declare funcitons used

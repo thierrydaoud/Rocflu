@@ -3,7 +3,7 @@
 !-----------------------------------------------------------------------
       module particle_ghosts
       implicit none
-      INTEGER*4 PPICLF_PARTICLEMOVED
-      INTEGER*4 PPICLF_NPART_GP
+      INTEGER PPICLF_PARTICLEMOVED
+      INTEGER PPICLF_NPART_GP
       LOGICAL PPICLF_GPREQUIRED
       end module particle_ghosts

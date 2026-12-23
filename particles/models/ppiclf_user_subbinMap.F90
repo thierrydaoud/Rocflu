@@ -1,4 +1,5 @@
       module ppiclf_user_subbinMap_mod
+      use ModDataTypes, only: RFREAL
       use ppiclf_neighbor, only: ppiclf_solve_SortSubbins
       contains
 !-----------------------------------------------------------------------
@@ -23,22 +24,23 @@
       ! On return, particles of subbin s are
       ! SBin_list(SBin_start(s):SBin_start(s+1)-1): real particles in
       ! index order, then ghosts as negative indices
-      INTEGER*4  SBin_start( 0 : (&
-     & (FLOOR((ppiclf_bins_dx(1)+2*ppiclf_nndist)/ppiclf_nndist)& 
+      INTEGER, intent(inout) :: SBin_start( 0 : (&
+     & (FLOOR((ppiclf_bins_dx(1)+2*ppiclf_nndist)/ppiclf_nndist)&
      &        + 1) *&
      & (FLOOR((ppiclf_bins_dx(2)+2*ppiclf_nndist)/ppiclf_nndist)&
      &        + 1) *&
-     & (FLOOR((ppiclf_bins_dx(3)+2*ppiclf_nndist)/ppiclf_nndist)& 
+     & (FLOOR((ppiclf_bins_dx(3)+2*ppiclf_nndist)/ppiclf_nndist)&
      &       + 1) ))
-      INTEGER*4  SBin_list(ppiclf_npart+ppiclf_npart_gp)
-      INTEGER*4  i_Bin(3), n_SBin(3), tot_SBin&
-     &          
+      INTEGER, intent(inout) :: SBin_list(ppiclf_npart+ppiclf_npart_gp)
+      INTEGER, intent(inout) :: i_Bin(3)
+      INTEGER, intent(inout) :: n_SBin(3)
+      INTEGER, intent(inout) :: tot_SBin
 !
 ! Internal:
 !
-      REAL*8    xp(3), bin_xMin(3)
-      INTEGER*4 temp_SBin, i_SBin(3),ibinTemp, i, j, k, l 
-      INTEGER*4 nent, entSB(ppiclf_npart+ppiclf_npart_gp),&
+      REAL(RFREAL)    xp(3), bin_xMin(3)
+      INTEGER temp_SBin, i_SBin(3),ibinTemp, i, j, k, l 
+      INTEGER nent, entSB(ppiclf_npart+ppiclf_npart_gp),&
      &          entID(ppiclf_npart+ppiclf_npart_gp)
 
 !

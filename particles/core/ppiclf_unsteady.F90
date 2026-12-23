@@ -11,15 +11,16 @@
 !
 !-----------------------------------------------------------------------
       module ppiclf_unsteady
+      use ModDataTypes, only: RFREAL
       implicit none
       ! number of rprop3 entries per particle (10*ppiclf_nUnsteadyData)
-      integer*4 ppiclf_lrp3
-      real*8, allocatable :: ppiclf_rprop3(:,:)
-      real*8, allocatable :: ppiclf_TimeBH(:)
-      real*8, allocatable :: ppiclf_drudtPlag(:,:,:)
-      real*8, allocatable :: ppiclf_drudtMixt(:,:,:)
-      real*8, allocatable :: ppiclf_dTdtPlag(:,:)
-      real*8, allocatable :: ppiclf_dTdtMixt(:,:)
-      real*8, allocatable :: ppiclf_TMixt(:,:)
-      real*8, allocatable :: ppiclf_TPlag(:,:)
+      integer ppiclf_lrp3
+      real(RFREAL), allocatable :: ppiclf_rprop3(:,:)
+      real(RFREAL), allocatable :: ppiclf_TimeBH(:)
+      real(RFREAL), allocatable :: ppiclf_drudtPlag(:,:,:)
+      real(RFREAL), allocatable :: ppiclf_drudtMixt(:,:,:)
+      real(RFREAL), allocatable :: ppiclf_dTdtPlag(:,:)
+      real(RFREAL), allocatable :: ppiclf_dTdtMixt(:,:)
+      real(RFREAL), allocatable :: ppiclf_TMixt(:,:)
+      real(RFREAL), allocatable :: ppiclf_TPlag(:,:)
       end module ppiclf_unsteady

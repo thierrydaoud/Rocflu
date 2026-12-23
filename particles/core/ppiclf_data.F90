@@ -25,10 +25,11 @@
 !
 !-----------------------------------------------------------------------
       module ppiclf_data
+      use ModDataTypes, only: RFREAL
       use ppiclf_op, only: ppiclf_copy, ppiclf_exittr, ppiclf_prints,&
            &  ppiclf_printsi
       implicit none
-      integer*4 ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,&
+      integer ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,&
      &          ppiclf_maxfv, ppiclf_maxwall
       data ppiclf_maxpart, ppiclf_maxghost, ppiclf_maxcell,&
      &     ppiclf_maxfv, ppiclf_maxwall /5*0/
@@ -38,13 +39,13 @@
 ! then ppiclf_bflen entries per boundary face: outward normal, face
 ! centroid, patch number (negative for a particle wall). Set by
 ! ppiclf_comm_InitOverlapGrid.
-      integer*4, parameter :: ppiclf_bflen = 7
-      integer*4 ppiclf_lgrid
+      integer, parameter :: ppiclf_bflen = 7
+      integer ppiclf_lgrid
       data ppiclf_lgrid /8/
 ! Lines of points.dat read by each rank (a particle's line is
 ! rank*ppiclf_idlines + index), and the particles found outside the
 ! fluid domain this stage
-      integer*4 ppiclf_idlines, ppiclf_noutside
+      integer ppiclf_idlines, ppiclf_noutside
       data ppiclf_idlines, ppiclf_noutside /0, 0/
 
 ! Field sizes: how many entries each particle or cell carries. Set
@@ -64,11 +65,11 @@
 !                     step to step, properties), saved in the particle dump
 !                     with those of the particle output,
 !                     ppiclf_restart_slots(1:ppiclf_lrp_restart)
-      integer*4 ppiclf_lrs, ppiclf_lrp, ppiclf_lrp_int, ppiclf_lrp_pro,&
+      integer ppiclf_lrs, ppiclf_lrp, ppiclf_lrp_int, ppiclf_lrp_pro,&
      &          ppiclf_lrp_ghost, ppiclf_lrp_gp, ppiclf_lrp_restart
       data ppiclf_lrs, ppiclf_lrp, ppiclf_lrp_int, ppiclf_lrp_pro,&
      &     ppiclf_lrp_ghost, ppiclf_lrp_gp, ppiclf_lrp_restart /7*0/
-      integer*4, allocatable :: ppiclf_int_slots(:),&
+      integer, allocatable :: ppiclf_int_slots(:),&
      &                          ppiclf_ghost_slots(:),&
      &                          ppiclf_restart_slots(:)
 
@@ -77,42 +78,42 @@
 ! field k (rprop slot ppiclf_int_slots(k)) has arrived; ppiclf_int_ngiven
 ! counts them.
       logical, allocatable :: ppiclf_int_given(:)
-      integer*4 ppiclf_int_ngiven
+      integer ppiclf_int_ngiven
       data ppiclf_int_ngiven /0/
 
 ! Real particles
-      real*8, allocatable :: ppiclf_y(:,:), ppiclf_y1(:,:),&
+      real(RFREAL), allocatable :: ppiclf_y(:,:), ppiclf_y1(:,:),&
      &   ppiclf_ydot(:,:), ppiclf_ydotc(:,:), ppiclf_rprop(:,:),&
      &   ppiclf_feedbk(:,:)
-      integer*4, allocatable :: ppiclf_iprop(:,:)
+      integer, allocatable :: ppiclf_iprop(:,:)
 
 ! Ghost particles, and the real particles' copy for the neighbour search.
 ! cp_map(:,i): y then all of rprop (ppiclf_lrs+ppiclf_lrp).
 ! rprop_gp(:,j): y then the rprop slots ppiclf_ghost_slots
 ! (ppiclf_lrp_gp = ppiclf_lrs+ppiclf_lrp_ghost).
-      real*8, allocatable :: ppiclf_rprop_gp(:,:), ppiclf_cp_map(:,:)
-      integer*4, allocatable :: ppiclf_iprop_gp(:,:)
+      real(RFREAL), allocatable :: ppiclf_rprop_gp(:,:), ppiclf_cp_map(:,:)
+      integer, allocatable :: ppiclf_iprop_gp(:,:)
 
 ! Overlap grid. PPICLF_PART2CELL_DIST(ip,i): squared particle-to-cell-
 ! center offset, each direction scaled by that cell's length,
 ! sum_l (dx_l/L_l)**2
-      real*8, allocatable :: ppiclf_fluid_grid(:,:),&
+      real(RFREAL), allocatable :: ppiclf_fluid_grid(:,:),&
      &   ppiclf_int_fld_input(:,:), ppiclf_pro_fld(:,:)
-      real*8, allocatable :: ppiclf_picl_grid(:,:),&
+      real(RFREAL), allocatable :: ppiclf_picl_grid(:,:),&
      &   ppiclf_int_fld(:,:), ppiclf_pro_fld_picl(:,:)
-      integer*4, allocatable :: ppiclf_cell_map(:,:),&
+      integer, allocatable :: ppiclf_cell_map(:,:),&
      &   ppiclf_cell_map_orig(:,:), ppiclf_cell_map_interp(:,:),&
      &   ppiclf_cell_map_proj(:,:)
-      real*8, allocatable :: ppiclf_part2cell_dist(:,:)
-      integer*4, allocatable :: ppiclf_part2cell_map(:,:),&
+      real(RFREAL), allocatable :: ppiclf_part2cell_dist(:,:)
+      integer, allocatable :: ppiclf_part2cell_map(:,:),&
      &   ppiclf_npart2cell(:)
 
 ! Particle walls
-      real*8, allocatable :: ppiclf_wall_c(:,:), ppiclf_wall_n(:,:)
+      real(RFREAL), allocatable :: ppiclf_wall_c(:,:), ppiclf_wall_n(:,:)
 
 ! Rank of each bin, bins numbered ii + nx*jj + nx*ny*kk from 0
 ! (ppiclf_comm_CreateBin); -1: the bin has no rank
-      integer*4, allocatable :: ppiclf_bin_rank(:)
+      integer, allocatable :: ppiclf_bin_rank(:)
 ! New bins forced by a particle in a bin without a rank
       logical ppiclf_forcebins
       data ppiclf_forcebins /.false./
@@ -122,10 +123,10 @@
 ! (PPICLF_OUT_Y: ppiclf_y, PPICLF_OUT_RPROP: ppiclf_rprop,
 ! PPICLF_OUT_TAG: ppiclf_iprop), written under ppiclf_out_name(k).
 ! Filled once by ppiclf_user_OutputFields (ppiclf_io_AddOutputField).
-      integer*4, parameter :: ppiclf_max_out = 80
-      integer*4 ppiclf_nout
+      integer, parameter :: ppiclf_max_out = 80
+      integer ppiclf_nout
       data ppiclf_nout /-1/
-      integer*4 ppiclf_out_source(ppiclf_max_out),&
+      integer ppiclf_out_source(ppiclf_max_out),&
      &          ppiclf_out_slot(ppiclf_max_out)
       character*24 ppiclf_out_name(ppiclf_max_out)
 
@@ -135,11 +136,11 @@
 ! particles stay in it).
       logical ppiclf_restart_bins
       data ppiclf_restart_bins /.false./
-      real*8 ppiclf_restart_binb(6)
+      real(RFREAL) ppiclf_restart_binb(6)
 ! and the fields projected to the fluid cells at the dump, which the next
 ! stage would have read: ppiclf_solve_InitSolve puts them in place of its
 ! own projection (made from the particles' newer positions)
-      real*8, allocatable :: ppiclf_restart_pro_fld(:,:)
+      real(RFREAL), allocatable :: ppiclf_restart_pro_fld(:,:)
 
       contains
 !-----------------------------------------------------------------------
@@ -147,9 +148,11 @@
 ! keeping the existing entries and zeroing the new ones.
 !-----------------------------------------------------------------------
       subroutine ppiclf_resize_r2(a, n, idim)
-      real*8, allocatable, intent(inout) :: a(:,:)
-      integer*4 n, idim, m, ierr
-      real*8, allocatable :: t(:,:)
+      real(RFREAL), allocatable, intent(inout) :: a(:,:)
+      integer, intent(inout) :: n
+      integer, intent(in) :: idim
+      integer m, ierr
+      real(RFREAL), allocatable :: t(:,:)
       if (idim .eq. 2) then
         allocate(t(size(a,1),n), stat=ierr)
       else
@@ -170,9 +173,11 @@
       end subroutine ppiclf_resize_r2
 !-----------------------------------------------------------------------
       subroutine ppiclf_resize_i2(a, n, idim)
-      integer*4, allocatable, intent(inout) :: a(:,:)
-      integer*4 n, idim, m, ierr
-      integer*4, allocatable :: t(:,:)
+      integer, allocatable, intent(inout) :: a(:,:)
+      integer, intent(inout) :: n
+      integer, intent(in) :: idim
+      integer m, ierr
+      integer, allocatable :: t(:,:)
       if (idim .eq. 2) then
         allocate(t(size(a,1),n), stat=ierr)
       else
@@ -193,9 +198,10 @@
       end subroutine ppiclf_resize_i2
 !-----------------------------------------------------------------------
       subroutine ppiclf_resize_i1(a, n)
-      integer*4, allocatable, intent(inout) :: a(:)
-      integer*4 n, m, ierr
-      integer*4, allocatable :: t(:)
+      integer, allocatable, intent(inout) :: a(:)
+      integer, intent(inout) :: n
+      integer m, ierr
+      integer, allocatable :: t(:)
       allocate(t(n), stat=ierr)
       if (ierr .ne. 0) call ppiclf_exittr(&
      &   'Cannot grow a ppiclF array$',0.0d0,n)
@@ -207,9 +213,10 @@
 !-----------------------------------------------------------------------
       subroutine ppiclf_resize_r3(a, n)
       ! along the third (particle) dimension
-      real*8, allocatable, intent(inout) :: a(:,:,:)
-      integer*4 n, m, ierr
-      real*8, allocatable :: t(:,:,:)
+      real(RFREAL), allocatable, intent(inout) :: a(:,:,:)
+      integer, intent(inout) :: n
+      integer m, ierr
+      real(RFREAL), allocatable :: t(:,:,:)
       allocate(t(size(a,1),size(a,2),n), stat=ierr)
       if (ierr .ne. 0) call ppiclf_exittr(&
      &   'Cannot grow a ppiclF array$',0.0d0,n)
@@ -221,8 +228,9 @@
 !-----------------------------------------------------------------------
       ! New capacity: at least nneed, and at least 1.5 times the old one
       ! so that a slowly growing count reallocates rarely
-      integer*4 function ppiclf_newcap(nold, nneed)
-      integer*4 nold, nneed
+      integer function ppiclf_newcap(nold, nneed)
+      integer, intent(in) :: nold
+      integer, intent(in) :: nneed
       ppiclf_newcap = max(nneed, nold + nold/2, 1)
       end function ppiclf_newcap
 
@@ -237,7 +245,7 @@
       implicit none
 !
 !
-      integer*4 n, ierr
+      integer n, ierr
 !
       if (ppiclf_lrs .le. 0) call ppiclf_exittr(&
      &   'Call ppiclf_solve_InitLayout before allocating$',0.0d0,0)
@@ -346,7 +354,8 @@
 !
       use ppiclf_unsteady
       implicit none
-      integer*4 nneed, n
+      integer, intent(in) :: nneed
+      integer n
 !
       if (nneed .le. ppiclf_maxpart) return
       n = ppiclf_newcap(ppiclf_maxpart, nneed)
@@ -380,7 +389,8 @@
 ! Makes room for nneed ghost particles on this rank
 !
       implicit none
-      integer*4 nneed, n
+      integer, intent(in) :: nneed
+      integer n
 !
       if (nneed .le. ppiclf_maxghost) return
       n = ppiclf_newcap(ppiclf_maxghost, nneed)
@@ -396,7 +406,8 @@
 ! Makes room for nneed overlap-grid cells on this rank
 !
       implicit none
-      integer*4 nneed, n
+      integer, intent(in) :: nneed
+      integer n
 !
       if (nneed .le. ppiclf_maxcell) return
       n = ppiclf_newcap(ppiclf_maxcell, nneed)
@@ -417,7 +428,7 @@
 ! Makes room for nneed fluid-solver cells (set once, from Rocflu)
 !
       implicit none
-      integer*4 nneed
+      integer, intent(inout) :: nneed
 !
       if (nneed .le. ppiclf_maxfv) return
       call ppiclf_resize_r2(ppiclf_fluid_grid,    nneed, 2)
@@ -434,7 +445,8 @@
 ! stored
 !
       implicit none
-      integer*4 nrow, ierr
+      integer, intent(inout) :: nrow
+      integer ierr
 !
       if (nrow .eq. ppiclf_lgrid) return
       ppiclf_lgrid = nrow
@@ -461,7 +473,8 @@
 ! Makes room for nneed particle-wall triangles
 !
       implicit none
-      integer*4 nneed, n
+      integer, intent(in) :: nneed
+      integer n
 !
       if (nneed .le. ppiclf_maxwall) return
       n = ppiclf_newcap(ppiclf_maxwall, nneed)
@@ -535,13 +548,13 @@
 !
 ! Input: 
 !
-      INTEGER*4  npart
-      REAL*8     y(*)
-      REAL*8     rprop(*)
+      INTEGER, intent(in) :: npart
+      REAL(RFREAL), intent(in) :: y(*)
+      REAL(RFREAL), intent(in) :: rprop(*)
 !
 ! Internal:
 !
-      INTEGER*4 ntotal,i,j
+      INTEGER ntotal,i,j
 !
 
       CALL ppiclf_prints('   *Begin AddParticles$')
@@ -581,11 +594,11 @@
 ! 
 ! Input: 
 ! 
-      INTEGER*4 npart
+      INTEGER, intent(in) :: npart
 ! 
 ! Internal: 
 ! 
-      INTEGER*4 i
+      INTEGER i
 !
       DO i=ppiclf_npart-npart+1,ppiclf_npart
          ppiclf_iprop(1,i) = i

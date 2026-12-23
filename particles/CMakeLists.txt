@@ -71,4 +71,4 @@ target_include_directories(ppiclF PRIVATE
   ${PPICLF_USER_DIR} ${PPICLF_SOURCE_DIR} ${PPICLF_LAYOUT_DIR}
   ${GSLIB_DIR}/include)
 target_compile_options(ppiclF PRIVATE ${PPICLF_Fortran_FLAGS})
-target_link_libraries(ppiclF PUBLIC gs MPI::MPI_Fortran)
+target_link_libraries(ppiclF PUBLIC gs datatypes MPI::MPI_Fortran)

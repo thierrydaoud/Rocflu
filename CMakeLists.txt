@@ -46,15 +46,14 @@ set(ROCFLU_OPT_FLAGS "-O" CACHE STRING "Optimisation flags of the Rocflu sources
 set(DEBUG_FLAGS -g -O0 -fbacktrace -fcheck=all -ffpe-trap=invalid,zero,overflow)
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   set(ROCFLU_Fortran_FLAGS ${DEBUG_FLAGS} -fallow-argument-mismatch -ffree-line-length-none)
-  set(PPICLF_Fortran_FLAGS -w -std=legacy -fmax-errors=10 -fallow-argument-mismatch ${DEBUG_FLAGS})
+  set(PPICLF_Fortran_FLAGS -fmax-errors=10 ${DEBUG_FLAGS})
   set(ROCFLU_CXX_FLAGS -g)
   set(GSLIB_C_FLAGS -g -O0)
 else()
   separate_arguments(rocflu_opt UNIX_COMMAND "${ROCFLU_OPT_FLAGS}")
   set(ROCFLU_Fortran_FLAGS ${rocflu_opt} -fallow-argument-mismatch -ffree-line-length-none)
   # -fcheck=all costs about 2% and has caught real bugs, so it stays on.
-  set(PPICLF_Fortran_FLAGS -w -O3 -std=legacy -g -fmax-errors=10
-                           -fallow-argument-mismatch -fcheck=all -fbacktrace)
+  set(PPICLF_Fortran_FLAGS -O3 -g -fmax-errors=10 -fcheck=all -fbacktrace)
   set(ROCFLU_CXX_FLAGS "")
   set(GSLIB_C_FLAGS -O2)
 endif()
@@ -129,6 +128,14 @@ ppiclf_layout(${PROJECT_SOURCE_DIR}/particles/models/ppiclf_slots.txt
               ${PPICLF_LAYOUT_DIR}/PPICLF_VECTORS.inc PPICLF_LAYOUT_GROUPS)
 message(STATUS "Particle slot groups: ${PPICLF_LAYOUT_GROUPS}")
 
+# --- Data types: RFREAL and MPI_RFREAL, used by Rocflu and ppiclF ------------
+set(DATATYPES_SOURCES ${PROJECT_SOURCE_DIR}/modfloflu/ModDataTypes.F90
+                      ${PROJECT_SOURCE_DIR}/modfloflu/ModMPI.F90)
+add_library(datatypes STATIC ${DATATYPES_SOURCES})
+rocflu_flags(datatypes)
+target_include_directories(datatypes INTERFACE ${CMAKE_BINARY_DIR}/modules/datatypes)
+target_link_libraries(datatypes PUBLIC MPI::MPI_Fortran)
+
 # --- ppiclF ------------------------------------------------------------------
 if(ROCFLU_PICL)
   add_subdirectory(particles)
@@ -151,6 +158,7 @@ foreach(dir IN LISTS FLU_DIRS)
   rocflu_read_filelist(${PROJECT_SOURCE_DIR}/${dir} dir_sources)
   list(APPEND FLU_SOURCES ${dir_sources})
 endforeach()
+list(REMOVE_ITEM FLU_SOURCES ${DATATYPES_SOURCES})
 
 add_library(flu STATIC ${FLU_SOURCES})
 rocflu_flags(flu)
@@ -160,7 +168,7 @@ target_include_directories(flu PRIVATE
   $<$<COMPILE_LANGUAGE:Fortran>:${PROJECT_SOURCE_DIR}/particles/models>
   $<$<COMPILE_LANGUAGE:Fortran>:${PROJECT_SOURCE_DIR}/particles/core>
   $<$<COMPILE_LANGUAGE:Fortran>:${PPICLF_LAYOUT_DIR}>)
-target_link_libraries(flu PUBLIC MPI::MPI_Fortran)
+target_link_libraries(flu PUBLIC datatypes MPI::MPI_Fortran)
 # particles/coupling uses ppiclF modules (particle_model_inputs)
 if(ROCFLU_PICL)
   add_dependencies(flu ppiclF)

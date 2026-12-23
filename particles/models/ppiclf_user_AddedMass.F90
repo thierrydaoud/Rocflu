@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_AddedMass
+      use ModDataTypes, only: RFREAL
       use ppiclf_user_AddedMass_functions, only: IA_analytical,&
            &  IA_numerical, II_analytical, II_numerical
       use ppiclf_user_ParticleState_mod, only: ppiclf_user_ParticleState
@@ -30,13 +31,17 @@
 !
 ! Internal:
 !
-      integer*4 i, iStage
-      real*8 famx, famy, famz, rmass_add
-      real*8 rcd_am
-      real*8 SDrho
-      real*8 ug,vg,wg,vgradrho
-      real*8 famx_Ling
-      real*8 famx_Brad
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      real(RFREAL), intent(inout) :: famx
+      real(RFREAL), intent(inout) :: famy
+      real(RFREAL), intent(inout) :: famz
+      real(RFREAL), intent(inout) :: rmass_add
+      real(RFREAL) rcd_am
+      real(RFREAL) SDrho
+      real(RFREAL) ug,vg,wg,vgradrho
+      real(RFREAL) famx_Ling
+      real(RFREAL) famx_Brad
 
 !
 ! Code:
@@ -177,11 +182,15 @@
       implicit none
 !
 !
-      integer i, j, k, l, n, jj
-      integer*4 iStage
-      real*8 rad
-      real*8 famx, famy, famz, rmass_add
-      real*8 rcd_am, rho_accel(3)
+      integer, intent(in) :: i
+      integer j, k, l, n, jj
+      integer, intent(in) :: iStage
+      real(RFREAL) rad
+      real(RFREAL), intent(inout) :: famx
+      real(RFREAL), intent(inout) :: famy
+      real(RFREAL), intent(inout) :: famz
+      real(RFREAL), intent(inout) :: rmass_add
+      real(RFREAL) rcd_am, rho_accel(3)
 
 !
 ! Code:
@@ -243,13 +252,17 @@
       implicit none
 !
 !
-      integer i, j, k, l, n, jj
-      integer*4 iStage
-      real*8 rad
-      real*8 dr_max
-      real*8 IA, II
-      real*8 famx, famy, famz, rmass_add
-      real*8 alpha
+      integer, intent(in) :: i
+      integer j, k, l, n, jj
+      integer, intent(in) :: iStage
+      real(RFREAL) rad
+      real(RFREAL) dr_max
+      real(RFREAL) IA, II
+      real(RFREAL), intent(inout) :: famx
+      real(RFREAL), intent(inout) :: famy
+      real(RFREAL), intent(inout) :: famz
+      real(RFREAL), intent(in) :: rmass_add
+      real(RFREAL) alpha
 
 ! Declare functions
 !
@@ -323,8 +336,10 @@
       implicit none
 !
 !
-      integer*4 i, k
-      real*8 rho_accel(3), slip(3), SDrho, vgradrho
+      integer, intent(in) :: i
+      integer k
+      real(RFREAL), intent(inout) :: rho_accel(3)
+      real(RFREAL) slip(3), SDrho, vgradrho
 !
       ! drho/dt following the particle: Rocflu's is weighted by phi_g
       SDrho = ppiclf_rprop(PPICLF_R_JDPHIRHODT,i)&
@@ -363,8 +378,8 @@
       implicit none
 !
 !
-      integer*4 i, k
-      real*8 rho_accel(3)
+      integer i, k
+      real(RFREAL) rho_accel(3)
 !
       do i=1,ppiclf_npart
          call ppiclf_user_ParticleState(i)

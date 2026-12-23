@@ -38,7 +38,7 @@
       implicit none
 !
 !
-      integer*4 jp
+      integer jp
 !
 ! Sizes: the slots this build has (PPICLF_LAYOUT.h, from
 ! ppiclf_slots.txt and the case the build is for)

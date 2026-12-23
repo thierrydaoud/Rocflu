@@ -1,4 +1,5 @@
       module ppiclf_bincounts
+      use ModDataTypes, only: RFREAL
       contains
 !-----------------------------------------------------------------------
       SUBROUTINE ppiclf_comm_BinCounts(length,minLen,nRanks,nBins)
@@ -13,17 +14,18 @@
 !
 ! Input:
 !
-      REAL*8    length(3), minLen(3)
-      INTEGER*4 nRanks
+      REAL(RFREAL), intent(in) :: length(3)
+      REAL(RFREAL), intent(in) :: minLen(3)
+      INTEGER, intent(in) :: nRanks
 !
 ! Output:
 !
-      INTEGER*4 nBins(3)
+      INTEGER, intent(inout) :: nBins(3)
 !
 ! Internal:
 !
-      INTEGER*4 i, longest, total
-      REAL*8    maxLen
+      INTEGER i, longest, total
+      REAL(RFREAL)    maxLen
 !
       nBins(1) = 1
       nBins(2) = 1

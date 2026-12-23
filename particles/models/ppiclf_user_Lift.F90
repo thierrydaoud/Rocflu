@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_Lift
+      use ModDataTypes, only: RFREAL
       contains
 !-----------------------------------------------------------------------
 !
@@ -25,8 +26,11 @@
 !
 ! Internal:
 !
-      integer*4 i,iStage
-      real*8 liftx, lifty, liftz
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
+      real(RFREAL), intent(inout) :: liftx
+      real(RFREAL), intent(inout) :: lifty
+      real(RFREAL), intent(inout) :: liftz
 
 !
 ! Code:
@@ -72,13 +76,15 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 liftx, lifty, liftz
-      real*8 omgx, omgy, omgz, omg_mag, omg_star
-      real*8 epi, Jepi
-      real*8 d1, d2, d3
-      real*8 factor
-      real*8 elx, ely, elz, elm, ielm
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: liftx
+      real(RFREAL), intent(inout) :: lifty
+      real(RFREAL), intent(inout) :: liftz
+      real(RFREAL) omgx, omgy, omgz, omg_mag, omg_star
+      real(RFREAL) epi, Jepi
+      real(RFREAL) d1, d2, d3
+      real(RFREAL) factor
+      real(RFREAL) elx, ely, elz, elm, ielm
 
 !
 ! Code:
@@ -144,13 +150,15 @@
 !
 ! Internal:
 !
-      integer*4 i
-      real*8 liftx, lifty, liftz
-      real*8 omgx, omgy, omgz, omg_mag, omg_star
-      real*8 epi, CL
-      real*8 d1
-      real*8 factor
-      real*8 elx, ely, elz
+      integer, intent(in) :: i
+      real(RFREAL), intent(inout) :: liftx
+      real(RFREAL), intent(inout) :: lifty
+      real(RFREAL), intent(inout) :: liftz
+      real(RFREAL) omgx, omgy, omgz, omg_mag, omg_star
+      real(RFREAL) epi, CL
+      real(RFREAL) d1
+      real(RFREAL) factor
+      real(RFREAL) elx, ely, elz
 
 !
 ! Code:

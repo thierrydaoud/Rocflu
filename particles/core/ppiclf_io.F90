@@ -1,6 +1,9 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_io
+      use ModDataTypes, only: RFREAL, SPREAL
+      use ModMPI, only: MPI_RFREAL
+      use iso_fortran_env, only: int64
       use ppiclf_data, only: ppiclf_data_GrowPart,&
            &  ppiclf_solve_AddParticles, ppiclf_solve_InitZero
       use ppiclf_op, only: ppiclf_bcast, ppiclf_byte_close_mpi,&
@@ -30,24 +33,25 @@
 !
 ! Input:
 !
-      character*1 filein1(132)
+      character*1, intent(in) :: filein1(132)
 !
 ! Internal:
 !
       ! sized by this rank's particle count
-      real*4, allocatable :: rout_pos(:), rout_sln(:), rout_lrp(:),&
+      real(SPREAL), allocatable :: rout_pos(:), rout_sln(:), rout_lrp(:),&
      &                       rout_lip(:)
-      real*8 dp_max
+      real(RFREAL), intent(inout) :: dp_max
       character*1 dum_read
       character*132 filein2
-      integer*8 idisp_pos,idisp_sln,idisp_lrp,idisp_lip,stride_len
-      integer*4 vtu, isize, jx, jy, jz, ivtu_size, ifound, i, npt_total,&
-     &          npart_min, npmax, npart, ndiff, iorank, icount_pos,&
-     &          icount_sln, icount_lrp, icount_lip, j, ic_pos, ic_sln,&
-     &          ic_lrp, ic_lip, pth, ierr, indx1
+      integer(int64) idisp_pos,idisp_sln,idisp_lrp,idisp_lip,stride_len
+      integer, intent(inout) :: npart
+      integer vtu, isize, jx, jy, jz, ivtu_size, ifound, i, npt_total,&
+     &        npart_min, npmax, ndiff, iorank, icount_pos, icount_sln,&
+     &        icount_lrp, icount_lip, j, ic_pos, ic_sln, ic_lrp, ic_lip,&
+     &        pth, ierr, indx1
       ! Sam - this modifies the interface for ppiclC. Will now need to
       ! include NULL for optional arguments
-      integer*4, optional :: istartoutin
+      integer, optional, intent(in) :: istartoutin
 !
       call ppiclf_prints(' *Begin ReadParticleVTU$')
       
@@ -216,24 +220,24 @@
 !
 ! Input:
 !
-      character (len = *) filein1
+      character (len = *), intent(in) :: filein1
 !
 ! Internal:
 !
       character*3 filein
       character*12 vtufile
-      integer*4 icalld1
+      integer icalld1
       save      icalld1
       data      icalld1 /0/
-      integer*4 vtu,pth, nvtx_total, ncll_total
-      integer*8 idisp_pos,idisp_cll,stride_lenv(8),stride_lenc
-      integer*4 iint, nnp, nxx, ndxgpp1, ndygpp1, ndxygpp1, if_sz, ibin,&
+      integer vtu,pth, nvtx_total, ncll_total
+      integer(int64) idisp_pos,idisp_cll,stride_lenv(8),stride_lenc
+      integer iint, nnp, nxx, ndxgpp1, ndygpp1, ndxygpp1, if_sz, ibin,&
      &          jbin, kbin, il, ir, jl, jr, kl, kr, nbinpa, nbinpb,&
      &          nbinpc, nbinpd, nbinpe, nbinpf, nbinpg, nbinph, i, j, k,&
      &          ii, npa, npb, npc, npd, npe, npf, npg, nph,& 
      &          ioff_dum, itype, iorank, if_cll, if_pos, icount_pos,& 
      &          icount_cll, ierr, isize, ivtu_size
-      real*4 rpoint(3)
+      real(SPREAL) rpoint(3)
 !
 
 
@@ -766,20 +770,20 @@
 !
 ! Input:
 !
-      character (len = *) filein1
+      character (len = *), intent(in) :: filein1
 !
 ! Internal:
 !
       ! sized by this rank's particle count
-      real*4, allocatable :: rout_pos(:), rout_fld(:)
+      real(SPREAL), allocatable :: rout_pos(:), rout_fld(:)
       character*3 filein
       character*12 vtufile
-      integer*4 icalld1
+      integer icalld1
       save      icalld1
       data      icalld1 /0/
-      integer*4 vtu,pth,prevs(2,ppiclf_np)
-      integer*8 idisp_pos,idisp_fld,stride_len
-      integer*4 iint, nnp, nxx, npt_total, jx, jy, jz, if_sz, isize,&
+      integer vtu,pth,prevs(2,ppiclf_np)
+      integer(int64) idisp_pos,idisp_fld,stride_len
+      integer iint, nnp, nxx, npt_total, jx, jy, jz, if_sz, isize,&
      &          if_pos, if_fld, ic_pos, ic_fld, i, j, k, nps, nglob,&
      &          nkey, ndum, icount_pos, icount_fld, iorank, ierr,&
      &          ivtu_size
@@ -1054,9 +1058,10 @@
 !
 ! Input:
 !
-      integer*4 vtu,ncomp
-      integer*4 idist
-      character (len = *) dataname
+      integer, intent(in) :: vtu
+      integer, intent(in) :: ncomp
+      integer, intent(in) :: idist
+      character (len = *), intent(in) :: dataname
 !
       write(vtu,'(A)',advance='no') '    <DataArray '
       write(vtu,'(A)',advance='no') 'type="Float32" '
@@ -1096,7 +1101,7 @@
 !
 ! Internal:
 !
-      integer*4 npart_max, npart_min, npart_tot, npart_ide, nbin_total
+      integer npart_max, npart_min, npart_tot, npart_ide, nbin_total
 !
       call ppiclf_prints(' *Begin General Info$')
          npart_max = ppiclf_iglmax((/ppiclf_npart/),1)
@@ -1148,7 +1153,7 @@
 !
 ! Internal:
 !
-      integer*4 nel_max_orig, nel_min_orig, nel_total_orig, nel_max_map,&
+      integer nel_max_orig, nel_min_orig, nel_total_orig, nel_max_map,&
      &          nel_min_map, nel_total_map
 !
       call ppiclf_prints(' *Begin Grid Info$')
@@ -1182,7 +1187,7 @@
 !
 ! Internal:
 !
-      integer*4 npart_max, npart_min, npart_tot
+      integer npart_max, npart_min, npart_tot
 !
       call ppiclf_prints(' *Begin Ghost Info$')
 
@@ -1220,26 +1225,26 @@
 !
 ! Input:
 !
-      character (len = *) fname
-      integer*8 istep
-      real*8 time
+      character (len = *), intent(in) :: fname
+      integer(int64), intent(in) :: istep
+      real(RFREAL), intent(in) :: time
 !
 ! Internal:
 !
-      integer*4 iunit, fh, ierr, j, k, nhist, nsaved, nnz
-      integer*4 saved(ppiclf_lrp)
-      integer*4 status(MPI_STATUS_SIZE)
-      integer*4 sty(ppiclf_lrs), str(ppiclf_lrp), sti(PPICLF_LIP),&
+      integer iunit, fh, ierr, j, k, nhist, nsaved, nnz
+      integer saved(ppiclf_lrp)
+      integer status(MPI_STATUS_SIZE)
+      integer sty(ppiclf_lrs), str(ppiclf_lrp), sti(PPICLF_LIP),&
      &          sth(max(ppiclf_lrp3,1)), stf(ppiclf_lrp_pro),&
      &          shi(PPICLF_LIP)
-      integer*8 nlocal, ntotal, npart_rank(ppiclf_np), header_size,&
+      integer(int64) nlocal, ntotal, npart_rank(ppiclf_np), header_size,&
      &          ncells, ncell_rank(ppiclf_np), nnzl,&
      &          nnz_rank(ppiclf_np), perpart
       integer(kind=MPI_OFFSET_KIND) offset
-      real*8 shy(ppiclf_lrs), shr(ppiclf_lrp),&
+      real(RFREAL) shy(ppiclf_lrs), shr(ppiclf_lrp),&
      &       shh(max(ppiclf_lrp3,1)), shf(ppiclf_lrp_pro)
-      integer*4, allocatable :: cells(:)
-      real*8, allocatable :: nonzero(:,:), props(:,:)
+      integer, allocatable :: cells(:)
+      real(RFREAL), allocatable :: nonzero(:,:), props(:,:)
 !
       ! the output fields (ppiclf_user_OutputFields), built once
       if (ppiclf_nout .lt. 0) then
@@ -1360,7 +1365,7 @@
       if (nnz .gt. 0) nonzero(1:nnz,:) =&
      &   ppiclf_pro_fld(cells(1:nnz),1:ppiclf_lrp_pro)
       call mpi_file_write_at_all(fh,offset,nonzero,&
-     &   nnz*ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,status,ierr)
+     &   nnz*ppiclf_lrp_pro,MPI_RFREAL,status,ierr)
       deallocate(nonzero,cells)
 
       call mpi_file_close(fh,ierr)
@@ -1378,12 +1383,14 @@
       use mpi
       implicit none
 !
-      integer*4 ncol, stored(*)
-      integer*8 n
-      real*8 a(ncol,*), shared(*)
+      integer, intent(in) :: ncol
+      integer, intent(inout) :: stored(*)
+      integer(int64), intent(in) :: n
+      real(RFREAL), intent(in) :: a(ncol,*)
+      real(RFREAL), intent(inout) :: shared(*)
 !
-      integer*4 ierr, j
-      integer*8 i, bits, lo(max(ncol,1)), hi(max(ncol,1)),&
+      integer ierr, j
+      integer(int64) i, bits, lo(max(ncol,1)), hi(max(ncol,1)),&
      &          glo(max(ncol,1)), ghi(max(ncol,1))
 !
       if (ncol .le. 0) return
@@ -1420,12 +1427,15 @@
       use mpi
       implicit none
 !
-      integer*4 ncol, stored(*), a(ncol,*), shared(*)
-      integer*8 n
+      integer, intent(in) :: ncol
+      integer, intent(inout) :: stored(*)
+      integer, intent(in) :: a(ncol,*)
+      integer, intent(inout) :: shared(*)
+      integer(int64), intent(in) :: n
 !
-      integer*4 ierr, j, lo(max(ncol,1)), hi(max(ncol,1)),&
+      integer ierr, j, lo(max(ncol,1)), hi(max(ncol,1)),&
      &          glo(max(ncol,1)), ghi(max(ncol,1))
-      integer*8 i
+      integer(int64) i
 !
       if (ncol .le. 0) return
       lo = huge(1_4)
@@ -1459,15 +1469,17 @@
       use mpi
       implicit none
 !
-      integer*4 fh, ncol, stored(*)
-      integer*8 n
-      integer(kind=MPI_OFFSET_KIND) offset
-      real*8 a(ncol,*)
+      integer, intent(inout) :: fh
+      integer, intent(in) :: ncol
+      integer, intent(in) :: stored(*)
+      integer(int64), intent(inout) :: n
+      integer(kind=MPI_OFFSET_KIND), intent(inout) :: offset
+      real(RFREAL), intent(in) :: a(ncol,*)
 !
-      integer*4 ierr, j, k, nkept
-      integer*4 status(MPI_STATUS_SIZE)
-      integer*8 i
-      real*8, allocatable :: packed(:,:)
+      integer ierr, j, k, nkept
+      integer status(MPI_STATUS_SIZE)
+      integer(int64) i
+      real(RFREAL), allocatable :: packed(:,:)
 !
       nkept = count(stored(1:ncol) .eq. 1)
       allocate(packed(max(nkept,1),max(n,1_8)))
@@ -1481,7 +1493,7 @@
          endif
       enddo
       call mpi_file_write_at_all(fh,offset,packed,int(nkept*n,4),&
-     &                           MPI_DOUBLE_PRECISION,status,ierr)
+     &                           MPI_RFREAL,status,ierr)
       offset = offset + 8*nkept*n
       deallocate(packed)
 
@@ -1494,14 +1506,17 @@
       use mpi
       implicit none
 !
-      integer*4 fh, ncol, stored(*), a(ncol,*)
-      integer*8 n
-      integer(kind=MPI_OFFSET_KIND) offset
+      integer, intent(inout) :: fh
+      integer, intent(in) :: ncol
+      integer, intent(in) :: stored(*)
+      integer, intent(in) :: a(ncol,*)
+      integer(int64), intent(inout) :: n
+      integer(kind=MPI_OFFSET_KIND), intent(inout) :: offset
 !
-      integer*4 ierr, j, k, nkept
-      integer*4 status(MPI_STATUS_SIZE)
-      integer*8 i
-      integer*4, allocatable :: packed(:,:)
+      integer ierr, j, k, nkept
+      integer status(MPI_STATUS_SIZE)
+      integer(int64) i
+      integer, allocatable :: packed(:,:)
 !
       nkept = count(stored(1:ncol) .eq. 1)
       allocate(packed(max(nkept,1),max(n,1_8)))
@@ -1530,20 +1545,23 @@
       use mpi
       implicit none
 !
-      integer*4 fh, ncol, stored(*)
-      integer*8 n
-      integer(kind=MPI_OFFSET_KIND) offset
-      real*8 a(ncol,*), shared(*)
+      integer, intent(inout) :: fh
+      integer, intent(in) :: ncol
+      integer, intent(in) :: stored(*)
+      integer(int64), intent(inout) :: n
+      integer(kind=MPI_OFFSET_KIND), intent(inout) :: offset
+      real(RFREAL), intent(inout) :: a(ncol,*)
+      real(RFREAL), intent(in) :: shared(*)
 !
-      integer*4 ierr, j, k, nkept
-      integer*4 status(MPI_STATUS_SIZE)
-      integer*8 i
-      real*8, allocatable :: packed(:,:)
+      integer ierr, j, k, nkept
+      integer status(MPI_STATUS_SIZE)
+      integer(int64) i
+      real(RFREAL), allocatable :: packed(:,:)
 !
       nkept = count(stored(1:ncol) .eq. 1)
       allocate(packed(max(nkept,1),max(n,1_8)))
       call mpi_file_read_at_all(fh,offset,packed,int(nkept*n,4),&
-     &                          MPI_DOUBLE_PRECISION,status,ierr)
+     &                          MPI_RFREAL,status,ierr)
       offset = offset + 8*nkept*n
       k = 0
       do j=1,ncol
@@ -1569,14 +1587,18 @@
       use mpi
       implicit none
 !
-      integer*4 fh, ncol, stored(*), a(ncol,*), shared(*)
-      integer*8 n
-      integer(kind=MPI_OFFSET_KIND) offset
+      integer, intent(inout) :: fh
+      integer, intent(in) :: ncol
+      integer, intent(in) :: stored(*)
+      integer, intent(inout) :: a(ncol,*)
+      integer, intent(in) :: shared(*)
+      integer(int64), intent(inout) :: n
+      integer(kind=MPI_OFFSET_KIND), intent(inout) :: offset
 !
-      integer*4 ierr, j, k, nkept
-      integer*4 status(MPI_STATUS_SIZE)
-      integer*8 i
-      integer*4, allocatable :: packed(:,:)
+      integer ierr, j, k, nkept
+      integer status(MPI_STATUS_SIZE)
+      integer(int64) i
+      integer, allocatable :: packed(:,:)
 !
       nkept = count(stored(1:ncol) .eq. 1)
       allocate(packed(max(nkept,1),max(n,1_8)))
@@ -1621,31 +1643,33 @@
       use mpi
       implicit none
 !
-      character (len = *) fname
-      integer*4 istartoutin
-      integer*8 ntotal
-      real*8 dp_min, dp_max, pbox(6)
+      character (len = *), intent(in) :: fname
+      integer, intent(in) :: istartoutin
+      integer(int64), intent(inout) :: ntotal
+      real(RFREAL), intent(inout) :: dp_min
+      real(RFREAL), intent(inout) :: dp_max
+      real(RFREAL), intent(inout) :: pbox(6)
 !
       character*8 magic
       character*24 fieldname
-      integer*4 iunit, fh, ierr, k, nhist, nranks, nout, version,&
+      integer iunit, fh, ierr, k, nhist, nranks, nout, version,&
      &          lrs, lrp, lip, lrp3, lrppro, ntimebh, ibad, idum(2),&
      &          nbins(3), nsaved, needed(ppiclf_lrp), nneeded,&
      &          saved(ppiclf_lrp)
-      integer*4 status(MPI_STATUS_SIZE)
-      integer*4 nnz
-      integer*8 istep, nlocal, npart_rank(ppiclf_np), header_size,&
+      integer status(MPI_STATUS_SIZE)
+      integer nnz
+      integer(int64) istep, nlocal, npart_rank(ppiclf_np), header_size,&
      &          ncells, ncell_rank(ppiclf_np), nnz_rank(ppiclf_np),&
      &          perpart
       integer(kind=MPI_OFFSET_KIND) offset
-      real*8 time, rdum(9), dpl
-      integer*4 j
-      real*8, allocatable :: ytmp(:,:), rtmp(:,:), htmp(:,:),&
+      real(RFREAL) time, rdum(9), dpl
+      integer j
+      real(RFREAL), allocatable :: ytmp(:,:), rtmp(:,:), htmp(:,:),&
      &                       ftmp(:,:), props(:,:), timebh(:),&
      &                       nonzero(:,:)
-      real*8, allocatable :: shy(:), shr(:), shh(:), shf(:)
-      integer*4, allocatable :: itmp(:,:), cells(:)
-      integer*4, allocatable :: sty(:), str(:), sti(:), sth(:),&
+      real(RFREAL), allocatable :: shy(:), shr(:), shh(:), shf(:)
+      integer, allocatable :: itmp(:,:), cells(:)
+      integer, allocatable :: sty(:), str(:), sti(:), sth(:),&
      &                          stf(:), shi(:)
 !
       call ppiclf_solve_InitZero
@@ -1757,27 +1781,27 @@
      &               ppiclf_comm,ierr)
       call mpi_bcast(stf,ppiclf_lrp_pro,MPI_INTEGER4,0,&
      &               ppiclf_comm,ierr)
-      call mpi_bcast(shy,ppiclf_lrs,MPI_DOUBLE_PRECISION,0,&
+      call mpi_bcast(shy,ppiclf_lrs,MPI_RFREAL,0,&
      &               ppiclf_comm,ierr)
-      call mpi_bcast(shr,ppiclf_lrp,MPI_DOUBLE_PRECISION,0,&
+      call mpi_bcast(shr,ppiclf_lrp,MPI_RFREAL,0,&
      &               ppiclf_comm,ierr)
       call mpi_bcast(shi,PPICLF_LIP,MPI_INTEGER4,0,ppiclf_comm,ierr)
-      call mpi_bcast(shh,max(ppiclf_lrp3,1),MPI_DOUBLE_PRECISION,0,&
+      call mpi_bcast(shh,max(ppiclf_lrp3,1),MPI_RFREAL,0,&
      &               ppiclf_comm,ierr)
-      call mpi_bcast(shf,ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,0,&
+      call mpi_bcast(shf,ppiclf_lrp_pro,MPI_RFREAL,0,&
      &               ppiclf_comm,ierr)
       call mpi_bcast(ntotal,1,MPI_INTEGER8,0,ppiclf_comm,ierr)
       ! Lines of points.dat per rank (restarts keep the rank count)
       ppiclf_idlines = int((ntotal + ppiclf_np - 1)/ppiclf_np,4)
       call mpi_bcast(istep,1,MPI_INTEGER8,0,ppiclf_comm,ierr)
-      call mpi_bcast(time,1,MPI_DOUBLE_PRECISION,0,ppiclf_comm,ierr)
+      call mpi_bcast(time,1,MPI_RFREAL,0,ppiclf_comm,ierr)
       call mpi_bcast(ntimebh,1,MPI_INTEGER4,0,ppiclf_comm,ierr)
       ! the bin box (rdum(1:6)) and bin counts of the dump
-      call mpi_bcast(rdum,9,MPI_DOUBLE_PRECISION,0,ppiclf_comm,ierr)
+      call mpi_bcast(rdum,9,MPI_RFREAL,0,ppiclf_comm,ierr)
       call mpi_bcast(nbins,3,MPI_INTEGER4,0,ppiclf_comm,ierr)
       ppiclf_restart_binb(1:6) = rdum(1:6)
       ppiclf_restart_bins = .true.
-      call mpi_bcast(timebh,max(nhist,1),MPI_DOUBLE_PRECISION,0,&
+      call mpi_bcast(timebh,max(nhist,1),MPI_RFREAL,0,&
      &               ppiclf_comm,ierr)
 
       nlocal = npart_rank(ppiclf_nid+1)
@@ -1827,7 +1851,7 @@
      &                           stf,shf)
       if (version .eq. 3) then
          call mpi_file_read_at_all(fh,offset,ppiclf_restart_pro_fld,&
-     &      int(ncells*ppiclf_lrp_pro,4),MPI_DOUBLE_PRECISION,status,&
+     &      int(ncells*ppiclf_lrp_pro,4),MPI_RFREAL,status,&
      &      ierr)
       else
          ! the cells not 0, then their values; the others are 0
@@ -1837,7 +1861,7 @@
      &                             status,ierr)
          offset = offset + 4*nnz_rank(ppiclf_nid+1)
          call mpi_file_read_at_all(fh,offset,nonzero,&
-     &      nnz*ppiclf_lrp_pro,MPI_DOUBLE_PRECISION,status,ierr)
+     &      nnz*ppiclf_lrp_pro,MPI_RFREAL,status,ierr)
          if (nnz .gt. 0) then
             if (minval(cells(1:nnz)) .lt. 1 .or.&
      &          maxval(cells(1:nnz)) .gt. ncells)&
@@ -1875,10 +1899,10 @@
          dp_max = max(dp_max,ppiclf_rprop(PPICLF_R_JDP,k))
       enddo
       dpl = dp_min
-      call mpi_allreduce(dpl,dp_min,1,MPI_DOUBLE_PRECISION,MPI_MIN,&
+      call mpi_allreduce(dpl,dp_min,1,MPI_RFREAL,MPI_MIN,&
      &                   ppiclf_comm,ierr)
       dpl = dp_max
-      call mpi_allreduce(dpl,dp_max,1,MPI_DOUBLE_PRECISION,MPI_MAX,&
+      call mpi_allreduce(dpl,dp_max,1,MPI_RFREAL,MPI_MAX,&
      &                   ppiclf_comm,ierr)
 
       ! particle box over all ranks, each particle with its radius
@@ -1892,9 +1916,9 @@
      &             ppiclf_y(j,k)+0.5d0*ppiclf_rprop(PPICLF_R_JDP,k))
          enddo
          call mpi_allreduce(MPI_IN_PLACE,pbox(2*j-1),1,&
-     &        MPI_DOUBLE_PRECISION,MPI_MIN,ppiclf_comm,ierr)
+     &        MPI_RFREAL,MPI_MIN,ppiclf_comm,ierr)
          call mpi_allreduce(MPI_IN_PLACE,pbox(2*j),1,&
-     &        MPI_DOUBLE_PRECISION,MPI_MAX,ppiclf_comm,ierr)
+     &        MPI_RFREAL,MPI_MAX,ppiclf_comm,ierr)
       enddo
 
       deallocate(ytmp,rtmp,itmp,htmp,ftmp,props,timebh)
@@ -1913,9 +1937,10 @@
       implicit none
 !
 !
-      integer*4 saved(*), nsaved
+      integer, intent(inout) :: saved(*)
+      integer, intent(inout) :: nsaved
 !
-      integer*4 k, j, slot
+      integer k, j, slot
       logical keep(ppiclf_lrp)
 !
       if (ppiclf_nout .lt. 0) then

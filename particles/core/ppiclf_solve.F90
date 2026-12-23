@@ -1,6 +1,8 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_solve
+      use ModDataTypes, only: RFREAL
+      use iso_fortran_env, only: int64
       use ppiclf_comm, only: ppiclf_comm_CreateBin,&
            &  ppiclf_comm_CreateGhost, ppiclf_comm_FindParticle,&
            &  ppiclf_comm_MapOverlapGrid, ppiclf_comm_MoveGhost,&
@@ -33,11 +35,12 @@
 !
 ! Output:
 !
-      INTEGER*4 nstate, nprop
+      INTEGER, intent(inout) :: nstate
+      INTEGER, intent(inout) :: nprop
 !
 ! Internal:
 !
-      INTEGER*4 k
+      INTEGER k
 !
       IF(ppiclf_lrs .GT. 0)&
      &   CALL ppiclf_exittr('InitLayout called twice$',0.0d0,0)
@@ -103,15 +106,15 @@
 !
 ! Input: 
 !
-      INTEGER*4  imethod ! From rocpicl: 2 (Same RK3 as Rocflu)
-      INTEGER*4  ndim    ! From rocpicl: DIMENS (2 or 3)
-      INTEGER*4  iendian ! From rocpicl: 0
-      INTEGER*4  npart
-      INTEGER*4  l
-      REAL*8     y(*)
-      REAL*8     rprop(*)
-      REAL*8     filt2(3)
-      REAL*8     filt3
+      INTEGER, intent(in) :: imethod
+      INTEGER, intent(in) :: ndim
+      INTEGER, intent(in) :: iendian
+      INTEGER, intent(in) :: npart
+      INTEGER  l
+      REAL(RFREAL), intent(in) :: y(*)
+      REAL(RFREAL), intent(in) :: rprop(*)
+      REAL(RFREAL), intent(in) :: filt2(3)
+      REAL(RFREAL), intent(in) :: filt3
 
       IF(.NOT. PPICLF_LCOMM)&
      &CALL ppiclf_exittr('InitMPI must be before InitParticle$',0.0d0&
@@ -158,9 +161,9 @@
 !
 ! Input:
 !
-      INTEGER*4  imethod
-      INTEGER*4  ndim
-      INTEGER*4  iendian
+      INTEGER, intent(in) :: imethod
+      INTEGER, intent(in) :: ndim
+      INTEGER, intent(in) :: iendian
 !
       IF(imethod .EQ. 0 .OR. imethod .GE. 3 .OR. imethod .LE. -2)&
      &   CALL ppiclf_exittr('Invalid integration method$',0.0d0,imethod)
@@ -255,7 +258,7 @@
 ! 
 ! Input: 
 ! 
-      REAL*8    time
+      REAL(RFREAL), intent(in) :: time
 ! 
 ! Internal:
 !
@@ -283,10 +286,10 @@
 ! 
 ! Input: 
 ! 
-      INTEGER*4 istep
-      INTEGER*4 iostep
-      REAL*8    dt
-      REAL*8    time
+      INTEGER, intent(in) :: istep
+      INTEGER, intent(in) :: iostep
+      REAL(RFREAL), intent(in) :: dt
+      REAL(RFREAL), intent(in) :: time
 ! 
 ! Internal:
 !
@@ -318,18 +321,18 @@
 ! 
 ! Internal: 
 ! 
-      INTEGER*4 i, ndum, nstage, istage
-      INTEGER*4 icalld
-      INTEGER*4 j
+      INTEGER i, ndum, nstage, istage
+      INTEGER icalld
+      INTEGER j
       save      icalld
       data      icalld /0/
 
-      REAL*8    fxsum, fysum, fzsum, fxabssum, fyabssum, fzabssum
+      REAL(RFREAL)    fxsum, fysum, fzsum, fxabssum, fyabssum, fzabssum
 
 !
 ! Output:
 !
-      LOGICAL iout
+      LOGICAL, intent(inout) :: iout
 !
       icalld = icalld + 1
 
@@ -390,7 +393,7 @@
 !
 ! Internal:
 !
-      INTEGER*4 i, ipass, iplane
+      INTEGER i, ipass, iplane
       LOGICAL outside
 !
       DO i=1,ppiclf_npart
@@ -439,12 +442,12 @@
 !
 ! Input:
 !
-      INTEGER*4 i
-      REAL*8 rot(3,3)
+      INTEGER, intent(in) :: i
+      REAL(RFREAL), intent(in) :: rot(3,3)
 !
 ! Internal:
 !
-      INTEGER*4 k, j, iT, n
+      INTEGER k, j, iT, n
 !
       DO k = 1,ppiclf_nvec_y
         j = ppiclf_vec_y(k)
@@ -488,7 +491,8 @@
 ! 
 ! Internal: 
 ! 
-      INTEGER*4 i, j
+      INTEGER, intent(in) :: i
+      INTEGER j
 !
 
 ! Case 1 - Linear Periodicity in any of 3 directions
@@ -527,7 +531,7 @@
 !
 ! Input:
 !
-      REAL*8 dt
+      REAL(RFREAL), intent(in) :: dt
 !
       IF(ppiclf_imethod .EQ. 2) THEN
         !BD:Rocflu's rk3 scheme
@@ -599,7 +603,7 @@
 !
 ! Internal: 
 ! 
-      INTEGER*4 :: i, j
+      INTEGER :: i, j
       ! ppiclf_binchanged set in CreateBin
       ! ppiclf_binchanged .TRUE. means
       ! bin coordinates changed
@@ -661,7 +665,7 @@
 !
 ! Internal:
 !
-      INTEGER*4 j, nout, ierr
+      INTEGER j, nout, ierr
 !
       ! Every interpolated field must have been handed over this stage
       ! (ppiclf_solve_InterpFieldUser), or none: the call from
@@ -732,12 +736,12 @@
 !
 ! Input:
 !
-      INTEGER*4 jp !rprop index
-      REAL*8 infld(*) !value to set rprop to
+      INTEGER, intent(in) :: jp
+      REAL(RFREAL), intent(in) :: infld(*)
 !
 ! Internal:
 !
-      INTEGER*4 n, k, kfld
+      INTEGER n, k, kfld
 !
       IF(jp .EQ. 0) RETURN
       IF(jp .LT. 0 .OR. jp .GT. ppiclf_lrp)&
@@ -771,7 +775,7 @@
 ! 
 ! Internal: 
 ! 
-      INTEGER*4 ie
+      INTEGER ie
 !
       IF(.NOT.ppiclf_overlap)&
      &CALL ppiclf_exittr('Cannot interpolate unless overlap grid$',0.0d0&
@@ -796,11 +800,12 @@
 !
 ! Input: 
 !
-      INTEGER*4 jp
+      INTEGER jp
 !
 ! Internal:
 !
-      INTEGER*4 n, ie, iee, j
+      INTEGER, intent(in) :: j
+      INTEGER n, ie, iee
 !
       ! use the map to take original grid and map to fld which will be
       ! sent to mapped processors
@@ -825,8 +830,8 @@
 !
 ! Internal: 
 !
-      REAL*8 Max_CellLen(3)
-      INTEGER*4 nkey(3), nl, nii, njj, nrr, ie, l, nin
+      REAL(RFREAL) Max_CellLen(3)
+      INTEGER nkey(3), nl, nii, njj, nrr, ie, l, nin
       LOGICAL partl
 !
       ! send it all
@@ -889,9 +894,9 @@
 
 
       ! Local Variables
-      INTEGER*4 i, j, k, l, ix, iy, iz, ip, ie, iee, nxyz, nnearest,& 
+      INTEGER i, j, k, l, ix, iy, iz, ip, ie, iee, nxyz, nnearest,& 
      &          CellID_nearest(28), partCount
-      REAL*8    dSQl, dSQi, dSQ(28), xp(3), dl, dNSQi, dNSQ(28),&
+      REAL(RFREAL)    dSQl, dSQi, dSQ(28), xp(3), dl, dNSQi, dNSQ(28),&
      &          CellCenter(3,28), w(27), binblength(3),&  
      &          Max_CellLen(3), Max_CellLenSQ(3)
       LOGICAL   added, farAway, alreadyMapped
@@ -900,40 +905,40 @@
       ! in the order they were mapped. A cell sits in up to 8 subbins
       ! (2 per direction with periodicity). Entries are collected first
       ! (entSB, entID), then sorted by subbin keeping their order.
-      INTEGER*4  SBin_start( 0 : (&
+      INTEGER  SBin_start( 0 : (&
      & (FLOOR((ppiclf_bins_dx(1) + 2*ppiclf_interp_dchk(1))&
      &                       /ppiclf_interp_dchk(1)) + 1) *&
      & (FLOOR((ppiclf_bins_dx(2) + 2*ppiclf_interp_dchk(2))&
      &                       /ppiclf_interp_dchk(2)) + 1) *&
      & (FLOOR((ppiclf_bins_dx(3) + 2*ppiclf_interp_dchk(3))&
      &                       /ppiclf_interp_dchk(3)) + 1) ))
-      INTEGER*4  SBin_list(8*ppiclf_nCells_Interp),&
+      INTEGER  SBin_list(8*ppiclf_nCells_Interp),&
      &           entSB(8*ppiclf_nCells_Interp),&
      &           entID(8*ppiclf_nCells_Interp), nent
-       INTEGER*4 n_SBin(3), tot_SBin, i_SBin(3), iTemp_SBin(3),&
+       INTEGER n_SBin(3), tot_SBin, i_SBin(3), iTemp_SBin(3),&
      &           temp_SBin, iSB, jSB, kSB, loopSB, i_count,&
      &           firstSB(3), lastSB(3)  
-      REAL*8    bin_Min(3), x_range(3), size_SBin(3)
+      REAL(RFREAL)    bin_Min(3), x_range(3), size_SBin(3)
       ! Least-squares interpolation stencil: cells whose support
       ! (1.8 cell lengths per direction) contains the particle.
       ! Sized by lsCap, the most subbin entries any particle's 27
       ! neighbouring subbins hold (the stencil is a subset of them).
       ! Collected in arrival order (lsID, lsD2, lsDX, lsR), then sorted
       ! and cleared of same-offset copies into stID, stDX, stR
-      INTEGER*4 nLS, lsCap, nCand
-      INTEGER*4, ALLOCATABLE :: lsID(:), stID(:), lsWork(:,:)
-      REAL*8, ALLOCATABLE :: lsDX(:,:), lsR(:,:), lsD2(:),&
+      INTEGER nLS, lsCap, nCand
+      INTEGER, ALLOCATABLE :: lsID(:), stID(:), lsWork(:,:)
+      REAL(RFREAL), ALLOCATABLE :: lsDX(:,:), lsR(:,:), lsD2(:),&
      &                       stDX(:,:), stR(:,:)
       LOGICAL, ALLOCATABLE :: lsKeep(:)
-      REAL*8    dx(3)
+      REAL(RFREAL)    dx(3)
       LOGICAL   inSupp, skip
       ! lsMark(ie) = ip once cell ie is in particle ip's stencil
-      INTEGER*4, ALLOCATABLE :: lsMark(:)
+      INTEGER, ALLOCATABLE :: lsMark(:)
       ! Support radius of the current cell
-      REAL*8    rc(3)
+      REAL(RFREAL)    rc(3)
       ! Centre and lengths of the cell of each subbin entry, in subbin
       ! order (read contiguously by the particle loop)
-      REAL*8, ALLOCATABLE :: sbCell(:,:)
+      REAL(RFREAL), ALLOCATABLE :: sbCell(:,:)
       LOGICAL   perl(3)
       !***************************************************************
 
@@ -1272,13 +1277,16 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 ip, n, ids(*)
-      REAL*8    xp(3), blen(3)
-      LOGICAL   perl(3)
+      INTEGER, intent(in) :: ip
+      INTEGER, intent(in) :: n
+      INTEGER, intent(in) :: ids(*)
+      REAL(RFREAL), intent(in) :: xp(3)
+      REAL(RFREAL), intent(in) :: blen(3)
+      LOGICAL, intent(in) :: perl(3)
 !
-      INTEGER*4 i, k, l, b, ie, patch
-      INTEGER*8 line
-      REAL*8    v(3), d2, best, side, tol
+      INTEGER i, k, l, b, ie, patch
+      INTEGER(int64) line
+      REAL(RFREAL)    v(3), d2, best, side, tol
 !
       best  = HUGE(1.0D0)
       side  = 0.0D0
@@ -1359,13 +1367,16 @@
 !
 ! Input:
 !
-      INTEGER*4 ip, n, id(n)
-      REAL*8    dx(3,n), rs(3,n)
+      INTEGER, intent(in) :: ip
+      INTEGER, intent(in) :: n
+      INTEGER, intent(in) :: id(n)
+      REAL(RFREAL), intent(in) :: dx(3,n)
+      REAL(RFREAL), intent(in) :: rs(3,n)
 !
 ! Internal:
 !
-      INTEGER*4 i, j, k, l, c, r, nc, ipiv, col(4), nfld
-      REAL*8    w(n), s(3,n), phi(n), A(4,5), hs(3), wsum, sm(3),&
+      INTEGER i, j, k, l, c, r, nc, ipiv, col(4), nfld
+      REAL(RFREAL)    w(n), s(3,n), phi(n), A(4,5), hs(3), wsum, sm(3),&
      &          var(3), ak(4), q, val, fmin, fmax, f, tmp, amax
 !
       ! Scale offsets by the largest support radius (conditioning)
@@ -1506,7 +1517,7 @@
 
 ! Internal:
 !
-      INTEGER*4 i, icount
+      INTEGER i, icount
       icount = 0
       DO i=1,ppiclf_npart
          IF(ppiclf_iprop(9,i) .NE. -1) THEN
@@ -1553,9 +1564,9 @@
 !
 
       ! Internal:
-      INTEGER*4 i, j, ip, ie, nCellProj, CellID, nl, nii, njj,&
+      INTEGER i, j, ip, ie, nCellProj, CellID, nl, nii, njj,&
      &          nrr, nkey(3), iee, nin
-      REAL*8    CellVol, GaussianConst, dist, w(27), wsum
+      REAL(RFREAL)    CellVol, GaussianConst, dist, w(27), wsum
       LOGICAL   partl 
  
       GaussianConst = 2.305D0 ! Distribution over 2 cell widths
@@ -1648,14 +1659,15 @@
 !
 ! Input:
 !
-      INTEGER*4 e,m
+      INTEGER, intent(in) :: e
+      INTEGER, intent(in) :: m
 ! e - fluid_grid element number
 ! m - projection property index
 
 !
 ! Output:
 !
-      REAL*8 fld
+      REAL(RFREAL), intent(inout) :: fld
 !
       fld = ppiclf_pro_fld(e,m)
 
@@ -1669,7 +1681,7 @@
 !
 ! Output: number of bins with a rank
 !
-      INTEGER*4 nactive
+      INTEGER, intent(inout) :: nactive
 !
       nactive = 0
       IF(ALLOCATED(ppiclf_bin_rank))&
@@ -1687,7 +1699,7 @@
 !
 ! Output: number of bins in x, y, z (set by ppiclf_comm_CreateBin)
 !
-      INTEGER*4 nbins(3)
+      INTEGER, intent(inout) :: nbins(3)
 !
       nbins = ppiclf_n_bins
 
@@ -2038,23 +2050,27 @@
 !
 ! Input:
 !
-      INTEGER*4 n, id(*)
-      REAL*8    d2(*), dx(3,*), rs(3,*)
+      INTEGER, intent(inout) :: n
+      INTEGER, intent(in) :: id(*)
+      REAL(RFREAL), intent(in) :: d2(*)
+      REAL(RFREAL), intent(in) :: dx(3,*)
+      REAL(RFREAL), intent(in) :: rs(3,*)
 !
 ! Work: wk(1,:) order, wk(2,:) merge buffer, wk(3,:) sorted position
 !
-      INTEGER*4 wk(3,*)
-      LOGICAL   keep(*)
+      INTEGER, intent(inout) :: wk(3,*)
+      LOGICAL, intent(inout) :: keep(*)
 !
 ! Output:
 !
-      INTEGER*4 sid(*)
-      REAL*8    sdx(3,*), srs(3,*)
+      INTEGER, intent(inout) :: sid(*)
+      REAL(RFREAL), intent(inout) :: sdx(3,*)
+      REAL(RFREAL), intent(inout) :: srs(3,*)
 !
 ! Internal:
 !
-      INTEGER*4 i, j, k, m, l, w, lo, mid, hi, a, b, nk
-      REAL*8    win, rmax(3)
+      INTEGER i, j, k, m, l, w, lo, mid, hi, a, b, nk
+      REAL(RFREAL)    win, rmax(3)
       LOGICAL   before, same
 !
       IF (n .LE. 0) RETURN
@@ -2173,8 +2189,8 @@
 !
 #include "PPICLF_VECTORS.inc"
 !
-      INTEGER*4 ie, k, j, c, kfld(3), nfound, m
-      REAL*8 rot(3,3), v(3)
+      INTEGER ie, k, j, c, kfld(3), nfound, m
+      REAL(RFREAL) rot(3,3), v(3)
 !
       DO k = 1,ppiclf_nvec_rprop
         j = ppiclf_vec_rprop(k)
@@ -2217,8 +2233,8 @@
 !
 #include "PPICLF_VECTORS.inc"
 !
-      INTEGER*4 ie, k, j, m
-      REAL*8 rot(3,3)
+      INTEGER ie, k, j, m
+      REAL(RFREAL) rot(3,3)
 !
       DO ie = 1,ppiclf_nCells_Proj
         m = ppiclf_cell_map_proj(7,ie)

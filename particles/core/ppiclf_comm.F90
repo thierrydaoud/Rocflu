@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_comm
+      use ModDataTypes, only: RFREAL
       use ppiclf_bincounts, only: ppiclf_comm_BinCounts
       use ppiclf_data, only: ppiclf_data_GrowCell, ppiclf_data_GrowFV,&
            &  ppiclf_data_GrowGhost, ppiclf_data_GrowPart,&
@@ -27,10 +28,10 @@
 !
 ! Input: 
 !
-      INTEGER*4 comm
-      INTEGER*4 id
-      INTEGER*4 np
-      INTEGER*4 verbose
+      INTEGER, intent(in) :: comm
+      INTEGER, intent(in) :: id
+      INTEGER, intent(in) :: np
+      INTEGER, intent(in) :: verbose
 !
 ! Code:
 !
@@ -93,22 +94,23 @@
 !
 ! Input:
 !
-      INTEGER*4 ncell, nrow
-      REAL*8    fluidGrid(nrow,ncell)
+      INTEGER, intent(inout) :: ncell
+      INTEGER, intent(inout) :: nrow
+      REAL(RFREAL), intent(in) :: fluidGrid(nrow,ncell)
       ! Indicies 1-3: Centroid x,y,z position
       ! Indicies 4-6: Max cell dx,dy,dz based on any vertex combination
       ! Index      7: Cell Volume 
       ! Index      8: number of boundary faces of the cell, then per
       !               face (ppiclf_bflen): outward normal, centroid,
       !               patch (negative for a particle wall)
-      REAL*8    domainRange(2,3)
+      REAL(RFREAL), intent(in) :: domainRange(2,3)
       ! min, max of the whole fluid domain in x, y, z
-      LOGICAL   periodic(3)
+      LOGICAL, intent(in) :: periodic(3)
       ! .TRUE.: the domain is periodic in x, y, z
 !
 ! External:
 !
-      INTEGER*4 ie, i, ierr
+      INTEGER ie, i, ierr
 !
       ppiclf_overlap = .TRUE.
 
@@ -165,20 +167,20 @@
 !
 ! Input:
 !
-      REAL*8 normal(3,2)
+      REAL(RFREAL), intent(in) :: normal(3,2)
       ! outward unit normal of each rotational periodic plane
-      REAL*8 rotation(3,3,2)
+      REAL(RFREAL), intent(in) :: rotation(3,3,2)
       ! rotation taking each plane onto the other one
-      REAL*8 radial(3,2)
+      REAL(RFREAL), intent(in) :: radial(3,2)
       ! unit vector in each plane, perpendicular to the axis, pointing
       ! away from it
-      REAL*8 axis(3)
+      REAL(RFREAL), intent(in) :: axis(3)
       ! unit vector of the rotation axis
 !
 ! Internal:
 !
-      REAL*8 prod(3,3)
-      INTEGER*4 i
+      REAL(RFREAL) prod(3,3)
+      INTEGER i
 !
       ppiclf_rotnormal   = normal
       ppiclf_rotmatrix   = rotation
@@ -209,8 +211,9 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 m, k, i
-      REAL*8 rot(3,3)
+      INTEGER, intent(in) :: m
+      INTEGER k, i
+      REAL(RFREAL), intent(inout) :: rot(3,3)
 !
       rot = 0.0D0
       DO i = 1,3
@@ -237,8 +240,11 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 m
-      REAL*8 grid(7), center(3), celllen(3), rot(3,3)
+      INTEGER, intent(in) :: m
+      REAL(RFREAL), intent(in) :: grid(7)
+      REAL(RFREAL), intent(inout) :: center(3)
+      REAL(RFREAL), intent(inout) :: celllen(3)
+      REAL(RFREAL) rot(3,3)
 !
       CALL ppiclf_comm_RotMatrix(m,rot)
       center  = MATMUL(rot,grid(1:3))
@@ -257,8 +263,10 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 m, k, b
-      REAL*8 grid(*), rot(3,3)
+      INTEGER, intent(in) :: m
+      INTEGER k, b
+      REAL(RFREAL), intent(inout) :: grid(*)
+      REAL(RFREAL) rot(3,3)
 !
       IF(NINT(grid(8)) .EQ. 0) RETURN
       CALL ppiclf_comm_RotMatrix(m,rot)
@@ -271,7 +279,7 @@
       RETURN
       END
 !-----------------------------------------------------------------------
-      REAL*8 FUNCTION ppiclf_comm_SectorDist(q)
+      REAL(RFREAL) FUNCTION ppiclf_comm_SectorDist(q)
       use ppiclf_data
 !
 ! Distance from point q to the periodic sector (0 inside), ignoring the
@@ -281,8 +289,9 @@
       IMPLICIT NONE
 !
 !
-      REAL*8 q(3), p(3), d(2), t
-      INTEGER*4 i
+      REAL(RFREAL), intent(in) :: q(3)
+      REAL(RFREAL) p(3), d(2), t
+      INTEGER i
 !
       p = q - DOT_PRODUCT(q,ppiclf_rotaxis)*ppiclf_rotaxis
       IF(DOT_PRODUCT(p,ppiclf_rotnormal(:,1)) .LE. 0.0D0 .AND.&
@@ -313,8 +322,11 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 ie, nimg, maximg, mimg(maximg)
-      REAL*8 reach
+      INTEGER, intent(in) :: ie
+      INTEGER, intent(inout) :: nimg
+      INTEGER, intent(in) :: maximg
+      INTEGER, intent(inout) :: mimg(maximg)
+      REAL(RFREAL), intent(in) :: reach
 !
       CALL ppiclf_comm_RotImagesOf(ppiclf_fluid_grid(1:3,ie),reach,&
      &                             nimg,mimg,maximg)
@@ -333,8 +345,13 @@
       IMPLICIT NONE
 !
 !
-      INTEGER*4 nimg, maximg, mimg(maximg), k, isgn, iplane
-      REAL*8 x(3), reach, q(3)
+      INTEGER, intent(inout) :: nimg
+      INTEGER, intent(in) :: maximg
+      INTEGER, intent(inout) :: mimg(maximg)
+      INTEGER k, isgn, iplane
+      REAL(RFREAL), intent(in) :: x(3)
+      REAL(RFREAL), intent(in) :: reach
+      REAL(RFREAL) q(3)
 !
       nimg = 1
       mimg(1) = 0
@@ -371,9 +388,9 @@
 !
 ! Internal:
 !
-      INTEGER*4 ix, iy, iz, npt_total, i, j, k, idum, jdum, kdum,&
+      INTEGER ix, iy, iz, npt_total, i, j, k, idum, jdum, kdum,&
      &          BinCheck, myBin, b
-      REAL*8    xmin, ymin, zmin, xmax, ymax, zmax, temp1, temp2,&
+      REAL(RFREAL)    xmin, ymin, zmin, xmax, ymax, zmax, temp1, temp2,&
      &          binb_length(3), BinMinLen(3), periodicDistCheck,&
      &          BinBuffer(3), extent(6), work(6)
       LOGICAL   lowNear, highNear
@@ -602,13 +619,14 @@
 !
 ! Input:
 !
-      REAL*8    length(3), minLen(3)
+      REAL(RFREAL), intent(in) :: length(3)
+      REAL(RFREAL), intent(in) :: minLen(3)
 !
 ! Internal:
 !
-      INTEGER*4 nbins, b, l, budget, maxBins, nActive, nTry(3),&
+      INTEGER nbins, b, l, budget, maxBins, nActive, nTry(3),&
      &          nBest(3)
-      INTEGER*4, ALLOCATABLE :: counts(:)
+      INTEGER, ALLOCATABLE :: counts(:)
 !
       maxBins = 1
       DO l = 1,3
@@ -664,17 +682,17 @@
 !
 ! Input:
 !
-      REAL*8    length(3)
-      INTEGER*4 nb(3)
+      REAL(RFREAL), intent(in) :: length(3)
+      INTEGER, intent(in) :: nb(3)
 !
 ! Output:
 !
-      INTEGER*4 counts(0:*)
+      INTEGER, intent(inout) :: counts(0:*)
 !
 ! Internal:
 !
-      INTEGER*4 i, l, b, ib(3), nbins, ierr
-      INTEGER*4, ALLOCATABLE :: local(:)
+      INTEGER i, l, b, ib(3), nbins, ierr
+      INTEGER, ALLOCATABLE :: local(:)
 !
       nbins = nb(1)*nb(2)*nb(3)
       ALLOCATE(local(0:nbins-1))
@@ -695,7 +713,7 @@
       RETURN
       END
 !-----------------------------------------------------------------------
-      INTEGER*4 FUNCTION ppiclf_comm_BinRank(ii,jj,kk)
+      INTEGER FUNCTION ppiclf_comm_BinRank(ii,jj,kk)
       use ppiclf_data
 !
 ! Rank of bin (ii,jj,kk) from the table, -1 if the bin has no rank.
@@ -707,11 +725,13 @@
 !
 ! Input:
 !
-      INTEGER*4 ii, jj, kk
+      INTEGER, intent(in) :: ii
+      INTEGER, intent(in) :: jj
+      INTEGER, intent(in) :: kk
 !
 ! Internal:
 !
-      INTEGER*4 b
+      INTEGER b
 !
       b = ii + ppiclf_n_bins(1)*jj&
      &  + ppiclf_n_bins(1)*ppiclf_n_bins(2)*kk
@@ -735,7 +755,7 @@
 !
 ! Internal:
 !
-      INTEGER*4  i, ii, jj, kk, nrank, partcheck
+      INTEGER  i, ii, jj, kk, nrank, partcheck
 !
       partcheck = 0
       DO i=1,ppiclf_npart
@@ -778,9 +798,9 @@
       LOGICAL   partl ! dummy variable    
       ! rprop3 and the particle capacity are set at run time, so the
       ! send buffer is too
-      INTEGER*4 rtempLim, ierr, nin
-      REAL*8, ALLOCATABLE, SAVE :: rtemp(:,:)
-      INTEGER*4 i, icount, j0
+      INTEGER rtempLim, ierr, nin
+      REAL(RFREAL), ALLOCATABLE, SAVE :: rtemp(:,:)
+      INTEGER i, icount, j0
 !
       j0 = 4 ! index of ppiclf_iprop that contains rank to send to
 
@@ -880,17 +900,19 @@
 !
 ! Input:
 !
-      INTEGER*4 n, ld, irow
-      INTEGER*4 list(ld,*)
+      INTEGER, intent(in) :: n
+      INTEGER, intent(in) :: ld
+      INTEGER, intent(in) :: irow
+      INTEGER, intent(in) :: list(ld,*)
 !
 ! Output:
 !
-      INTEGER*4 nin
+      INTEGER, intent(inout) :: nin
 !
 ! Internal:
 !
-      INTEGER*4 i, ierr
-      INTEGER*4, ALLOCATABLE :: cnt(:)
+      INTEGER i, ierr
+      INTEGER, ALLOCATABLE :: cnt(:)
 !
       ALLOCATE(cnt(0:ppiclf_np-1))
       cnt = 0
@@ -918,25 +940,25 @@
 !
 ! Internal:
 !
-      INTEGER*4 icalld
+      INTEGER icalld
       SAVE      icalld
       DATA      icalld /0/
-      INTEGER*4 nkey(3), i, j, k, l, ie, iee, ii, jj, kk, nrank,&
+      INTEGER nkey(3), i, j, k, l, ie, iee, ii, jj, kk, nrank,&
      &          nl, nii, njj, nrr, iic, jjc, kkc, il, ierr
-      INTEGER*4 ix, iy, iz, ixLow, ixHigh, iyLow,&
+      INTEGER ix, iy, iz, ixLow, ixHigh, iyLow,&
      &          iyHigh, izLow, izHigh 
-      REAL*8    rxval, ryval, rzval, EleSizei(3), MaxPoint(3),&
+      REAL(RFREAL)    rxval, ryval, rzval, EleSizei(3), MaxPoint(3),&
      &          MinPoint(3),&
      &          centeri(3), exchCellMultiplier
       LOGICAL   partl, ErrorFound
-      INTEGER*4 nSent, sentTo(27), m, nin
+      INTEGER nSent, sentTo(27), m, nin
       ! Rotational images of a cell (ppiclf_comm_RotImages)
-      INTEGER*4 MAXIMG
+      INTEGER MAXIMG
       PARAMETER (MAXIMG = 64)
-      INTEGER*4 img, nimg, mimg(MAXIMG)
-      REAL*8    celllen(3)
+      INTEGER img, nimg, mimg(MAXIMG)
+      REAL(RFREAL)    celllen(3)
       LOGICAL   dupl
-      REAL*8    dfwork(3)
+      REAL(RFREAL)    dfwork(3)
 !
 ! Code Start:
 !
@@ -1198,9 +1220,9 @@
 !
 ! Internal:
 !
-      REAL*8     GhostPos(3), PeriodicShift(3),& 
+      REAL(RFREAL)     GhostPos(3), PeriodicShift(3),& 
      &           distSQ(3), distCheckSQ, buffer
-      INTEGER*4  ip, idum, iip, jjp, kkp, iig, jjg, kkg, nrank,& 
+      INTEGER  ip, idum, iip, jjp, kkp, iig, jjg, kkg, nrank,& 
      &           j, k, l, GhostInc(3), ix, iy, iz
 
       ! Calculate the linear periodicity shift in each dimension
@@ -1379,11 +1401,11 @@
 !
 ! Internal:
 !
-      INTEGER*4 MAXIMG
+      INTEGER MAXIMG
       PARAMETER (MAXIMG = 64)
-      INTEGER*4 ip, img, nimg, mimg(MAXIMG), l, ib(3), jb(3), off(3),&
+      INTEGER ip, img, nimg, mimg(MAXIMG), l, ib(3), jb(3), off(3),&
      &          k, j, c, nrank, ngp, kslot(3), nfound, nd3, i1, i2, i3
-      REAL*8    reach, q(3), qg(3), rot(3,3), lo, dist2, v(3)
+      REAL(RFREAL)    reach, q(3), qg(3), rot(3,3), lo, dist2, v(3)
 !
       ! Same reach as the bin ghosts (ppiclf_comm_CreateGhost)
       reach = ppiclf_nndist*1.02D0
@@ -1496,11 +1518,15 @@
       
 
       ! ix: ghostcheck loop counter, GhostInc: bin +/-, l: dimenison
-      INTEGER*4 ix, GhostInc, l
+      INTEGER, intent(in) :: ix
+      INTEGER, intent(inout) :: GhostInc
+      INTEGER, intent(in) :: l
       ! Pos: Position of Ghost Particle, distchk: criteria to create
       ! ghost particle
       ! distSQ: used to evaluate distance ghost in edge & corner case
-      REAL*8    Pos, distchk, dSQ
+      REAL(RFREAL), intent(in) :: Pos
+      REAL(RFREAL), intent(in) :: distchk
+      REAL(RFREAL), intent(inout) :: dSQ
 
       ! ppiclf_bin_pos(1,1) is bin min position in x
       ! ppiclf_bin_pos(2,1) is bin max position in x
@@ -1523,9 +1549,11 @@
       
 
       !iig: Ghost bin index, l: dimension Number (1:x,2:y,3:z)
-      INTEGER*4 iig, l 
+      INTEGER, intent(inout) :: iig
+      INTEGER, intent(in) :: l
       ! Pos: GhostPos(l), PerShift: PeriodicShift(l)
-      REAL*8    Pos, PerShift
+      REAL(RFREAL), intent(inout) :: Pos
+      REAL(RFREAL), intent(in) :: PerShift
       IF(iig .LT. 0) THEN
         iig = ppiclf_n_bins(l) - 1
         Pos = Pos + PerShift
@@ -1546,7 +1574,7 @@
 !
 ! Internal:
 !
-      INTEGER*4 iprop_proc_index, nin
+      INTEGER iprop_proc_index, nin
       LOGICAL   partl  ! Dummy variable       
 !
       iprop_proc_index = 4 ! since ppiclf_iprop(4,np) contains processor

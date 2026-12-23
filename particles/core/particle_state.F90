@@ -4,5 +4,5 @@
 !-----------------------------------------------------------------------
       module particle_state
       implicit none
-      INTEGER*4 PPICLF_NPART
+      INTEGER PPICLF_NPART
       end module particle_state

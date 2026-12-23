@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user_Fluctuations
+      use ModDataTypes, only: RFREAL
       use ppiclf_op, only: ppiclf_op_UniformRandom
       contains
 !-----------------------------------------------------------------------
@@ -43,25 +44,26 @@
 !
 !
 ! Input:
-      integer*4 i, iStage
+      integer, intent(in) :: i
+      integer, intent(in) :: iStage
 !
 ! Output:
-      real*8 fqs_fluct(3)
+      real(RFREAL), intent(inout) :: fqs_fluct(3)
 !
 ! Internal:
 !
-      real*8 aSDE,bq,chi,denum,dW1,dW2,dW3,fq,Fs,&
+      real(RFREAL) aSDE,bq,chi,denum,dW1,dW2,dW3,fq,Fs,&
      &   sigD,tF_inv,theta,upflct,vpflct,wpflct,Z1,Z2,Z3
-      real*8 TwoPi
-      real*8 bSDE_CD, bSDE_CL, CD_frac, CD_prime
-      real*8 sigT,sigCT
-      real*8 sigmoid_cf, f_CF
-      real*8 avec(3)
-      real*8 bvec(3)
-      real*8 cvec(3)
-      real*8 dvec(3)
-      real*8 cosrand,sinrand
-      real*8 eunit(3)
+      real(RFREAL) TwoPi
+      real(RFREAL) bSDE_CD, bSDE_CL, CD_frac, CD_prime
+      real(RFREAL) sigT,sigCT
+      real(RFREAL) sigmoid_cf, f_CF
+      real(RFREAL) avec(3)
+      real(RFREAL) bvec(3)
+      real(RFREAL) cvec(3)
+      real(RFREAL) dvec(3)
+      real(RFREAL) cosrand,sinrand
+      real(RFREAL) eunit(3)
 
 !
 ! Code:

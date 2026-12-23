@@ -1,4 +1,5 @@
       module ppiclf_neighbor
+      use ModDataTypes, only: RFREAL
       use ppiclf_user_EvalNearestNeighbor_mod, only: ppiclf_user_EvalNearestNeighbor
       contains
 !-----------------------------------------------------------------------
@@ -15,18 +16,21 @@
 ! 
 ! Input:
 !
-      INTEGER*4 i, SBt, SBn(3)
+      INTEGER, intent(in) :: i
+      INTEGER, intent(in) :: SBt
+      INTEGER, intent(in) :: SBn(3)
       ! Particles of subbin s: SBl(SBs(s):SBs(s+1)-1); ghosts negative
-      INTEGER*4 SBs(0:SBt), SBl(*)
+      INTEGER, intent(in) :: SBs(0:SBt)
+      INTEGER, intent(in) :: SBl(*)
 ! 
 ! Internal: 
 ! 
-      REAL*8 xp(3), bin_xMin(3), distSQ, xdistSQ, ydistSQ, zdistSQ,&
+      REAL(RFREAL) xp(3), bin_xMin(3), distSQ, xdistSQ, ydistSQ, zdistSQ,&
      &       dist_total
       ! a ghost's rprop, unpacked to full length (slots a ghost does
       ! not carry stay zero)
-      REAL*8 rpropj(ppiclf_lrp)
-      INTEGER*4 k, j, jp, l, iSB, jSB, kSB, loopSB, tempSB, iSBin(3)
+      REAL(RFREAL) rpropj(ppiclf_lrp)
+      INTEGER k, j, jp, l, iSB, jSB, kSB, loopSB, tempSB, iSBin(3)
 ! 
       distSQ = ppiclf_nndist**2
       rpropj = 0.0D0
@@ -114,16 +118,20 @@
 !
 ! Input:
 !
-      INTEGER*4 nent, nSB, entSB(nent), entID(nent)
+      INTEGER, intent(in) :: nent
+      INTEGER, intent(inout) :: nSB
+      INTEGER, intent(in) :: entSB(nent)
+      INTEGER, intent(in) :: entID(nent)
 !
 ! Output:
 !
-      INTEGER*4 SBstart(0:nSB), SBlist(*)
+      INTEGER, intent(inout) :: SBstart(0:nSB)
+      INTEGER, intent(inout) :: SBlist(*)
 !
 ! Internal:
 !
-      INTEGER*4 e, sb
-      INTEGER*4, ALLOCATABLE :: next(:)
+      INTEGER e, sb
+      INTEGER, ALLOCATABLE :: next(:)
 !
       ALLOCATE(next(0:MAX(nSB-1,0)))
       DO sb = 0,nSB

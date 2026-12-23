@@ -1,6 +1,7 @@
 #include "PPICLF_USER.h"
 #include "PPICLF_STD.h"
       module ppiclf_user
+      use ModDataTypes, only: RFREAL
       use ppiclf_neighbor, only: ppiclf_solve_NearestNeighborSB
       use ppiclf_user_AddedMass, only: ppiclf_user_AM_Briney_Binary,&
            &  ppiclf_user_AM_Briney_Unary, ppiclf_user_AM_Briney_Wdot,&
@@ -56,18 +57,18 @@
 !
 
 ! Forces (x,y,z) and torques of a particle
-      real*8 f_qs(3), f_fluct(3), f_am(3), f_pg(3), f_vu(3),&
+      real(RFREAL) f_qs(3), f_fluct(3), f_am(3), f_pg(3), f_vu(3),&
      &       f_lift(3), f_coll(3), tau(3), tau_hydro(3)
-      real*8 beta, rmass_add, rmass_therm, rmass_omega
+      real(RFREAL) beta, rmass_add, rmass_therm, rmass_omega
 
 ! Heat transfer
-      real*8 qq, qq_du, Nuss
+      real(RFREAL) qq, qq_du, Nuss
 
-      integer*4 i, k
+      integer i, k
 
 ! RK3 stage
-      integer*4 nstage, iStage
-      integer*4 icallb
+      integer nstage, iStage
+      integer icallb
       save      icallb
       data      icallb /0/
 
@@ -75,8 +76,8 @@
 ! SBin_list(SBin_start(s):SBin_start(s+1)-1), ghosts as negative
 ! indices; filled by ppiclf_user_subbinMap
       logical search_neighbors
-      integer*4, allocatable :: SBin_start(:), SBin_list(:)
-      integer*4 i_Bin(3), n_SBin(3), tot_SBin
+      integer, allocatable :: SBin_start(:), SBin_list(:)
+      integer i_Bin(3), n_SBin(3), tot_SBin
 !
 ! Code:
 !
@@ -297,8 +298,8 @@
       implicit none
 !
 !
-      integer*4 i
-      real*8 maxFilter, gkern, volp
+      integer, intent(in) :: i
+      real(RFREAL) maxFilter, gkern, volp
 !
       volp    = ppiclf_rprop(PPICLF_R_JVOLP,i)
       upmean  = ppiclf_y(PPICLF_JVX,i)
@@ -343,9 +344,13 @@
       implicit none
 !
 !
-      integer*4 i, k
-      real*8 f_qs(3), f_pg(3), f_coll(3), q_gp
-      real*8 spl, volp, work, f_gas, up, ug
+      integer, intent(in) :: i
+      integer k
+      real(RFREAL), intent(in) :: f_qs(3)
+      real(RFREAL), intent(in) :: f_pg(3)
+      real(RFREAL), intent(in) :: f_coll(3)
+      real(RFREAL), intent(in) :: q_gp
+      real(RFREAL) spl, volp, work, f_gas, up, ug
 !
       spl  = ppiclf_rprop(PPICLF_R_JSPL,i)
       volp = ppiclf_rprop(PPICLF_R_JVOLP,i)
@@ -395,8 +400,10 @@
       implicit none
 !
 !
-      real*8 rhop_in, rhop_bad
-      integer*4 nbad, i
+      real(RFREAL), intent(in) :: rhop_in
+      real(RFREAL), intent(inout) :: rhop_bad
+      integer, intent(inout) :: nbad
+      integer i
 !
       nbad = 0
       rhop_bad = -1.0d0
