@@ -191,7 +191,7 @@ MODULE ModGrid
 !   Borders
 ! ==============================================================================
         
-    INTEGER :: nBorders    
+    INTEGER :: nBorders = 0
     INTEGER, DIMENSION(BORDER_INFO_BEG:BORDER_INFO_END, & 
                        BORDER_INFO_MAX) :: borderInfo
     INTEGER, DIMENSION(:), POINTER :: borderCntr                        
